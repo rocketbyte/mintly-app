@@ -35,11 +35,11 @@ export default function TabLayout() {
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: isDark ? '#141414' : '#FFFFFF',
-          borderTopColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)',
+          backgroundColor: isDark ? 'rgba(14,14,14,0.92)' : 'rgba(250,247,242,0.92)',
+          borderTopColor: isDark ? 'rgba(245,241,232,0.08)' : 'rgba(26,26,26,0.06)',
           borderTopWidth: 0.5,
           paddingBottom: Platform.OS === 'ios' ? 20 : 8,
-          paddingTop: 8,
+          paddingTop: 6,
           height: Platform.OS === 'ios' ? 84 : 64,
         },
         tabBarActiveTintColor: activeColor,
@@ -54,7 +54,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Dashboard',
+          title: 'Home',
           tabBarIcon: ({ focused, color }) => <TabIcon name="home" focused={focused} color={color} />,
         }}
       />
@@ -66,16 +66,9 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="categories"
-        options={{
-          title: 'Categories',
-          tabBarIcon: ({ focused, color }) => <TabIcon name="chart" focused={focused} color={color} />,
-        }}
-      />
-      <Tabs.Screen
         name="chat"
         options={{
-          title: 'Penny AI',
+          title: 'Penny',
           tabBarIcon: ({ focused, color }) => <TabIcon name="chat" focused={focused} color={color} />,
         }}
       />
@@ -93,6 +86,13 @@ export default function TabLayout() {
               )}
             </View>
           ),
+        }}
+      />
+      <Tabs.Screen
+        name="categories"
+        options={{
+          title: 'You',
+          tabBarIcon: ({ focused, color }) => <TabIcon name="chart" focused={focused} color={color} />,
         }}
       />
     </Tabs>

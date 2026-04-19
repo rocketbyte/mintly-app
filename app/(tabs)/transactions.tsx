@@ -1,61 +1,60 @@
 import React, { useState, useMemo } from 'react';
 import {
-  View,
-  Text,
-  ScrollView,
-  StyleSheet,
-  TextInput,
-  TouchableOpacity,
-  SectionList,
+  View, Text, ScrollView, StyleSheet, TextInput,
+  TouchableOpacity, SectionList,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Colors } from '../../constants/colors';
+import { useThemeColors } from '../../constants/theme';
 import { CATEGORIES, CATEGORY_LIST } from '../../constants/categories';
 import { useAppStore } from '../../store';
-import { Chip, fmt } from '../../components/primitives';
-import TransactionItem from '../../components/TransactionItem';
+import { fmt } from '../../components/primitives';
 import { format, subDays, isAfter, startOfMonth } from 'date-fns';
 
-const DATE_FILTERS = [
-  { label: 'All', value: 'all' },
-  { label: 'Today', value: 'today' },
-  { label: 'This Week', value: 'week' },
-  { label: 'This Month', value: 'month' },
+const DATE_CHIPS = [
+  { id: 'all', label: 'All' },
+  { id: '7d',  label: '7 days' },
+  { id: '30d', label: '30 days' },
+  { id: 'mtd', label: 'Apr' },
 ];
+
+const CAT_CHIPS = [
+  { id: 'all', label: 'All' },
+  ...CATEGORY_LIST.filter((c) => c.key !== 'income').map((c) => ({ id: c.key, label: c.label.split(' ')[0] })),
+];
+
+function weekdayDate(iso: string) {
+  return format(new Date(iso + 'T00:00:00'), 'EEEE, MMM d');
+}
 
 export default function TransactionsScreen() {
   const { isDark, transactions } = useAppStore();
-  const [dateFilter, setDateFilter] = useState('month');
-  const [catFilter, setCatFilter] = useState('all');
-  const [query, setQuery] = useState('');
+  const t = useThemeColors(isDark);
 
-  const bg = isDark ? Colors.backgroundDark : Colors.background;
-  const ink = isDark ? Colors.inkDark : Colors.ink;
-  const inputBg = isDark ? '#1E1E1E' : '#FFF';
+  const [dateFilter, setDateFilter] = useState('mtd');
+  const [catFilter,  setCatFilter]  = useState('all');
+  const [query,      setQuery]      = useState('');
 
   const filtered = useMemo(() => {
     let txs = [...transactions];
     const now = new Date();
 
-    if (dateFilter === 'today') {
-      txs = txs.filter((t) => t.date === format(now, 'yyyy-MM-dd'));
-    } else if (dateFilter === 'week') {
+    if (dateFilter === '7d') {
       const cutoff = subDays(now, 7);
       txs = txs.filter((t) => isAfter(new Date(t.date + 'T00:00:00'), cutoff));
-    } else if (dateFilter === 'month') {
+    } else if (dateFilter === '30d') {
+      const cutoff = subDays(now, 30);
+      txs = txs.filter((t) => isAfter(new Date(t.date + 'T00:00:00'), cutoff));
+    } else if (dateFilter === 'mtd') {
       const monthStart = startOfMonth(now);
-      txs = txs.filter((t) => isAfter(new Date(t.date + 'T00:00:00'), monthStart) || t.date === format(monthStart, 'yyyy-MM-dd'));
+      txs = txs.filter((t) => new Date(t.date + 'T00:00:00') >= monthStart);
     }
 
-    if (catFilter !== 'all') {
-      txs = txs.filter((t) => t.category === catFilter);
-    }
+    if (catFilter !== 'all') txs = txs.filter((t) => t.category === catFilter);
 
     if (query.trim()) {
       const q = query.toLowerCase();
       txs = txs.filter((t) =>
         t.merchant.toLowerCase().includes(q) ||
-        t.category.toLowerCase().includes(q) ||
         (t.note?.toLowerCase().includes(q) ?? false)
       );
     }
@@ -66,95 +65,150 @@ export default function TransactionsScreen() {
   // Group by date
   const sections = useMemo(() => {
     const groups: Record<string, typeof filtered> = {};
-    filtered.forEach((t) => {
-      if (!groups[t.date]) groups[t.date] = [];
-      groups[t.date].push(t);
+    filtered.forEach((tx) => {
+      if (!groups[tx.date]) groups[tx.date] = [];
+      groups[tx.date].push(tx);
     });
     return Object.entries(groups)
       .sort(([a], [b]) => b.localeCompare(a))
-      .map(([date, data]) => ({
-        title: format(new Date(date + 'T00:00:00'), 'EEEE, MMM d'),
-        data,
-      }));
+      .map(([date, data]) => ({ title: date, data }));
   }, [filtered]);
 
-  const totalFiltered = useMemo(
-    () => filtered.filter((t) => !t.is_income).reduce((s, t) => s + Math.abs(t.amount), 0),
-    [filtered]
-  );
-
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: bg }} edges={['top']}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: t.bg }]} edges={['top']}>
       {/* Header */}
       <View style={styles.header}>
-        <Text style={[styles.title, { color: ink }]}>Activity</Text>
-        <Text style={[styles.totalAmount, { color: Colors.accent }]}>{fmt(totalFiltered)}</Text>
+        <Text style={[styles.headerSub, { color: t.dim }]}>ACTIVITY</Text>
+        <Text style={[styles.headerTitle, { color: t.ink }]}>Transactions</Text>
       </View>
 
       {/* Search */}
-      <View style={[styles.searchBar, { backgroundColor: inputBg }]}>
-        <Text style={{ fontSize: 16, marginRight: 8 }}>🔍</Text>
+      <View style={[styles.searchBar, { backgroundColor: isDark ? 'rgba(245,241,232,0.06)' : '#EEE8DF' }]}>
+        <Text style={{ fontSize: 14, marginRight: 8, color: t.dim }}>⌕</Text>
         <TextInput
-          style={[styles.searchInput, { color: ink }]}
-          placeholder="Search transactions…"
-          placeholderTextColor={Colors.muted}
+          style={[styles.searchInput, { color: t.ink }]}
+          placeholder="Search merchants, notes…"
+          placeholderTextColor={t.dim}
           value={query}
           onChangeText={setQuery}
         />
         {query.length > 0 && (
           <TouchableOpacity onPress={() => setQuery('')}>
-            <Text style={{ fontSize: 16, color: Colors.muted }}>✕</Text>
+            <Text style={{ color: t.dim, fontSize: 14 }}>✕</Text>
           </TouchableOpacity>
         )}
       </View>
 
-      {/* Date filter chips */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipRow} contentContainerStyle={{ paddingHorizontal: 16 }}>
-        {DATE_FILTERS.map((f) => (
-          <Chip
-            key={f.value}
-            label={f.label}
-            active={dateFilter === f.value}
-            onPress={() => setDateFilter(f.value)}
-            dark={isDark}
-          />
-        ))}
-        <View style={{ width: 8 }} />
-        {CATEGORY_LIST.map((cat) => (
-          <Chip
-            key={cat.key}
-            label={cat.emoji + ' ' + cat.label}
-            active={catFilter === cat.key}
-            onPress={() => setCatFilter(catFilter === cat.key ? 'all' : cat.key)}
-            dark={isDark}
-          />
-        ))}
+      {/* Date chips */}
+      <ScrollView
+        horizontal showsHorizontalScrollIndicator={false}
+        style={{ maxHeight: 40, marginBottom: 6 }}
+        contentContainerStyle={styles.chipRow}
+      >
+        {DATE_CHIPS.map((c) => {
+          const on = dateFilter === c.id;
+          return (
+            <TouchableOpacity
+              key={c.id}
+              onPress={() => setDateFilter(c.id)}
+              style={[styles.chip, {
+                borderColor:       on ? t.accent : t.hair,
+                backgroundColor:   on ? t.accent : 'transparent',
+              }]}
+            >
+              <Text style={[styles.chipText, { color: on ? '#FFF' : t.ink }]}>{c.label}</Text>
+            </TouchableOpacity>
+          );
+        })}
       </ScrollView>
 
-      {/* Transaction list */}
+      {/* Category chips */}
+      <ScrollView
+        horizontal showsHorizontalScrollIndicator={false}
+        style={{ maxHeight: 40, marginBottom: 10 }}
+        contentContainerStyle={styles.chipRow}
+      >
+        {CAT_CHIPS.map((c) => {
+          const on = catFilter === c.id;
+          return (
+            <TouchableOpacity
+              key={c.id}
+              onPress={() => setCatFilter(on && c.id !== 'all' ? 'all' : c.id)}
+              style={[styles.chip, {
+                borderColor:     on ? t.ink : t.hair,
+                backgroundColor: on ? t.ink : 'transparent',
+              }]}
+            >
+              <Text style={[styles.chipText, { color: on ? t.bg : t.dim }]}>{c.label}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </ScrollView>
+
+      {/* List */}
       {sections.length === 0 ? (
         <View style={styles.empty}>
-          <Text style={{ fontSize: 48, marginBottom: 12 }}>🔍</Text>
-          <Text style={[styles.emptyTitle, { color: ink }]}>No transactions found</Text>
-          <Text style={[styles.emptySubtitle, { color: Colors.muted }]}>Try adjusting your filters</Text>
+          <Text style={[styles.emptyText, { color: t.dim }]}>No transactions match this filter.</Text>
         </View>
       ) : (
         <SectionList
           sections={sections}
           keyExtractor={(item) => item.id}
           stickySectionHeadersEnabled={false}
-          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40 }}
-          renderSectionHeader={({ section }) => (
-            <View style={styles.sectionHeader}>
-              <Text style={[styles.sectionTitle, { color: Colors.muted }]}>{section.title}</Text>
-              <View style={[styles.divider, { backgroundColor: isDark ? '#333' : '#EEE8DF' }]} />
-            </View>
-          )}
-          renderItem={({ item }) => (
-            <View style={[styles.txContainer, { backgroundColor: isDark ? '#1A1A1A' : '#FFF' }]}>
-              <TransactionItem transaction={item} dark={isDark} />
-            </View>
-          )}
+          contentContainerStyle={styles.listContent}
+          renderSectionHeader={({ section }) => {
+            const dayTotal = section.data.reduce((s, tx) => s + (tx.amount < 0 ? tx.amount : 0), 0);
+            return (
+              <View style={styles.dayHeader}>
+                <Text style={[styles.dayLabel, { color: t.dim }]}>{weekdayDate(section.title)}</Text>
+                <Text style={[styles.dayTotal, { color: t.dim, fontFamily: 'JetBrainsMono' }]}>
+                  {fmt(dayTotal, { sign: true, cents: false })}
+                </Text>
+              </View>
+            );
+          }}
+          renderItem={({ item, index, section }) => {
+            const cat = CATEGORIES[item.category];
+            const isLast = index === section.data.length - 1;
+            return (
+              <View style={[
+                styles.txWrapper,
+                { backgroundColor: t.card, borderColor: t.hair },
+                index === 0 && styles.txFirst,
+                isLast && styles.txLast,
+              ]}>
+                <View style={[styles.txInner, !isLast && { borderBottomWidth: 0.5, borderBottomColor: t.hair }]}>
+                  {/* Category tile */}
+                  <View style={[styles.tile, { backgroundColor: cat?.tint ?? '#EEE' }]}>
+                    <Text style={{ fontSize: 18 }}>{cat?.emoji ?? '📦'}</Text>
+                  </View>
+
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <View style={styles.txMerchantRow}>
+                      <Text style={[styles.merchant, { color: t.ink }]} numberOfLines={1}>
+                        {item.merchant}
+                      </Text>
+                      {item.source && (
+                        <Text style={[styles.source, { color: t.dim }]}>
+                          {item.source === 'email' ? '✉' : '💬'}
+                        </Text>
+                      )}
+                    </View>
+                    <Text style={[styles.catMeta, { color: t.dim }]}>
+                      {cat?.label ?? item.category}{item.time ? ` · ${item.time}` : ''}{item.note ? ` · ${item.note}` : ''}
+                    </Text>
+                  </View>
+
+                  <Text style={[
+                    styles.amount,
+                    { color: item.amount > 0 ? t.pos : t.ink, fontFamily: 'JetBrainsMonoMedium' },
+                  ]}>
+                    {fmt(item.amount, { sign: item.amount > 0 })}
+                  </Text>
+                </View>
+              </View>
+            );
+          }}
         />
       )}
     </SafeAreaView>
@@ -162,76 +216,66 @@ export default function TransactionsScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 12,
-  },
-  title: {
-    fontSize: 26,
-    fontFamily: 'InterBold',
-    letterSpacing: -0.5,
-  },
-  totalAmount: {
-    fontSize: 20,
-    fontFamily: 'InterBold',
-    letterSpacing: -0.3,
-  },
+  safe: { flex: 1 },
+  header: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12 },
+  headerSub: { fontSize: 12, fontFamily: 'InterMedium', letterSpacing: 0.5, marginBottom: 2 },
+  headerTitle: { fontSize: 26, fontFamily: 'InterBold', letterSpacing: -0.8 },
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
+    height: 38,
+    borderRadius: 12,
     marginHorizontal: 16,
-    marginBottom: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 12,
+    marginBottom: 10,
+    paddingHorizontal: 12,
+    gap: 8,
   },
-  searchInput: {
-    flex: 1,
-    fontSize: 15,
-    fontFamily: 'Inter',
+  searchInput: { flex: 1, fontSize: 15, fontFamily: 'Inter' },
+  chipRow: { paddingHorizontal: 16, gap: 6 },
+  chip: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 100,
+    borderWidth: 0.5,
   },
-  chipRow: {
-    marginBottom: 12,
-    maxHeight: 44,
-  },
-  sectionHeader: {
+  chipText: { fontSize: 13, fontFamily: 'InterMedium' },
+  listContent: { paddingHorizontal: 16, paddingBottom: 40 },
+  dayHeader: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    marginTop: 16,
-    marginBottom: 8,
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+    paddingVertical: 8,
+    paddingHorizontal: 6,
   },
-  sectionTitle: {
-    fontSize: 12,
-    fontFamily: 'InterMedium',
-    letterSpacing: 0.3,
-    textTransform: 'uppercase',
-  },
-  divider: {
-    flex: 1,
-    height: 1,
-  },
-  txContainer: {
-    borderRadius: 12,
-    marginBottom: 2,
+  dayLabel: { fontSize: 11, fontFamily: 'InterBold', letterSpacing: 0.4, textTransform: 'uppercase' },
+  dayTotal: { fontSize: 12 },
+  txWrapper: {
+    borderLeftWidth: 0.5,
+    borderRightWidth: 0.5,
     overflow: 'hidden',
   },
-  empty: {
-    flex: 1,
+  txFirst: { borderTopWidth: 0.5, borderTopLeftRadius: 16, borderTopRightRadius: 16 },
+  txLast: { borderBottomWidth: 0.5, borderBottomLeftRadius: 16, borderBottomRightRadius: 16, marginBottom: 14 },
+  txInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  tile: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
-  emptyTitle: {
-    fontSize: 17,
-    fontFamily: 'InterSemiBold',
-    marginBottom: 4,
-  },
-  emptySubtitle: {
-    fontSize: 14,
-    fontFamily: 'Inter',
-  },
+  txMerchantRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 2 },
+  merchant: { fontSize: 15, fontFamily: 'InterMedium', letterSpacing: -0.2, flexShrink: 1 },
+  source: { fontSize: 11 },
+  catMeta: { fontSize: 12, fontFamily: 'Inter' },
+  amount: { fontSize: 15, fontFamily: 'InterSemiBold', letterSpacing: -0.3 },
+  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 60 },
+  emptyText: { fontSize: 14, fontFamily: 'Inter' },
 });
