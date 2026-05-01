@@ -14,7 +14,7 @@ interface TransactionItemProps {
 }
 
 const TransactionItem: React.FC<TransactionItemProps> = ({ transaction, dark, onPress, showDate = false }) => {
-  const cat = CATEGORIES[transaction.category];
+  const cat = CATEGORIES[transaction.category as keyof typeof CATEGORIES] ?? CATEGORIES.other;
   const isIncome = transaction.amount > 0;
 
   return (

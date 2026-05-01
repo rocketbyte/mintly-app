@@ -1,33 +1,45 @@
 import { create } from 'zustand';
+import {
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  signOut as fbSignOut,
+  updateProfile,
+  type User as FirebaseUser,
+} from 'firebase/auth';
 import { Transaction, Budget, Alert, PendingTransaction, ChatMessage, UserProfile } from '../types';
-import { supabase } from '../lib/supabase';
-import { CategoryKey } from '../constants/categories';
-import { format, startOfMonth, endOfMonth } from 'date-fns';
+import { apiClient } from '../lib/api-client';
+import { auth } from '../lib/firebase';
+import * as ApiService from '../services/api.service';
+
+const PAGE_SIZE = 50;
+
+export type AuthStatus = 'unknown' | 'unauthenticated' | 'authenticated';
 
 interface AppState {
-  // Auth
   user: UserProfile | null;
-  session: any | null;
-
-  // Data
+  authStatus: AuthStatus;
   transactions: Transaction[];
+  transactionTotal: number;
+  isFetchingMore: boolean;
   budget: Budget | null;
   alerts: Alert[];
   pending: PendingTransaction[];
   messages: ChatMessage[];
-
-  // UI
   isDark: boolean;
   isLoading: boolean;
 
-  // Actions
   setUser: (user: UserProfile | null) => void;
-  setSession: (session: any) => void;
   setDark: (dark: boolean) => void;
   toggleDark: () => void;
 
-  // Data actions
+  bootstrapAuth: () => () => void;
+  signIn: (email: string, password: string) => Promise<void>;
+  signUp: (email: string, password: string, fullName?: string) => Promise<void>;
+  signOut: () => Promise<void>;
+
   fetchTransactions: () => Promise<void>;
+  fetchMoreTransactions: () => Promise<void>;
   fetchBudget: () => Promise<void>;
   fetchAlerts: () => Promise<void>;
   fetchPending: () => Promise<void>;
@@ -38,6 +50,8 @@ interface AppState {
   addMessage: (msg: ChatMessage) => void;
   initMockData: () => void;
 }
+
+// ── Mock data (fallback when no backend is reachable) ─────────────────────────
 
 const MOCK_TRANSACTIONS: Transaction[] = [
   { id: 't1',  user_id: 'mock', date: '2026-04-18', time: '08:14', merchant: 'Blue Bottle Coffee',    amount: -6.75,    category: 'food',          source: 'email', account: 'Chase •4291', note: 'Oat latte', is_income: false, created_at: new Date().toISOString() },
@@ -52,7 +66,7 @@ const MOCK_TRANSACTIONS: Transaction[] = [
   { id: 't10', user_id: 'mock', date: '2026-04-13', time: '22:00', merchant: 'Equinox',               amount: -215.00,  category: 'health',        source: 'email', account: 'Amex •1008', note: 'Monthly membership', is_income: false, created_at: new Date().toISOString() },
   { id: 't11', user_id: 'mock', date: '2026-04-12', time: '19:20', merchant: 'Rossa Osteria',         amount: -68.50,   category: 'food',          source: 'email', account: 'Amex •1008', is_income: false, created_at: new Date().toISOString() },
   { id: 't12', user_id: 'mock', date: '2026-04-11', time: '15:10', merchant: 'Amazon',                amount: -42.99,   category: 'shopping',      source: 'email', account: 'Chase •4291', is_income: false, created_at: new Date().toISOString() },
-  { id: 't13', user_id: 'mock', date: '2026-04-10', time: '11:00', merchant: 'Payroll — Acme Inc',    amount: 4820.00,  category: 'income',        source: 'email', account: 'Chase •4291', is_income: true, created_at: new Date().toISOString() },
+  { id: 't13', user_id: 'mock', date: '2026-04-10', time: '11:00', merchant: 'Payroll — Acme Inc',    amount: 4820.00,  category: 'income',        source: 'email', account: 'Chase •4291', is_income: true,  created_at: new Date().toISOString() },
   { id: 't14', user_id: 'mock', date: '2026-04-09', time: '09:15', merchant: 'Spotify',               amount: -11.99,   category: 'entertainment', source: 'email', account: 'Amex •1008', is_income: false, created_at: new Date().toISOString() },
   { id: 't15', user_id: 'mock', date: '2026-04-08', time: '17:45', merchant: "Trader Joe's",          amount: -64.20,   category: 'groceries',     source: 'sms',   account: 'Chase •4291', is_income: false, created_at: new Date().toISOString() },
   { id: 't16', user_id: 'mock', date: '2026-04-07', time: '13:30', merchant: 'Verizon Wireless',      amount: -78.00,   category: 'services',      source: 'email', account: 'Chase •4291', is_income: false, created_at: new Date().toISOString() },
@@ -63,9 +77,9 @@ const MOCK_TRANSACTIONS: Transaction[] = [
 ];
 
 const MOCK_PENDING: PendingTransaction[] = [
-  { id: 'p1', user_id: 'mock', merchant: 'Claude Pro',    amount: -20.00, category: 'services',  confidence: 0.97, source: 'Gmail', when: '2 min ago', snippet: 'Your Anthropic receipt for $20.00' },
-  { id: 'p2', user_id: 'mock', merchant: 'Citi Bike',     amount: -4.49,  category: 'transport', confidence: 0.92, source: 'SMS',   when: '1 hr ago',  snippet: 'Ride ended. $4.49 charged' },
-  { id: 'p3', user_id: 'mock', merchant: "Ollie's Bar",   amount: -47.00, category: 'food',      confidence: 0.74, source: 'Gmail', when: '3 hr ago',  snippet: 'Thanks for dining with us!' },
+  { id: 'p1', user_id: 'mock', merchant: 'Claude Pro',  amount: -20.00, category: 'services',  confidence: 0.97, source: 'Gmail', when: '2 min ago', snippet: 'Your Anthropic receipt for $20.00' },
+  { id: 'p2', user_id: 'mock', merchant: 'Citi Bike',   amount: -4.49,  category: 'transport', confidence: 0.92, source: 'SMS',   when: '1 hr ago',  snippet: 'Ride ended. $4.49 charged' },
+  { id: 'p3', user_id: 'mock', merchant: "Ollie's Bar", amount: -47.00, category: 'food',      confidence: 0.74, source: 'Gmail', when: '3 hr ago',  snippet: 'Thanks for dining with us!' },
 ];
 
 const MOCK_ALERTS: Alert[] = [
@@ -75,19 +89,63 @@ const MOCK_ALERTS: Alert[] = [
   { id: 'a4', user_id: 'mock', kind: 'tip',   title: 'Recurring subscriptions',    body: 'Netflix, Spotify & Claude Pro total $47.98/mo. Review?',          read: true,  created_at: new Date().toISOString() },
 ];
 
+const MOCK_BUDGET: Budget = {
+  id: 'b1',
+  user_id: 'mock',
+  period_start: '2026-04-01',
+  period_end: '2026-04-30',
+  limit_amount: 180000,
+  categories: [
+    { category: 'home',          budget: 2150, spent: 2150.00 },
+    { category: 'food',          budget: 400,  spent: 299.30 },
+    { category: 'groceries',     budget: 350,  spent: 206.38 },
+    { category: 'health',        budget: 250,  spent: 437.50 },
+    { category: 'transport',     budget: 120,  spent: 25.79 },
+    { category: 'services',      budget: 200,  spent: 187.44 },
+    { category: 'entertainment', budget: 120,  spent: 59.98 },
+    { category: 'shopping',      budget: 200,  spent: 130.29 },
+  ],
+};
+
 const INITIAL_MESSAGES: ChatMessage[] = [
   {
     id: 'c0',
     from: 'ai',
-    text: "Good morning! You've spent $3,191 of your $3,800 April budget with 12 days remaining.\n\nHealth is over by $187 — mostly a one-time Equinox renewal. Want me to flag it as non-recurring so next month's report adjusts?",
+    text: "Good morning! You've spent $3,191 of your $180,000 April budget with 12 days remaining.\n\nHealth is over by $187 — mostly a one-time Equinox renewal. Want me to flag it as non-recurring so next month's report adjusts?",
     timestamp: new Date(),
   },
 ];
 
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+function hasApiAccess(): boolean {
+  return apiClient.hasAuth();
+}
+
+async function loadOrProvisionTenant(fbUser: FirebaseUser): Promise<UserProfile> {
+  try {
+    return await ApiService.getTenant();
+  } catch (err: any) {
+    if (err?.status !== 404) throw err;
+    return ApiService.upsertTenant({
+      email: fbUser.email ?? '',
+      full_name: fbUser.displayName ?? undefined,
+      currency: 'USD',
+      budget_limit: 0,
+      notifications_enabled: true,
+      email_sync_enabled: false,
+    });
+  }
+}
+
+// ── Store ─────────────────────────────────────────────────────────────────────
+
 export const useAppStore = create<AppState>((set, get) => ({
   user: null,
-  session: null,
+  authStatus: 'unknown',
   transactions: [],
+  transactionTotal: 0,
+  isFetchingMore: false,
   budget: null,
   alerts: [],
   pending: [],
@@ -96,146 +154,198 @@ export const useAppStore = create<AppState>((set, get) => ({
   isLoading: false,
 
   setUser: (user) => set({ user }),
-  setSession: (session) => set({ session }),
+
   setDark: (isDark) => set({ isDark }),
   toggleDark: () => set((s) => ({ isDark: !s.isDark })),
 
-  initMockData: () => {
-    set({
-      transactions: MOCK_TRANSACTIONS,
-      pending: MOCK_PENDING,
-      alerts: MOCK_ALERTS,
-      budget: {
-        id: 'b1',
-        user_id: 'mock',
-        period_start: '2026-04-01',
-        period_end: '2026-04-30',
-        limit_amount: 3800,
-        categories: [
-          { category: 'home',          budget: 2150, spent: 2150.00 },
-          { category: 'food',          budget: 400,  spent: 299.30 },
-          { category: 'groceries',     budget: 350,  spent: 206.38 },
-          { category: 'health',        budget: 250,  spent: 437.50 },
-          { category: 'transport',     budget: 120,  spent: 25.79 },
-          { category: 'services',      budget: 200,  spent: 187.44 },
-          { category: 'entertainment', budget: 120,  spent: 59.98 },
-          { category: 'shopping',      budget: 200,  spent: 130.29 },
-        ],
-      },
+  bootstrapAuth: () => {
+    return onAuthStateChanged(auth, async (fbUser) => {
+      if (fbUser) {
+        apiClient.setTokenProvider(() => fbUser.getIdToken());
+        try {
+          const profile = await loadOrProvisionTenant(fbUser);
+          set({ user: profile, authStatus: 'authenticated' });
+          await Promise.all([
+            get().fetchTransactions(),
+            get().fetchBudget(),
+            get().fetchAlerts(),
+            get().fetchPending(),
+          ]);
+        } catch (e) {
+          console.warn('[auth] failed to load tenant profile', e);
+          set({ user: null, authStatus: 'authenticated' });
+        }
+      } else {
+        apiClient.setTokenProvider(null);
+        set({
+          user: null,
+          authStatus: 'unauthenticated',
+          transactions: [],
+          transactionTotal: 0,
+          budget: null,
+          alerts: [],
+          pending: [],
+        });
+      }
     });
   },
 
+  signIn: async (email, password) => {
+    await signInWithEmailAndPassword(auth, email.trim(), password);
+  },
+
+  signUp: async (email, password, fullName) => {
+    const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
+    if (fullName) {
+      await updateProfile(cred.user, { displayName: fullName });
+    }
+  },
+
+  signOut: async () => {
+    await fbSignOut(auth);
+  },
+
+  initMockData: () => set({
+    transactions: MOCK_TRANSACTIONS,
+    pending: MOCK_PENDING,
+    alerts: MOCK_ALERTS,
+    budget: MOCK_BUDGET,
+  }),
+
   fetchTransactions: async () => {
-    const { user } = get();
-    if (!user) { get().initMockData(); return; }
-    const { data } = await supabase
-      .from('transactions')
-      .select('*')
-      .eq('user_id', user.id)
-      .order('date', { ascending: false });
-    if (data) set({ transactions: data });
+    if (!hasApiAccess()) { get().initMockData(); return; }
+    try {
+      const { transactions, total } = await ApiService.getTransactions({ limit: PAGE_SIZE, offset: 0 });
+      set({ transactions, transactionTotal: total });
+    } catch {
+      get().initMockData();
+    }
+  },
+
+  fetchMoreTransactions: async () => {
+    const { transactions, transactionTotal, isFetchingMore } = get();
+    if (!hasApiAccess() || isFetchingMore || transactions.length >= transactionTotal) return;
+    set({ isFetchingMore: true });
+    try {
+      const { transactions: more, total } = await ApiService.getTransactions({
+        limit: PAGE_SIZE,
+        offset: transactions.length,
+      });
+      set((s) => ({ transactions: [...s.transactions, ...more], transactionTotal: total }));
+    } catch {
+      // keep existing
+    } finally {
+      set({ isFetchingMore: false });
+    }
   },
 
   fetchBudget: async () => {
-    const { user } = get();
-    if (!user) return;
-    const now = new Date();
-    const { data } = await supabase
-      .from('budgets')
-      .select('*')
-      .eq('user_id', user.id)
-      .lte('period_start', format(now, 'yyyy-MM-dd'))
-      .gte('period_end', format(now, 'yyyy-MM-dd'))
-      .single();
-    if (data) set({ budget: data });
+    if (!hasApiAccess()) return;
+    try {
+      const budget = await ApiService.getCurrentBudget();
+      if (budget) set({ budget });
+    } catch {
+      // keep existing
+    }
   },
 
   fetchAlerts: async () => {
-    const { user } = get();
-    if (!user) return;
-    const { data } = await supabase
-      .from('alerts')
-      .select('*')
-      .eq('user_id', user.id)
-      .order('created_at', { ascending: false });
-    if (data) set({ alerts: data });
+    if (!hasApiAccess()) return;
+    try {
+      const alerts = await ApiService.getAlerts();
+      set({ alerts });
+    } catch {
+      // keep existing
+    }
   },
 
   fetchPending: async () => {
-    const { user } = get();
-    if (!user) return;
-    const { data } = await supabase
-      .from('pending_transactions')
-      .select('*')
-      .eq('user_id', user.id);
-    if (data) set({ pending: data });
+    if (!hasApiAccess()) return;
+    try {
+      const pending = await ApiService.getPending();
+      set({ pending });
+    } catch {
+      // keep existing
+    }
   },
 
   addTransaction: async (tx) => {
     const { user, transactions } = get();
-    const newTx: Transaction = {
+    const optimistic: Transaction = {
       ...tx,
-      id: `t${Date.now()}`,
-      user_id: user?.id ?? 'mock',
+      id: `tmp_${Date.now()}`,
+      user_id: user?.id ?? 'local',
       created_at: new Date().toISOString(),
     };
+    set({ transactions: [optimistic, ...transactions] });
 
-    set({ transactions: [newTx, ...transactions] });
-
-    if (user) {
-      await supabase.from('transactions').insert(newTx);
+    if (hasApiAccess()) {
+      try {
+        const saved = await ApiService.createTransaction(tx);
+        set((s) => ({
+          transactions: s.transactions.map((t) => t.id === optimistic.id ? saved : t),
+        }));
+      } catch {
+        // keep optimistic entry
+      }
     }
   },
 
   approvePending: async (id) => {
     const { pending } = get();
-    const item = pending.find((p) => p.id === id);
-    if (!item) return;
-
-    await get().addTransaction({
-      date: format(new Date(), 'yyyy-MM-dd'),
-      merchant: item.merchant,
-      amount: item.amount,
-      category: item.category,
-      source: item.source as any,
-      is_income: item.amount > 0,
-      ai_confidence: item.confidence,
-    });
-
     set({ pending: pending.filter((p) => p.id !== id) });
-    if (get().user) {
-      await supabase.from('pending_transactions').delete().eq('id', id);
+
+    if (!hasApiAccess()) {
+      const item = pending.find((p) => p.id === id);
+      if (item) {
+        await get().addTransaction({
+          date: new Date().toISOString().split('T')[0],
+          merchant: item.merchant,
+          amount: item.amount,
+          category: item.category,
+          source: item.source as any,
+          is_income: item.amount > 0,
+          ai_confidence: item.confidence,
+        });
+      }
+      return;
+    }
+
+    try {
+      const transaction = await ApiService.approvePending(id);
+      set((s) => ({ transactions: [transaction, ...s.transactions] }));
+    } catch {
+      // pending already removed, transaction not persisted — acceptable
     }
   },
 
   rejectPending: async (id) => {
     set((s) => ({ pending: s.pending.filter((p) => p.id !== id) }));
-    if (get().user) {
-      await supabase.from('pending_transactions').delete().eq('id', id);
+    if (hasApiAccess()) {
+      try { await ApiService.rejectPending(id); } catch { /* local removal already applied */ }
     }
   },
 
   markAlertRead: async (id) => {
     set((s) => ({ alerts: s.alerts.map((a) => a.id === id ? { ...a, read: true } : a) }));
-    if (get().user) {
-      await supabase.from('alerts').update({ read: true }).eq('id', id);
+    if (hasApiAccess()) {
+      try { await ApiService.markAlertRead(id); } catch { /* local update already applied */ }
     }
   },
 
   addMessage: (msg) => set((s) => ({ messages: [...s.messages, msg] })),
 }));
 
-// Derived selectors
+// ── Derived selectors ─────────────────────────────────────────────────────────
+
 export const selectTotalSpent = (txs: Transaction[]) =>
   txs.filter((t) => !t.is_income).reduce((sum, t) => sum + Math.abs(t.amount), 0);
 
-export const selectByCategory = (txs: Transaction[]) => {
-  const map: Record<string, number> = {};
-  txs.filter((t) => !t.is_income).forEach((t) => {
+export const selectByCategory = (txs: Transaction[]) =>
+  txs.filter((t) => !t.is_income).reduce<Record<string, number>>((map, t) => {
     map[t.category] = (map[t.category] ?? 0) + Math.abs(t.amount);
-  });
-  return map;
-};
+    return map;
+  }, {});
 
 export const selectUnreadAlerts = (alerts: Alert[]) =>
   alerts.filter((a) => !a.read).length;

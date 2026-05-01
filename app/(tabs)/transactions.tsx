@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import {
   View, Text, ScrollView, StyleSheet, TextInput,
-  TouchableOpacity, SectionList,
+  TouchableOpacity, SectionList, ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useThemeColors } from '../../constants/theme';
@@ -27,7 +27,7 @@ function weekdayDate(iso: string) {
 }
 
 export default function TransactionsScreen() {
-  const { isDark, transactions } = useAppStore();
+  const { isDark, transactions, isFetchingMore, fetchMoreTransactions } = useAppStore();
   const t = useThemeColors(isDark);
 
   const [dateFilter, setDateFilter] = useState('mtd');
@@ -76,74 +76,77 @@ export default function TransactionsScreen() {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: t.bg }]} edges={['top']}>
-      {/* Header */}
-      <View style={styles.header}>
-        <Text style={[styles.headerSub, { color: t.dim }]}>ACTIVITY</Text>
-        <Text style={[styles.headerTitle, { color: t.ink }]}>Transactions</Text>
-      </View>
+      {/* Fixed top section */}
+      <View>
+        {/* Header */}
+        <View style={styles.header}>
+          <Text style={[styles.headerSub, { color: t.dim }]}>ACTIVITY</Text>
+          <Text style={[styles.headerTitle, { color: t.ink }]}>Transactions</Text>
+        </View>
 
-      {/* Search */}
-      <View style={[styles.searchBar, { backgroundColor: isDark ? 'rgba(245,241,232,0.06)' : '#EEE8DF' }]}>
-        <Text style={{ fontSize: 14, marginRight: 8, color: t.dim }}>⌕</Text>
-        <TextInput
-          style={[styles.searchInput, { color: t.ink }]}
-          placeholder="Search merchants, notes…"
-          placeholderTextColor={t.dim}
-          value={query}
-          onChangeText={setQuery}
-        />
-        {query.length > 0 && (
-          <TouchableOpacity onPress={() => setQuery('')}>
-            <Text style={{ color: t.dim, fontSize: 14 }}>✕</Text>
-          </TouchableOpacity>
-        )}
-      </View>
-
-      {/* Date chips */}
-      <ScrollView
-        horizontal showsHorizontalScrollIndicator={false}
-        style={{ maxHeight: 40, marginBottom: 6 }}
-        contentContainerStyle={styles.chipRow}
-      >
-        {DATE_CHIPS.map((c) => {
-          const on = dateFilter === c.id;
-          return (
-            <TouchableOpacity
-              key={c.id}
-              onPress={() => setDateFilter(c.id)}
-              style={[styles.chip, {
-                borderColor:       on ? t.accent : t.hair,
-                backgroundColor:   on ? t.accent : 'transparent',
-              }]}
-            >
-              <Text style={[styles.chipText, { color: on ? '#FFF' : t.ink }]}>{c.label}</Text>
+        {/* Search */}
+        <View style={[styles.searchBar, { backgroundColor: isDark ? 'rgba(245,241,232,0.06)' : '#EEE8DF' }]}>
+          <Text style={{ fontSize: 14, marginRight: 8, color: t.dim }}>⌕</Text>
+          <TextInput
+            style={[styles.searchInput, { color: t.ink }]}
+            placeholder="Search merchants, notes…"
+            placeholderTextColor={t.dim}
+            value={query}
+            onChangeText={setQuery}
+          />
+          {query.length > 0 && (
+            <TouchableOpacity onPress={() => setQuery('')}>
+              <Text style={{ color: t.dim, fontSize: 14 }}>✕</Text>
             </TouchableOpacity>
-          );
-        })}
-      </ScrollView>
+          )}
+        </View>
 
-      {/* Category chips */}
-      <ScrollView
-        horizontal showsHorizontalScrollIndicator={false}
-        style={{ maxHeight: 40, marginBottom: 10 }}
-        contentContainerStyle={styles.chipRow}
-      >
-        {CAT_CHIPS.map((c) => {
-          const on = catFilter === c.id;
-          return (
-            <TouchableOpacity
-              key={c.id}
-              onPress={() => setCatFilter(on && c.id !== 'all' ? 'all' : c.id)}
-              style={[styles.chip, {
-                borderColor:     on ? t.ink : t.hair,
-                backgroundColor: on ? t.ink : 'transparent',
-              }]}
-            >
-              <Text style={[styles.chipText, { color: on ? t.bg : t.dim }]}>{c.label}</Text>
-            </TouchableOpacity>
-          );
-        })}
-      </ScrollView>
+        {/* Date chips */}
+        <ScrollView
+          horizontal showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chipRow}
+          style={styles.chipScroll}
+        >
+          {DATE_CHIPS.map((c) => {
+            const on = dateFilter === c.id;
+            return (
+              <TouchableOpacity
+                key={c.id}
+                onPress={() => setDateFilter(c.id)}
+                style={[styles.chip, {
+                  borderColor:       on ? t.accent : t.hair,
+                  backgroundColor:   on ? t.accent : 'transparent',
+                }]}
+              >
+                <Text style={[styles.chipText, { color: on ? '#FFF' : t.ink }]}>{c.label}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+
+        {/* Category chips */}
+        <ScrollView
+          horizontal showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chipRow}
+          style={[styles.chipScroll, { marginBottom: 10 }]}
+        >
+          {CAT_CHIPS.map((c) => {
+            const on = catFilter === c.id;
+            return (
+              <TouchableOpacity
+                key={c.id}
+                onPress={() => setCatFilter(on && c.id !== 'all' ? 'all' : c.id)}
+                style={[styles.chip, {
+                  borderColor:     on ? t.ink : t.hair,
+                  backgroundColor: on ? t.ink : 'transparent',
+                }]}
+              >
+                <Text style={[styles.chipText, { color: on ? t.bg : t.dim }]}>{c.label}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      </View>
 
       {/* List */}
       {sections.length === 0 ? (
@@ -156,6 +159,11 @@ export default function TransactionsScreen() {
           keyExtractor={(item) => item.id}
           stickySectionHeadersEnabled={false}
           contentContainerStyle={styles.listContent}
+          onEndReached={fetchMoreTransactions}
+          onEndReachedThreshold={0.3}
+          ListFooterComponent={isFetchingMore ? (
+            <ActivityIndicator style={{ paddingVertical: 16 }} color="#8A8275" />
+          ) : null}
           renderSectionHeader={({ section }) => {
             const dayTotal = section.data.reduce((s, tx) => s + (tx.amount < 0 ? tx.amount : 0), 0);
             return (
@@ -231,7 +239,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   searchInput: { flex: 1, fontSize: 15, fontFamily: 'Inter' },
-  chipRow: { paddingHorizontal: 16, gap: 6 },
+  chipScroll: { height: 36, marginBottom: 6 },
+  chipRow: { paddingHorizontal: 16, gap: 6, alignItems: 'center' },
   chip: {
     paddingHorizontal: 12,
     paddingVertical: 6,

@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { View, Text, ScrollView, StyleSheet } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useThemeColors } from '../../constants/theme';
 import { CATEGORIES, CATEGORY_LIST } from '../../constants/categories';
@@ -7,7 +7,7 @@ import { useAppStore } from '../../store';
 import { fmt } from '../../components/primitives';
 
 export default function CategoriesScreen() {
-  const { isDark, budget, transactions } = useAppStore();
+  const { isDark, budget, transactions, user, signOut } = useAppStore();
   const t = useThemeColors(isDark);
 
   const sorted = useMemo(() => {
@@ -76,6 +76,23 @@ export default function CategoriesScreen() {
           );
         })}
 
+        {/* Account / sign-out */}
+        <View style={[styles.accountCard, { backgroundColor: t.card, borderColor: t.hair }]}>
+          {user?.email && (
+            <>
+              <Text style={[styles.accountLabel, { color: t.dim }]}>SIGNED IN AS</Text>
+              <Text style={[styles.accountEmail, { color: t.ink }]}>{user.email}</Text>
+            </>
+          )}
+          <TouchableOpacity
+            style={[styles.signOutBtn, { borderColor: t.hair }]}
+            onPress={() => { void signOut(); }}
+            activeOpacity={0.7}
+          >
+            <Text style={[styles.signOutText, { color: t.ink }]}>Sign out</Text>
+          </TouchableOpacity>
+        </View>
+
         <View style={{ height: 32 }} />
       </ScrollView>
     </SafeAreaView>
@@ -113,5 +130,34 @@ const styles = StyleSheet.create({
     borderTopWidth: 0.5,
     paddingTop: 10,
     color: '#8A8275',
+  },
+  accountCard: {
+    marginTop: 16,
+    borderRadius: 16,
+    borderWidth: 0.5,
+    padding: 16,
+  },
+  accountLabel: {
+    fontSize: 11,
+    fontFamily: 'InterSemiBold',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+    marginBottom: 4,
+  },
+  accountEmail: {
+    fontSize: 14,
+    fontFamily: 'InterMedium',
+    marginBottom: 12,
+  },
+  signOutBtn: {
+    height: 44,
+    borderRadius: 12,
+    borderWidth: 0.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  signOutText: {
+    fontSize: 14,
+    fontFamily: 'InterSemiBold',
   },
 });

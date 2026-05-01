@@ -21,6 +21,7 @@ const Icon = ({ name, size = 18, color = 'currentColor', strokeWidth = 1.6 }: { 
     settings: <><Path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" stroke={color} strokeWidth={strokeWidth} fill="none"/><Path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" stroke={color} strokeWidth={strokeWidth} fill="none" strokeLinecap="round" strokeLinejoin="round"/></>,
     moon:     <Path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" stroke={color} strokeWidth={strokeWidth} fill="none" strokeLinecap="round" strokeLinejoin="round"/>,
     sun:      <><Path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round"/><Path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z" stroke={color} strokeWidth={strokeWidth} fill="none"/></>,
+    logout:   <><Path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" stroke={color} strokeWidth={strokeWidth} fill="none" strokeLinecap="round" strokeLinejoin="round"/></>,
   };
   return <Svg width={size} height={size} viewBox="0 0 24 24">{paths[name]}</Svg>;
 };
@@ -35,7 +36,7 @@ const WEB_NAV = [
 ];
 
 function WebLayout() {
-  const { isDark, alerts, pending, toggleDark } = useAppStore();
+  const { isDark, alerts, pending, toggleDark, signOut } = useAppStore();
   const t = useThemeColors(isDark);
   const pathname = usePathname();
   const unread = selectUnreadAlerts(alerts);
@@ -101,6 +102,10 @@ function WebLayout() {
           <Pressable style={[webStyles.navItem]} onPress={toggleDark}>
             <Icon name={isDark ? 'sun' : 'moon'} size={16} color={t.dim} strokeWidth={1.6} />
             <Text style={[webStyles.navLabel, { color: t.dim }]}>{isDark ? 'Light mode' : 'Dark mode'}</Text>
+          </Pressable>
+          <Pressable style={[webStyles.navItem]} onPress={() => { void signOut(); }}>
+            <Icon name="logout" size={16} color={t.dim} strokeWidth={1.6} />
+            <Text style={[webStyles.navLabel, { color: t.dim }]}>Sign out</Text>
           </Pressable>
         </View>
 

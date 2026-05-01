@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
-import { Stack } from 'expo-router';
-import { useColorScheme } from 'react-native';
+import { Stack, useRouter, useSegments } from 'expo-router';
+import { useColorScheme, View } from 'react-native';
 import { SplashScreen } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -21,7 +21,9 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
-  const { setDark, initMockData } = useAppStore();
+  const router = useRouter();
+  const segments = useSegments();
+  const { setDark, bootstrapAuth, authStatus } = useAppStore();
 
   const [fontsLoaded] = useFonts({
     Inter: Inter_400Regular,
@@ -34,14 +36,29 @@ export default function RootLayout() {
 
   useEffect(() => {
     setDark(colorScheme === 'dark');
-    initMockData();
   }, [colorScheme]);
 
   useEffect(() => {
-    if (fontsLoaded) SplashScreen.hideAsync();
-  }, [fontsLoaded]);
+    const unsubscribe = bootstrapAuth();
+    return unsubscribe;
+  }, []);
 
-  if (!fontsLoaded) return null;
+  // Auth-gated routing.
+  useEffect(() => {
+    if (authStatus === 'unknown') return;
+    const inAuthGroup = segments[0] === '(auth)';
+    if (authStatus === 'unauthenticated' && !inAuthGroup) {
+      router.replace('/(auth)');
+    } else if (authStatus === 'authenticated' && inAuthGroup) {
+      router.replace('/(tabs)');
+    }
+  }, [authStatus, segments]);
+
+  useEffect(() => {
+    if (fontsLoaded && authStatus !== 'unknown') SplashScreen.hideAsync();
+  }, [fontsLoaded, authStatus]);
+
+  if (!fontsLoaded || authStatus === 'unknown') return null;
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>

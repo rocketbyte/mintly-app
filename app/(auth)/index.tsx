@@ -13,6 +13,7 @@ import {
   KeyboardAvoidingView,
   Dimensions,
   Modal,
+  Alert as RNAlert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path, Circle, Rect } from 'react-native-svg';
@@ -20,6 +21,22 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useThemeColors } from '../../constants/theme';
 import { useAppStore } from '../../store';
+
+function friendlyAuthError(err: any): string {
+  const code: string = err?.code ?? '';
+  switch (code) {
+    case 'auth/invalid-email': return 'That email address looks invalid.';
+    case 'auth/missing-password': return 'Please enter a password.';
+    case 'auth/weak-password': return 'Password must be at least 6 characters.';
+    case 'auth/email-already-in-use': return 'An account with this email already exists.';
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found': return 'Email or password is incorrect.';
+    case 'auth/too-many-requests': return 'Too many attempts. Try again in a few minutes.';
+    case 'auth/network-request-failed': return 'Network error. Check your connection.';
+    default: return err?.message ?? 'Something went wrong. Please try again.';
+  }
+}
 
 const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window');
 
@@ -150,23 +167,42 @@ const BiometricOverlay = ({ step, dark, onDone }: { step: 'verifying' | 'success
 
 // ── MOBILE AUTH ──────────────────────────────────────────────
 function MobileAuth() {
-  const { isDark } = useAppStore();
+  const { isDark, signIn, signUp } = useAppStore();
   const t = useThemeColors(isDark);
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
-  const [email, setEmail] = useState('dani@penny.app');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [fullName, setFullName] = useState('');
   const [step, setStep] = useState<'verifying' | 'success' | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const onPasskey = () => {
+  const onSubmit = async () => {
+    setError(null);
+    if (!email.trim() || !password) {
+      setError('Email and password are required.');
+      return;
+    }
     setStep('verifying');
-    setTimeout(() => setStep('success'), 1600);
-    setTimeout(() => {
+    try {
+      if (mode === 'signin') {
+        await signIn(email, password);
+      } else {
+        await signUp(email, password, fullName.trim() || undefined);
+      }
+      setStep('success');
+      // The root layout's auth gate will redirect to /(tabs) once the auth state flips.
+      setTimeout(() => setStep(null), 800);
+    } catch (e: any) {
       setStep(null);
-      router.replace('/(tabs)');
-    }, 2800);
+      setError(friendlyAuthError(e));
+    }
   };
 
-  const onSSO = (_provider: string) => {
-    router.replace('/(tabs)');
+  const onSSO = (provider: string) => {
+    RNAlert.alert(
+      'Coming soon',
+      `Sign in with ${provider[0].toUpperCase() + provider.slice(1)} is not yet enabled.`
+    );
   };
 
   return (
@@ -193,6 +229,23 @@ function MobileAuth() {
             </Text>
           </View>
 
+          {/* Full name (sign-up only) */}
+          {mode === 'signup' && (
+            <View style={styles.fieldBlock}>
+              <Text style={[styles.fieldLabel, { color: t.dim }]}>NAME</Text>
+              <View style={[styles.fieldRow, { backgroundColor: t.card, borderColor: t.hair }]}>
+                <TextInput
+                  style={[styles.fieldInput, { color: t.ink }]}
+                  value={fullName}
+                  onChangeText={setFullName}
+                  autoCapitalize="words"
+                  placeholder="Your name"
+                  placeholderTextColor={t.dim}
+                />
+              </View>
+            </View>
+          )}
+
           {/* Email field */}
           <View style={styles.fieldBlock}>
             <Text style={[styles.fieldLabel, { color: t.dim }]}>EMAIL</Text>
@@ -204,31 +257,50 @@ function MobileAuth() {
                 onChangeText={setEmail}
                 keyboardType="email-address"
                 autoCapitalize="none"
+                autoComplete="email"
                 placeholder="you@example.com"
                 placeholderTextColor={t.dim}
               />
             </View>
           </View>
 
-          {/* Passkey CTA */}
+          {/* Password field */}
+          <View style={styles.fieldBlock}>
+            <Text style={[styles.fieldLabel, { color: t.dim }]}>PASSWORD</Text>
+            <View style={[styles.fieldRow, { backgroundColor: t.card, borderColor: t.hair }]}>
+              <TextInput
+                style={[styles.fieldInput, { color: t.ink }]}
+                value={password}
+                onChangeText={setPassword}
+                autoCapitalize="none"
+                secureTextEntry
+                autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                placeholder={mode === 'signup' ? 'At least 6 characters' : 'Your password'}
+                placeholderTextColor={t.dim}
+                onSubmitEditing={onSubmit}
+              />
+            </View>
+          </View>
+
+          {/* Inline error */}
+          {error && (
+            <Text style={[styles.errorText, { color: '#9A5C5C' }]}>{error}</Text>
+          )}
+
+          {/* Submit CTA */}
           <View style={styles.fieldBlock}>
             <TouchableOpacity
               style={[styles.passkeyBtn, { backgroundColor: t.ink, opacity: step ? 0.7 : 1 }]}
-              onPress={onPasskey}
+              onPress={onSubmit}
               disabled={!!step}
               activeOpacity={0.85}
             >
-              <PasskeyIcon color={t.bg} size={18} />
               <Text style={[styles.passkeyBtnText, { color: t.bg }]}>
-                {step === 'verifying' ? 'Verifying passkey…' : 'Sign in with passkey'}
+                {step === 'verifying'
+                  ? (mode === 'signin' ? 'Signing in…' : 'Creating account…')
+                  : (mode === 'signin' ? 'Sign in' : 'Create account')}
               </Text>
             </TouchableOpacity>
-            <View style={styles.passkeyHint}>
-              <Svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="#4A7A5C" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
-                <Path d="M20 6L9 17l-5-5" />
-              </Svg>
-              <Text style={[styles.passkeyHintText, { color: t.dim }]}>Face ID · end-to-end encrypted</Text>
-            </View>
           </View>
 
           {/* Divider */}
@@ -304,23 +376,40 @@ function MobileAuth() {
 
 // ── WEB AUTH (split-screen) ──────────────────────────────────
 function WebAuth() {
-  const { isDark } = useAppStore();
+  const { isDark, signIn, signUp } = useAppStore();
   const t = useThemeColors(isDark);
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
-  const [email, setEmail] = useState('dani@penny.app');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [fullName, setFullName] = useState('');
   const [step, setStep] = useState<'verifying' | 'success' | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const onPasskey = () => {
+  const onSubmit = async () => {
+    setError(null);
+    if (!email.trim() || !password) {
+      setError('Email and password are required.');
+      return;
+    }
     setStep('verifying');
-    setTimeout(() => setStep('success'), 1600);
-    setTimeout(() => {
+    try {
+      if (mode === 'signin') {
+        await signIn(email, password);
+      } else {
+        await signUp(email, password, fullName.trim() || undefined);
+      }
+      setStep('success');
+      setTimeout(() => setStep(null), 800);
+    } catch (e: any) {
       setStep(null);
-      router.replace('/(tabs)');
-    }, 2800);
+      setError(friendlyAuthError(e));
+    }
   };
 
-  const onSSO = (_provider: string) => {
-    router.replace('/(tabs)');
+  const onSSO = (provider: string) => {
+    if (typeof window !== 'undefined') {
+      window.alert(`Sign in with ${provider[0].toUpperCase() + provider.slice(1)} is not yet enabled.`);
+    }
   };
 
   const brandBg = isDark ? '#1A1A1A' : '#F3EDE2';
@@ -379,6 +468,23 @@ function WebAuth() {
             Use a passkey, an identity provider, or your company SSO.
           </Text>
 
+          {/* Full name (sign-up only) */}
+          {mode === 'signup' && (
+            <View style={webStyles.formFieldWrap}>
+              <Text style={[webStyles.webFieldLabel, { color: t.dim }]}>NAME</Text>
+              <View style={[webStyles.webFieldRow, { backgroundColor: t.card, borderColor: t.hair }]}>
+                <TextInput
+                  style={[webStyles.webFieldInput, { color: t.ink }]}
+                  value={fullName}
+                  onChangeText={setFullName}
+                  autoCapitalize="words"
+                  placeholder="Your name"
+                  placeholderTextColor={t.dim}
+                />
+              </View>
+            </View>
+          )}
+
           {/* Email */}
           <View style={webStyles.formFieldWrap}>
             <Text style={[webStyles.webFieldLabel, { color: t.dim }]}>EMAIL</Text>
@@ -390,27 +496,49 @@ function WebAuth() {
                 onChangeText={setEmail}
                 keyboardType="email-address"
                 autoCapitalize="none"
+                autoComplete="email"
                 placeholder="you@example.com"
                 placeholderTextColor={t.dim}
               />
             </View>
           </View>
 
-          {/* Passkey button */}
+          {/* Password */}
+          <View style={webStyles.formFieldWrap}>
+            <Text style={[webStyles.webFieldLabel, { color: t.dim }]}>PASSWORD</Text>
+            <View style={[webStyles.webFieldRow, { backgroundColor: t.card, borderColor: t.hair }]}>
+              <TextInput
+                style={[webStyles.webFieldInput, { color: t.ink }]}
+                value={password}
+                onChangeText={setPassword}
+                autoCapitalize="none"
+                secureTextEntry
+                autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                placeholder={mode === 'signup' ? 'At least 6 characters' : 'Your password'}
+                placeholderTextColor={t.dim}
+                onSubmitEditing={onSubmit}
+              />
+            </View>
+          </View>
+
+          {/* Inline error */}
+          {error && (
+            <Text style={[styles.errorText, { color: '#9A5C5C' }]}>{error}</Text>
+          )}
+
+          {/* Submit button */}
           <TouchableOpacity
             style={[webStyles.webPasskeyBtn, { backgroundColor: t.ink, opacity: step ? 0.7 : 1 }]}
-            onPress={onPasskey}
+            onPress={onSubmit}
             disabled={!!step}
             activeOpacity={0.85}
           >
-            <PasskeyIcon color={t.bg} size={16} />
             <Text style={[webStyles.webPasskeyBtnText, { color: t.bg }]}>
-              {step === 'verifying' ? 'Verifying passkey…' : 'Sign in with passkey'}
+              {step === 'verifying'
+                ? (mode === 'signin' ? 'Signing in…' : 'Creating account…')
+                : (mode === 'signin' ? 'Sign in' : 'Create account')}
             </Text>
           </TouchableOpacity>
-          <Text style={[webStyles.webPasskeyHint, { color: t.dim }]}>
-            No password · FIDO2 · Touch ID · Windows Hello
-          </Text>
 
           {/* Divider */}
           <View style={[webStyles.divider, { marginVertical: 20 }]}>
@@ -537,6 +665,15 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   enterpriseBtnText: { fontSize: 13, fontFamily: 'InterMedium', letterSpacing: -0.1 },
+
+  // Inline error
+  errorText: {
+    fontSize: 12.5,
+    fontFamily: 'InterMedium',
+    marginTop: -4,
+    marginBottom: 10,
+    marginLeft: 2,
+  },
 
   // Footer
   footer: { marginTop: 28, alignItems: 'center', gap: 10 },
