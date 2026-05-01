@@ -5,8 +5,11 @@ import {
   createUserWithEmailAndPassword,
   signOut as fbSignOut,
   updateProfile,
+  GoogleAuthProvider,
+  signInWithPopup,
   type User as FirebaseUser,
 } from 'firebase/auth';
+import { Platform } from 'react-native';
 import { Transaction, Budget, Alert, PendingTransaction, ChatMessage, UserProfile } from '../types';
 import { apiClient } from '../lib/api-client';
 import { getAuthClient } from '../lib/firebase';
@@ -36,6 +39,7 @@ interface AppState {
   bootstrapAuth: () => () => void;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, fullName?: string) => Promise<void>;
+  signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
 
   fetchTransactions: () => Promise<void>;
@@ -220,6 +224,15 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (fullName) {
       await updateProfile(cred.user, { displayName: fullName });
     }
+  },
+
+  signInWithGoogle: async () => {
+    if (Platform.OS !== 'web') {
+      throw new Error('Google sign-in on native is not yet configured. Use email/password for now.');
+    }
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    await signInWithPopup(getAuthClient(), provider);
   },
 
   signOut: async () => {

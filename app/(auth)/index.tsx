@@ -376,7 +376,7 @@ function MobileAuth() {
 
 // ── WEB AUTH (split-screen) ──────────────────────────────────
 function WebAuth() {
-  const { isDark, signIn, signUp } = useAppStore();
+  const { isDark, signIn, signUp, signInWithGoogle } = useAppStore();
   const t = useThemeColors(isDark);
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
@@ -406,9 +406,24 @@ function WebAuth() {
     }
   };
 
-  const onSSO = (provider: string) => {
-    if (typeof window !== 'undefined') {
-      window.alert(`Sign in with ${provider[0].toUpperCase() + provider.slice(1)} is not yet enabled.`);
+  const onSSO = async (provider: string) => {
+    setError(null);
+    if (provider !== 'google') {
+      if (typeof window !== 'undefined') {
+        window.alert(`Sign in with ${provider[0].toUpperCase() + provider.slice(1)} is not yet enabled.`);
+      }
+      return;
+    }
+    setStep('verifying');
+    try {
+      await signInWithGoogle();
+      setStep('success');
+      setTimeout(() => setStep(null), 800);
+    } catch (e: any) {
+      setStep(null);
+      // User-cancelled popups aren't really errors — stay quiet.
+      if (e?.code === 'auth/popup-closed-by-user' || e?.code === 'auth/cancelled-popup-request') return;
+      setError(friendlyAuthError(e));
     }
   };
 
