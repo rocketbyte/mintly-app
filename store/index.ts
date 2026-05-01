@@ -9,7 +9,7 @@ import {
 } from 'firebase/auth';
 import { Transaction, Budget, Alert, PendingTransaction, ChatMessage, UserProfile } from '../types';
 import { apiClient } from '../lib/api-client';
-import { auth } from '../lib/firebase';
+import { getAuthClient } from '../lib/firebase';
 import * as ApiService from '../services/api.service';
 
 const PAGE_SIZE = 50;
@@ -159,7 +159,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   toggleDark: () => set((s) => ({ isDark: !s.isDark })),
 
   bootstrapAuth: () => {
-    return onAuthStateChanged(auth, async (fbUser) => {
+    return onAuthStateChanged(getAuthClient(), async (fbUser) => {
       if (fbUser) {
         apiClient.setTokenProvider(() => fbUser.getIdToken());
         try {
@@ -191,18 +191,18 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   signIn: async (email, password) => {
-    await signInWithEmailAndPassword(auth, email.trim(), password);
+    await signInWithEmailAndPassword(getAuthClient(), email.trim(), password);
   },
 
   signUp: async (email, password, fullName) => {
-    const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
+    const cred = await createUserWithEmailAndPassword(getAuthClient(), email.trim(), password);
     if (fullName) {
       await updateProfile(cred.user, { displayName: fullName });
     }
   },
 
   signOut: async () => {
-    await fbSignOut(auth);
+    await fbSignOut(getAuthClient());
   },
 
   initMockData: () => set({
