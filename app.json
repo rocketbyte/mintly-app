@@ -1,13 +1,13 @@
 {
   "expo": {
-    "name": "Penny",
-    "slug": "penny-expense-tracker",
+    "name": "Mintly",
+    "slug": "mintly-expense-tracker",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
-    "scheme": "penny",
+    "scheme": "mintly",
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
@@ -15,7 +15,7 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.rocketbyte.penny",
+      "bundleIdentifier": "com.rocketbyte.mintly",
       "buildNumber": "1"
     },
     "android": {
@@ -24,7 +24,7 @@
         "backgroundColor": "#F2EFE9"
       },
       "edgeToEdgeEnabled": true,
-      "package": "com.rocketbyte.penny",
+      "package": "com.rocketbyte.mintly",
       "versionCode": 1
     },
     "web": {
@@ -38,7 +38,7 @@
       [
         "expo-av",
         {
-          "microphonePermission": "Allow Penny to access your microphone for voice input."
+          "microphonePermission": "Allow Mintly to access your microphone for voice input."
         }
       ]
     ],

@@ -214,7 +214,7 @@ function MobileAuth() {
             <View style={[styles.logoIcon, { backgroundColor: t.accent }]}>
               <SparkleIcon color="#fff" size={18} />
             </View>
-            <Text style={[styles.logoText, { color: t.ink }]}>Penny</Text>
+            <Text style={[styles.logoText, { color: t.ink }]}>Mintly</Text>
           </View>
 
           {/* Headline */}
@@ -351,7 +351,7 @@ function MobileAuth() {
           {/* Footer */}
           <View style={styles.footer}>
             <Text style={[styles.footerText, { color: t.dim }]}>
-              {mode === 'signin' ? 'New to Penny? ' : 'Already have an account? '}
+              {mode === 'signin' ? 'New to Mintly? ' : 'Already have an account? '}
               <Text
                 style={[styles.footerLink, { color: t.accent }]}
                 onPress={() => setMode(mode === 'signin' ? 'signup' : 'signin')}
@@ -360,7 +360,7 @@ function MobileAuth() {
               </Text>
             </Text>
             <Text style={[styles.footerLegal, { color: t.dim }]}>
-              By continuing you agree to Penny's{' '}
+              By continuing you agree to Mintly's{' '}
               <Text style={{ textDecorationLine: 'underline' }}>Terms</Text>
               {' '}and{' '}
               <Text style={{ textDecorationLine: 'underline' }}>Privacy</Text>.
@@ -423,7 +423,7 @@ function WebAuth() {
           <View style={[webStyles.brandLogoIcon, { backgroundColor: t.accent }]}>
             <SparkleIcon color="#fff" size={16} />
           </View>
-          <Text style={[webStyles.brandLogoText, { color: t.ink }]}>Penny</Text>
+          <Text style={[webStyles.brandLogoText, { color: t.ink }]}>Mintly</Text>
         </View>
 
         {/* Hero copy */}
@@ -432,7 +432,7 @@ function WebAuth() {
             An AI agent for money, not another spreadsheet.
           </Text>
           <Text style={[webStyles.brandSub, { color: t.dim }]}>
-            Penny reads your receipts from email and SMS, categorizes every charge, and keeps you honest about your budget — with a chat-first interface.
+            Mintly reads your receipts from email and SMS, categorizes every charge, and keeps you honest about your budget — with a chat-first interface.
           </Text>
           <View style={webStyles.trustRow}>
             {['SOC 2 Type II', 'E2E encrypted', 'GDPR'].map((badge) => (
@@ -452,7 +452,7 @@ function WebAuth() {
             <View style={[webStyles.quoteIcon, { backgroundColor: t.accent }]}>
               <SparkleIcon color="#fff" size={11} />
             </View>
-            <Text style={[webStyles.quoteLabel, { color: t.accent }]}>Penny</Text>
+            <Text style={[webStyles.quoteLabel, { color: t.accent }]}>Mintly</Text>
           </View>
           <Text style={[webStyles.quoteText, { color: t.ink }]}>
             "You're running 4% over pace, mostly from a one-time Equinox renewal. Food is $92 below March."
@@ -463,7 +463,7 @@ function WebAuth() {
       {/* Right: auth form */}
       <ScrollView style={{ flex: 1 }} contentContainerStyle={webStyles.formPanel} showsVerticalScrollIndicator={false}>
         <View style={webStyles.formInner}>
-          <Text style={[webStyles.formTitle, { color: t.ink }]}>Sign in to Penny</Text>
+          <Text style={[webStyles.formTitle, { color: t.ink }]}>Sign in to Mintly</Text>
           <Text style={[webStyles.formSub, { color: t.dim }]}>
             Use a passkey, an identity provider, or your company SSO.
           </Text>
@@ -587,7 +587,7 @@ function WebAuth() {
             </Text>
           </Text>
           <Text style={[webStyles.webLegal, { color: t.dim }]}>
-            By continuing you agree to Penny's{' '}
+            By continuing you agree to Mintly's{' '}
             <Text style={{ textDecorationLine: 'underline' }}>Terms</Text>
             {' '}and{' '}
             <Text style={{ textDecorationLine: 'underline' }}>Privacy Policy</Text>.

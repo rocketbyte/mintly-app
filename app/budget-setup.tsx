@@ -102,7 +102,7 @@ export default function BudgetSetupScreen() {
             { label: 'Over-budget category alerts', sub: 'Notify when any category exceeds its limit' },
             { label: 'Large transaction alert', sub: 'Notify for charges above $150' },
             { label: 'Low balance warning', sub: 'Alert when budget is 90% consumed' },
-            { label: 'AI weekly summary', sub: 'Weekly spending digest from Penny' },
+            { label: 'AI weekly summary', sub: 'Weekly spending digest from Mintly' },
           ].map((item) => (
             <View key={item.label} style={styles.toggleRow}>
               <View style={{ flex: 1 }}>

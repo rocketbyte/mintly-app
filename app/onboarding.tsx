@@ -17,14 +17,14 @@ const { width } = Dimensions.get('window');
 const STEPS = [
   {
     emoji: '✨',
-    title: 'Meet Penny',
+    title: 'Meet Mintly',
     subtitle: 'Your AI-powered expense tracker that reads your inbox and categorizes every charge automatically.',
     color: '#8B6F47',
   },
   {
     emoji: '📧',
     title: 'Connect your email',
-    subtitle: 'Penny securely scans bank emails and SMS alerts to capture transactions as they happen.',
+    subtitle: 'Mintly securely scans bank emails and SMS alerts to capture transactions as they happen.',
     color: '#5C7A9A',
     action: 'Connect Gmail',
     action2: 'Connect SMS',
@@ -32,7 +32,7 @@ const STEPS = [
   {
     emoji: '💬',
     title: 'Chat to log expenses',
-    subtitle: 'Just say "Log $12 lunch at Chipotle" and Penny handles the rest — by text or voice.',
+    subtitle: 'Just say "Log $12 lunch at Chipotle" and Mintly handles the rest — by text or voice.',
     color: '#7A5C9A',
   },
   {

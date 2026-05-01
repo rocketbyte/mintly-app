@@ -95,7 +95,7 @@ export default function ChatScreen() {
             <Text style={{ color: '#FFF', fontSize: 16 }}>✦</Text>
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.headerName, { color: t.ink }]}>Penny</Text>
+            <Text style={[styles.headerName, { color: t.ink }]}>Mintly</Text>
             <Text style={[styles.headerSub, { color: t.dim }]}>Your money agent · Advisor</Text>
           </View>
           <Text style={{ color: t.dim, fontSize: 20 }}>⚙</Text>
@@ -167,7 +167,7 @@ export default function ChatScreen() {
           <View style={[styles.inputWrap, { backgroundColor: t.card, borderColor: t.hair }]}>
             <TextInput
               style={[styles.input, { color: t.ink }]}
-              placeholder="Ask Penny or log an expense…"
+              placeholder="Ask Mintly or log an expense…"
               placeholderTextColor={t.dim}
               value={isListening ? '' : draft}
               onChangeText={setDraft}

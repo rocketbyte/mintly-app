@@ -31,7 +31,7 @@ const WEB_NAV = [
   { route: '/(tabs)/',            icon: 'home',    label: 'Dashboard' },
   { route: '/(tabs)/transactions',icon: 'list',    label: 'Transactions' },
   { route: '/(tabs)/categories',  icon: 'chart',   label: 'Categories' },
-  { route: '/(tabs)/chat',        icon: 'sparkle', label: 'Chat with Penny' },
+  { route: '/(tabs)/chat',        icon: 'sparkle', label: 'Chat with Mintly' },
   { route: '/(tabs)/alerts',      icon: 'bell',    label: 'Alerts', badge: true },
 ];
 
@@ -55,7 +55,7 @@ function WebLayout() {
           <View style={[webStyles.logoIcon, { backgroundColor: t.accent }]}>
             <Text style={{ color: '#FFF', fontSize: 14 }}>✦</Text>
           </View>
-          <Text style={[webStyles.logoText, { color: t.ink }]}>Penny</Text>
+          <Text style={[webStyles.logoText, { color: t.ink }]}>Mintly</Text>
         </View>
 
         {/* Nav items */}
@@ -162,7 +162,7 @@ function MobileLayout() {
     >
       <Tabs.Screen name="index"        options={{ title: 'Home',     tabBarIcon: (p) => <TabIcon name="home"  {...p} /> }} />
       <Tabs.Screen name="transactions" options={{ title: 'Activity', tabBarIcon: (p) => <TabIcon name="list"  {...p} /> }} />
-      <Tabs.Screen name="chat"         options={{ title: 'Penny',    tabBarIcon: (p) => <TabIcon name="chat"  {...p} /> }} />
+      <Tabs.Screen name="chat"         options={{ title: 'Mintly',    tabBarIcon: (p) => <TabIcon name="chat"  {...p} /> }} />
       <Tabs.Screen name="alerts"       options={{
         title: 'Alerts',
         tabBarIcon: ({ focused, color }) => (

@@ -118,7 +118,7 @@ function WebDashboard({ t, isDark, totalSpent, budgetLimit, remaining, daysLeft,
               </Pressable>
               <Pressable style={[webStyles.aiBtn2, { borderColor: t.accent }]}
                 onPress={() => router.push('/(tabs)/chat' as any)}>
-                <Text style={{ color: t.accent, fontSize: 12, fontFamily: 'InterSemiBold' }}>Ask Penny</Text>
+                <Text style={{ color: t.accent, fontSize: 12, fontFamily: 'InterSemiBold' }}>Ask Mintly</Text>
               </Pressable>
             </View>
           </View>
@@ -296,7 +296,7 @@ function MobileDashboard({ t, isDark, totalSpent, budgetLimit, remaining, daysLe
           >
             <Text style={{ fontSize: 14 }}>✦</Text>
             <Text style={[{ flex: 1, fontSize: 13, fontFamily: 'InterMedium', color: t.accent }]}>
-              {pending.length} transaction{pending.length > 1 ? 's' : ''} caught by Penny — needs review
+              {pending.length} transaction{pending.length > 1 ? 's' : ''} caught by Mintly — needs review
             </Text>
             <Text style={{ color: t.dim, fontSize: 18 }}>›</Text>
           </TouchableOpacity>

@@ -34,7 +34,7 @@ export async function chatWithAI(
   messages: { role: 'user' | 'assistant'; content: string }[],
   userProfile?: { name?: string; monthlyBudget?: number; spent?: number }
 ): Promise<string> {
-  const systemPrompt = `You are Penny, a professional AI financial advisor integrated into an expense tracking app.
+  const systemPrompt = `You are Mintly, a professional AI financial advisor integrated into an expense tracking app.
 ${userProfile ? `The user's name is ${userProfile.name ?? 'there'}, their monthly budget is $${userProfile.monthlyBudget ?? 3800}, and they've spent $${userProfile.spent ?? 0} so far.` : ''}
 
 Your role:
