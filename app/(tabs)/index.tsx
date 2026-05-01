@@ -4,13 +4,13 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { useThemeColors } from '../../constants/theme';
-import { CATEGORIES } from '../../constants/categories';
-import { useAppStore, selectTotalSpent } from '../../store';
-import { fmt } from '../../components/primitives';
-import { DonutChart } from '../../components/charts/DonutChart';
-import { AreaChart } from '../../components/charts/AreaChart';
-import TransactionItem from '../../components/TransactionItem';
+import { useThemeColors } from '@/constants/theme';
+import { CATEGORIES } from '@/constants/categories';
+import { useAppStore, selectTotalSpent } from '@/store';
+import { fmt } from '@/components/primitives';
+import { DonutChart } from '@/components/charts/DonutChart';
+import { AreaChart } from '@/components/charts/AreaChart';
+import TransactionItem from '@/components/TransactionItem';
 import { format } from 'date-fns';
 
 const TREND = [120,95,180,210,145,130,95,220,310,180,205,135,185,415,155,112,98,205,240,175,130,115,92,87,175,238,205,95,145,125];

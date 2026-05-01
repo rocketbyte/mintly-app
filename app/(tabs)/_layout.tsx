@@ -1,9 +1,9 @@
 import { Platform, View, Text, StyleSheet, TouchableOpacity, Pressable } from 'react-native';
 import { Tabs, Slot, usePathname, router } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
-import { Colors } from '../../constants/colors';
-import { useThemeColors } from '../../constants/theme';
-import { useAppStore, selectUnreadAlerts } from '../../store';
+import { Colors } from '@/constants/colors';
+import { useThemeColors } from '@/constants/theme';
+import { useAppStore, selectUnreadAlerts } from '@/store';
 
 // ── Inline SVG icons ──────────────────────────────────────────
 const Icon = ({ name, size = 18, color = 'currentColor', strokeWidth = 1.6 }: { name: string; size?: number; color?: string; strokeWidth?: number }) => {

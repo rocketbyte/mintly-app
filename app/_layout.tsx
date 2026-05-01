@@ -15,7 +15,8 @@ import {
   JetBrainsMono_400Regular,
   JetBrainsMono_500Medium,
 } from '@expo-google-fonts/jetbrains-mono';
-import { useAppStore } from '../store';
+import { useAppStore } from '@/store';
+import { AuthStatus } from '@/types';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -43,22 +44,21 @@ export default function RootLayout() {
     return unsubscribe;
   }, []);
 
-  // Auth-gated routing.
   useEffect(() => {
-    if (authStatus === 'unknown') return;
+    if (authStatus === AuthStatus.Unknown) return;
     const inAuthGroup = segments[0] === '(auth)';
-    if (authStatus === 'unauthenticated' && !inAuthGroup) {
+    if (authStatus === AuthStatus.Unauthenticated && !inAuthGroup) {
       router.replace('/(auth)');
-    } else if (authStatus === 'authenticated' && inAuthGroup) {
+    } else if (authStatus === AuthStatus.Authenticated && inAuthGroup) {
       router.replace('/(tabs)');
     }
   }, [authStatus, segments]);
 
   useEffect(() => {
-    if (fontsLoaded && authStatus !== 'unknown') SplashScreen.hideAsync();
+    if (fontsLoaded && authStatus !== AuthStatus.Unknown) SplashScreen.hideAsync();
   }, [fontsLoaded, authStatus]);
 
-  if (!fontsLoaded || authStatus === 'unknown') {
+  if (!fontsLoaded || authStatus === AuthStatus.Unknown) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FAF7F2' }}>
         <ActivityIndicator size="large" color="#8B6F47" />

@@ -4,10 +4,10 @@ import {
   TouchableOpacity, SectionList, ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useThemeColors } from '../../constants/theme';
-import { CATEGORIES, CATEGORY_LIST } from '../../constants/categories';
-import { useAppStore } from '../../store';
-import { fmt } from '../../components/primitives';
+import { useThemeColors } from '@/constants/theme';
+import { CATEGORIES, CATEGORY_LIST } from '@/constants/categories';
+import { useAppStore } from '@/store';
+import { fmt } from '@/components/primitives';
 import { format, subDays, isAfter, startOfMonth } from 'date-fns';
 
 const DATE_CHIPS = [

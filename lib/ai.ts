@@ -1,4 +1,4 @@
-import { CategoryKey } from '../constants/categories';
+import { CategoryKey } from '@/constants/categories';
 
 const ANTHROPIC_API_KEY = process.env.EXPO_PUBLIC_ANTHROPIC_API_KEY ?? '';
 

@@ -1,0 +1,54 @@
+import { apiClient } from '@/lib/api-client';
+import type { Transaction, TransactionDraft } from '@/types';
+
+export interface TransactionQuery {
+  category?: string;
+  search?: string;
+  startDate?: string;
+  endDate?: string;
+  limit?: number;
+  offset?: number;
+}
+
+export interface TransactionPage {
+  transactions: Transaction[];
+  total: number;
+}
+
+export async function getTransactions(params?: TransactionQuery): Promise<TransactionPage> {
+  const search = new URLSearchParams();
+  if (params?.category && params.category !== 'all') search.set('category', params.category);
+  if (params?.search) search.set('search', params.search);
+  if (params?.startDate) search.set('startDate', params.startDate);
+  if (params?.endDate) search.set('endDate', params.endDate);
+  if (params?.limit != null) search.set('limit', String(params.limit));
+  if (params?.offset != null) search.set('offset', String(params.offset));
+
+  const qs = search.toString();
+  const { transactions, pagination } = await apiClient.get<{
+    transactions: Transaction[];
+    pagination: { total: number };
+  }>(`/transactions${qs ? `?${qs}` : ''}`);
+
+  return { transactions, total: pagination.total };
+}
+
+export async function createTransaction(draft: TransactionDraft): Promise<Transaction> {
+  const { transaction } = await apiClient.post<{ transaction: Transaction }>('/transactions', draft);
+  return transaction;
+}
+
+export async function updateTransaction(
+  id: string,
+  updates: Partial<TransactionDraft>
+): Promise<Transaction> {
+  const { transaction } = await apiClient.patch<{ transaction: Transaction }>(
+    `/transactions/${id}`,
+    updates
+  );
+  return transaction;
+}
+
+export async function deleteTransaction(id: string): Promise<void> {
+  await apiClient.del<void>(`/transactions/${id}`);
+}

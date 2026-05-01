@@ -19,8 +19,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path, Circle, Rect } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { useThemeColors } from '../../constants/theme';
-import { useAppStore } from '../../store';
+import { useThemeColors } from '@/constants/theme';
+import { useAppStore } from '@/store';
 
 function friendlyAuthError(err: any): string {
   const code: string = err?.code ?? '';

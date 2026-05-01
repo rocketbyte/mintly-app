@@ -5,12 +5,12 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { useThemeColors } from '../../constants/theme';
-import { useAppStore } from '../../store';
-import { chatWithAI, parseExpenseFromText } from '../../lib/ai';
-import { ChatMessage } from '../../types';
-import { CATEGORIES } from '../../constants/categories';
-import { fmt } from '../../components/primitives';
+import { useThemeColors } from '@/constants/theme';
+import { useAppStore } from '@/store';
+import { chatWithAI, parseExpenseFromText } from '@/lib/ai';
+import { ChatMessage } from '@/types';
+import { CATEGORIES } from '@/constants/categories';
+import { fmt } from '@/components/primitives';
 
 const SUGGESTIONS = [
   'How did I do this week?',

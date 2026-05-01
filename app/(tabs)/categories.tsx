@@ -1,10 +1,10 @@
 import React, { useMemo } from 'react';
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useThemeColors } from '../../constants/theme';
-import { CATEGORIES, CATEGORY_LIST } from '../../constants/categories';
-import { useAppStore } from '../../store';
-import { fmt } from '../../components/primitives';
+import { useThemeColors } from '@/constants/theme';
+import { CATEGORIES, CATEGORY_LIST } from '@/constants/categories';
+import { useAppStore } from '@/store';
+import { fmt } from '@/components/primitives';
 
 export default function CategoriesScreen() {
   const { isDark, budget, transactions, user, signOut } = useAppStore();

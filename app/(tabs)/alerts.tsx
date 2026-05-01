@@ -2,10 +2,10 @@ import React from 'react';
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { useThemeColors } from '../../constants/theme';
-import { CATEGORIES } from '../../constants/categories';
-import { useAppStore } from '../../store';
-import { fmt } from '../../components/primitives';
+import { useThemeColors } from '@/constants/theme';
+import { CATEGORIES } from '@/constants/categories';
+import { useAppStore } from '@/store';
+import { fmt } from '@/components/primitives';
 
 const ALERT_ICONS: Record<string, string> = { over: '⚠️', large: '⚡', low: '📉', tip: '💡' };
 const ALERT_COLORS: Record<string, string> = {

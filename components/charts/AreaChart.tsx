@@ -1,6 +1,6 @@
 import React from 'react';
 import Svg, { Path } from 'react-native-svg';
-import { Colors } from '../../constants/colors';
+import { Colors } from '@/constants/colors';
 
 interface AreaChartProps {
   points: number[];

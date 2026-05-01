@@ -9,8 +9,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Colors } from '../constants/colors';
-import { useAppStore } from '../store';
+import { Colors } from '@/constants/colors';
+import { useAppStore } from '@/store';
 
 const { width } = Dimensions.get('window');
 

@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ViewStyle, TextStyle, StyleProp } from 'react-native';
-import { Colors } from '../../constants/colors';
+import { Colors } from '@/constants/colors';
 
 // ── Currency formatter ───────────────────────────────────────
 export const fmt = (n: number, opts: { compact?: boolean; sign?: boolean; cents?: boolean } = {}): string => {

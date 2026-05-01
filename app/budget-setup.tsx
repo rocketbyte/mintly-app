@@ -10,9 +10,9 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { Colors } from '../constants/colors';
-import { CATEGORIES, CATEGORY_LIST } from '../constants/categories';
-import { useAppStore } from '../store';
+import { Colors } from '@/constants/colors';
+import { CATEGORIES, CATEGORY_LIST } from '@/constants/categories';
+import { useAppStore } from '@/store';
 
 export default function BudgetSetupScreen() {
   const { isDark, budget } = useAppStore();

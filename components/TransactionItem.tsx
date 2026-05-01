@@ -1,8 +1,8 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { Colors } from '../constants/colors';
-import { CATEGORIES } from '../constants/categories';
-import { Transaction } from '../types';
+import { Colors } from '@/constants/colors';
+import { CATEGORIES } from '@/constants/categories';
+import { Transaction } from '@/types';
 import { fmt } from './primitives';
 import { format } from 'date-fns';
 

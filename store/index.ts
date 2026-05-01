@@ -10,14 +10,28 @@ import {
   type User as FirebaseUser,
 } from 'firebase/auth';
 import { Platform } from 'react-native';
-import { Transaction, Budget, Alert, PendingTransaction, ChatMessage, UserProfile } from '../types';
-import { apiClient } from '../lib/api-client';
-import { getAuthClient } from '../lib/firebase';
-import * as ApiService from '../services/api.service';
+import {
+  AuthStatus,
+  type Transaction,
+  type Budget,
+  type Alert,
+  type PendingTransaction,
+  type ChatMessage,
+  type UserProfile,
+  type TransactionDraft,
+} from '@/types';
+import { apiClient } from '@/lib/api-client';
+import { getAuthClient } from '@/lib/firebase';
+import * as ApiService from '@/services';
+import {
+  MOCK_TRANSACTIONS,
+  MOCK_PENDING,
+  MOCK_ALERTS,
+  MOCK_BUDGET,
+  INITIAL_MESSAGES,
+} from '@/mocks';
 
 const PAGE_SIZE = 50;
-
-export type AuthStatus = 'unknown' | 'unauthenticated' | 'authenticated';
 
 interface AppState {
   user: UserProfile | null;
@@ -47,78 +61,13 @@ interface AppState {
   fetchBudget: () => Promise<void>;
   fetchAlerts: () => Promise<void>;
   fetchPending: () => Promise<void>;
-  addTransaction: (tx: Omit<Transaction, 'id' | 'user_id' | 'created_at'>) => Promise<void>;
+  addTransaction: (tx: TransactionDraft) => Promise<void>;
   approvePending: (id: string) => Promise<void>;
   rejectPending: (id: string) => Promise<void>;
   markAlertRead: (id: string) => Promise<void>;
   addMessage: (msg: ChatMessage) => void;
   initMockData: () => void;
 }
-
-// ── Mock data (fallback when no backend is reachable) ─────────────────────────
-
-const MOCK_TRANSACTIONS: Transaction[] = [
-  { id: 't1',  user_id: 'mock', date: '2026-04-18', time: '08:14', merchant: 'Blue Bottle Coffee',    amount: -6.75,    category: 'food',          source: 'email', account: 'Chase •4291', note: 'Oat latte', is_income: false, created_at: new Date().toISOString() },
-  { id: 't2',  user_id: 'mock', date: '2026-04-18', time: '07:02', merchant: 'Lyft',                  amount: -18.40,   category: 'transport',     source: 'email', account: 'Amex •1008', is_income: false, created_at: new Date().toISOString() },
-  { id: 't3',  user_id: 'mock', date: '2026-04-17', time: '19:45', merchant: 'Whole Foods Market',    amount: -142.18,  category: 'groceries',     source: 'sms',   account: 'Chase •4291', is_income: false, created_at: new Date().toISOString() },
-  { id: 't4',  user_id: 'mock', date: '2026-04-17', time: '14:22', merchant: 'CVS Pharmacy',          amount: -23.50,   category: 'health',        source: 'email', account: 'Amex •1008', is_income: false, created_at: new Date().toISOString() },
-  { id: 't5',  user_id: 'mock', date: '2026-04-16', time: '09:00', merchant: 'Con Edison',            amount: -89.44,   category: 'services',      source: 'email', account: 'Chase •4291', note: 'Electric bill', is_income: false, created_at: new Date().toISOString() },
-  { id: 't6',  user_id: 'mock', date: '2026-04-15', time: '20:11', merchant: 'Netflix',               amount: -15.99,   category: 'entertainment', source: 'email', account: 'Amex •1008', is_income: false, created_at: new Date().toISOString() },
-  { id: 't7',  user_id: 'mock', date: '2026-04-15', time: '12:30', merchant: 'Sweetgreen',            amount: -14.25,   category: 'food',          source: 'email', account: 'Chase •4291', is_income: false, created_at: new Date().toISOString() },
-  { id: 't8',  user_id: 'mock', date: '2026-04-14', time: '18:04', merchant: 'Uniqlo',                amount: -87.30,   category: 'shopping',      source: 'email', account: 'Amex •1008', is_income: false, created_at: new Date().toISOString() },
-  { id: 't9',  user_id: 'mock', date: '2026-04-14', time: '08:50', merchant: 'MTA',                   amount: -2.90,    category: 'transport',     source: 'sms',   account: 'Chase •4291', is_income: false, created_at: new Date().toISOString() },
-  { id: 't10', user_id: 'mock', date: '2026-04-13', time: '22:00', merchant: 'Equinox',               amount: -215.00,  category: 'health',        source: 'email', account: 'Amex •1008', note: 'Monthly membership', is_income: false, created_at: new Date().toISOString() },
-  { id: 't11', user_id: 'mock', date: '2026-04-12', time: '19:20', merchant: 'Rossa Osteria',         amount: -68.50,   category: 'food',          source: 'email', account: 'Amex •1008', is_income: false, created_at: new Date().toISOString() },
-  { id: 't12', user_id: 'mock', date: '2026-04-11', time: '15:10', merchant: 'Amazon',                amount: -42.99,   category: 'shopping',      source: 'email', account: 'Chase •4291', is_income: false, created_at: new Date().toISOString() },
-  { id: 't13', user_id: 'mock', date: '2026-04-10', time: '11:00', merchant: 'Payroll — Acme Inc',    amount: 4820.00,  category: 'income',        source: 'email', account: 'Chase •4291', is_income: true,  created_at: new Date().toISOString() },
-  { id: 't14', user_id: 'mock', date: '2026-04-09', time: '09:15', merchant: 'Spotify',               amount: -11.99,   category: 'entertainment', source: 'email', account: 'Amex •1008', is_income: false, created_at: new Date().toISOString() },
-  { id: 't15', user_id: 'mock', date: '2026-04-08', time: '17:45', merchant: "Trader Joe's",          amount: -64.20,   category: 'groceries',     source: 'sms',   account: 'Chase •4291', is_income: false, created_at: new Date().toISOString() },
-  { id: 't16', user_id: 'mock', date: '2026-04-07', time: '13:30', merchant: 'Verizon Wireless',      amount: -78.00,   category: 'services',      source: 'email', account: 'Chase •4291', is_income: false, created_at: new Date().toISOString() },
-  { id: 't17', user_id: 'mock', date: '2026-04-06', time: '20:50', merchant: 'AMC Theatres',          amount: -32.00,   category: 'entertainment', source: 'email', account: 'Amex •1008', is_income: false, created_at: new Date().toISOString() },
-  { id: 't18', user_id: 'mock', date: '2026-04-05', time: '12:00', merchant: 'Joe & The Juice',       amount: -9.80,    category: 'food',          source: 'email', account: 'Chase •4291', is_income: false, created_at: new Date().toISOString() },
-  { id: 't19', user_id: 'mock', date: '2026-04-03', time: '10:00', merchant: 'Landlord — April Rent', amount: -2150.00, category: 'home',          source: 'email', account: 'Chase •4291', is_income: false, created_at: new Date().toISOString() },
-  { id: 't20', user_id: 'mock', date: '2026-04-02', time: '14:20', merchant: 'One Medical',           amount: -199.00,  category: 'health',        source: 'email', account: 'Amex •1008', is_income: false, created_at: new Date().toISOString() },
-];
-
-const MOCK_PENDING: PendingTransaction[] = [
-  { id: 'p1', user_id: 'mock', merchant: 'Claude Pro',  amount: -20.00, category: 'services',  confidence: 0.97, source: 'Gmail', when: '2 min ago', snippet: 'Your Anthropic receipt for $20.00' },
-  { id: 'p2', user_id: 'mock', merchant: 'Citi Bike',   amount: -4.49,  category: 'transport', confidence: 0.92, source: 'SMS',   when: '1 hr ago',  snippet: 'Ride ended. $4.49 charged' },
-  { id: 'p3', user_id: 'mock', merchant: "Ollie's Bar", amount: -47.00, category: 'food',      confidence: 0.74, source: 'Gmail', when: '3 hr ago',  snippet: 'Thanks for dining with us!' },
-];
-
-const MOCK_ALERTS: Alert[] = [
-  { id: 'a1', user_id: 'mock', kind: 'over',  title: 'Health is 75% over budget',  body: 'Equinox + One Medical pushed you past $437 of your $250 limit.',  read: false, created_at: new Date().toISOString() },
-  { id: 'a2', user_id: 'mock', kind: 'large', title: 'Large charge: Equinox $215', body: 'Above your $150 single-charge threshold.',                        read: false, created_at: new Date().toISOString() },
-  { id: 'a3', user_id: 'mock', kind: 'low',   title: 'Balance trending low',       body: "At current pace you'll dip below $400 by April 28.",              read: true,  created_at: new Date().toISOString() },
-  { id: 'a4', user_id: 'mock', kind: 'tip',   title: 'Recurring subscriptions',    body: 'Netflix, Spotify & Claude Pro total $47.98/mo. Review?',          read: true,  created_at: new Date().toISOString() },
-];
-
-const MOCK_BUDGET: Budget = {
-  id: 'b1',
-  user_id: 'mock',
-  period_start: '2026-04-01',
-  period_end: '2026-04-30',
-  limit_amount: 180000,
-  categories: [
-    { category: 'home',          budget: 2150, spent: 2150.00 },
-    { category: 'food',          budget: 400,  spent: 299.30 },
-    { category: 'groceries',     budget: 350,  spent: 206.38 },
-    { category: 'health',        budget: 250,  spent: 437.50 },
-    { category: 'transport',     budget: 120,  spent: 25.79 },
-    { category: 'services',      budget: 200,  spent: 187.44 },
-    { category: 'entertainment', budget: 120,  spent: 59.98 },
-    { category: 'shopping',      budget: 200,  spent: 130.29 },
-  ],
-};
-
-const INITIAL_MESSAGES: ChatMessage[] = [
-  {
-    id: 'c0',
-    from: 'ai',
-    text: "Good morning! You've spent $3,191 of your $180,000 April budget with 12 days remaining.\n\nHealth is over by $187 — mostly a one-time Equinox renewal. Want me to flag it as non-recurring so next month's report adjusts?",
-    timestamp: new Date(),
-  },
-];
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -146,7 +95,7 @@ async function loadOrProvisionTenant(fbUser: FirebaseUser): Promise<UserProfile>
 
 export const useAppStore = create<AppState>((set, get) => ({
   user: null,
-  authStatus: 'unknown',
+  authStatus: AuthStatus.Unknown,
   transactions: [],
   transactionTotal: 0,
   isFetchingMore: false,
@@ -168,15 +117,15 @@ export const useAppStore = create<AppState>((set, get) => ({
       authClient = getAuthClient();
     } catch (e) {
       console.error('[auth] Firebase failed to initialize — falling back to unauthenticated', e);
-      set({ authStatus: 'unauthenticated' });
+      set({ authStatus: AuthStatus.Unauthenticated });
       return () => {};
     }
     // Hard fallback: if Firebase never fires onAuthStateChanged within 5s
     // (network blocked, SDK hung, etc.), drop to unauthenticated so the UI shows.
     const timeoutId = setTimeout(() => {
-      if (get().authStatus === 'unknown') {
+      if (get().authStatus === AuthStatus.Unknown) {
         console.warn('[auth] onAuthStateChanged timeout — forcing unauthenticated');
-        set({ authStatus: 'unauthenticated' });
+        set({ authStatus: AuthStatus.Unauthenticated });
       }
     }, 5000);
     const unsubscribe = onAuthStateChanged(authClient, async (fbUser) => {
@@ -185,7 +134,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         apiClient.setTokenProvider(() => fbUser.getIdToken());
         try {
           const profile = await loadOrProvisionTenant(fbUser);
-          set({ user: profile, authStatus: 'authenticated' });
+          set({ user: profile, authStatus: AuthStatus.Authenticated });
           await Promise.all([
             get().fetchTransactions(),
             get().fetchBudget(),
@@ -194,13 +143,13 @@ export const useAppStore = create<AppState>((set, get) => ({
           ]);
         } catch (e) {
           console.warn('[auth] failed to load tenant profile', e);
-          set({ user: null, authStatus: 'authenticated' });
+          set({ user: null, authStatus: AuthStatus.Authenticated });
         }
       } else {
         apiClient.setTokenProvider(null);
         set({
           user: null,
-          authStatus: 'unauthenticated',
+          authStatus: AuthStatus.Unauthenticated,
           transactions: [],
           transactionTotal: 0,
           budget: null,
