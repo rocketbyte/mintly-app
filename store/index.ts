@@ -159,7 +159,24 @@ export const useAppStore = create<AppState>((set, get) => ({
   toggleDark: () => set((s) => ({ isDark: !s.isDark })),
 
   bootstrapAuth: () => {
-    return onAuthStateChanged(getAuthClient(), async (fbUser) => {
+    let authClient;
+    try {
+      authClient = getAuthClient();
+    } catch (e) {
+      console.error('[auth] Firebase failed to initialize — falling back to unauthenticated', e);
+      set({ authStatus: 'unauthenticated' });
+      return () => {};
+    }
+    // Hard fallback: if Firebase never fires onAuthStateChanged within 5s
+    // (network blocked, SDK hung, etc.), drop to unauthenticated so the UI shows.
+    const timeoutId = setTimeout(() => {
+      if (get().authStatus === 'unknown') {
+        console.warn('[auth] onAuthStateChanged timeout — forcing unauthenticated');
+        set({ authStatus: 'unauthenticated' });
+      }
+    }, 5000);
+    const unsubscribe = onAuthStateChanged(authClient, async (fbUser) => {
+      clearTimeout(timeoutId);
       if (fbUser) {
         apiClient.setTokenProvider(() => fbUser.getIdToken());
         try {
@@ -188,6 +205,10 @@ export const useAppStore = create<AppState>((set, get) => ({
         });
       }
     });
+    return () => {
+      clearTimeout(timeoutId);
+      unsubscribe();
+    };
   },
 
   signIn: async (email, password) => {

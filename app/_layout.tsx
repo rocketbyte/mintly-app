@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
-import { useColorScheme, View } from 'react-native';
+import { useColorScheme, View, ActivityIndicator, Text } from 'react-native';
 import { SplashScreen } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -58,7 +58,16 @@ export default function RootLayout() {
     if (fontsLoaded && authStatus !== 'unknown') SplashScreen.hideAsync();
   }, [fontsLoaded, authStatus]);
 
-  if (!fontsLoaded || authStatus === 'unknown') return null;
+  if (!fontsLoaded || authStatus === 'unknown') {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FAF7F2' }}>
+        <ActivityIndicator size="large" color="#8B6F47" />
+        <Text style={{ marginTop: 12, color: '#8A8275', fontSize: 12 }}>
+          {!fontsLoaded ? 'Loading fonts…' : 'Connecting…'}
+        </Text>
+      </View>
+    );
+  }
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
