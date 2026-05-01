@@ -37,6 +37,9 @@ yarn-error.*
 # Secrets
 google-service-account.json
 
+# Firebase deploy cache
+.firebase/
+
 # typescript
 *.tsbuildinfo
 
