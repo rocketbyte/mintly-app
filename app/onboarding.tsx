@@ -56,12 +56,10 @@ export default function OnboardingScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: isDark ? Colors.backgroundDark : Colors.background }}>
-      {/* Skip */}
       <TouchableOpacity style={styles.skip} onPress={finish}>
         <Text style={{ color: Colors.muted, fontSize: 15, fontFamily: 'Inter' }}>Skip</Text>
       </TouchableOpacity>
 
-      {/* Content */}
       <View style={styles.content}>
         <LinearGradient
           colors={[current.color + '22', current.color + '08']}
@@ -93,7 +91,6 @@ export default function OnboardingScreen() {
         )}
       </View>
 
-      {/* Progress dots */}
       <View style={styles.dots}>
         {STEPS.map((_, i) => (
           <View

@@ -3,9 +3,7 @@
   "compilerOptions": {
     "strict": true,
     "paths": {
-      "@/*": [
-        "./*"
-      ]
+      "@/*": ["./*"]
     }
   },
   "include": [
@@ -15,7 +13,10 @@
     "components/**/*.tsx",
     "constants/**/*.ts",
     "hooks/**/*.ts",
+    "hooks/**/*.tsx",
     "lib/**/*.ts",
+    "mocks/**/*.ts",
+    "services/**/*.ts",
     "store/**/*.ts",
     "types/**/*.ts",
     ".expo/types/**/*.d.ts",

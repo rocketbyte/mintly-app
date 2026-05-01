@@ -38,7 +38,6 @@ export default function BudgetSetupScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        {/* Period */}
         <View style={[styles.section, { backgroundColor: isDark ? '#1A1A1A' : '#FFF' }]}>
           <Text style={[styles.sectionLabel, { color: Colors.muted }]}>BUDGET PERIOD</Text>
           <View style={styles.periodRow}>
@@ -53,7 +52,6 @@ export default function BudgetSetupScreen() {
           </View>
         </View>
 
-        {/* Total limit */}
         <View style={[styles.section, { backgroundColor: isDark ? '#1A1A1A' : '#FFF' }]}>
           <Text style={[styles.sectionLabel, { color: Colors.muted }]}>MONTHLY LIMIT</Text>
           <View style={styles.limitRow}>
@@ -71,7 +69,6 @@ export default function BudgetSetupScreen() {
           </Text>
         </View>
 
-        {/* Category budgets */}
         <View style={[styles.section, { backgroundColor: isDark ? '#1A1A1A' : '#FFF' }]}>
           <Text style={[styles.sectionLabel, { color: Colors.muted }]}>CATEGORY LIMITS</Text>
           {CATEGORY_LIST.filter((c) => c.key !== 'income' && c.key !== 'other').map((cat) => (
@@ -95,7 +92,6 @@ export default function BudgetSetupScreen() {
           ))}
         </View>
 
-        {/* Notifications */}
         <View style={[styles.section, { backgroundColor: isDark ? '#1A1A1A' : '#FFF' }]}>
           <Text style={[styles.sectionLabel, { color: Colors.muted }]}>ALERTS</Text>
           {[

@@ -2,7 +2,6 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ViewStyle, TextStyle, StyleProp } from 'react-native';
 import { Colors } from '@/constants/colors';
 
-// ── Currency formatter ───────────────────────────────────────
 export const fmt = (n: number, opts: { compact?: boolean; sign?: boolean; cents?: boolean } = {}): string => {
   const { compact = false, sign = false, cents = true } = opts;
   const abs = Math.abs(n);
@@ -19,7 +18,6 @@ export const fmt = (n: number, opts: { compact?: boolean; sign?: boolean; cents?
   return (n < 0 ? '−' : '') + str;
 };
 
-// ── Card ─────────────────────────────────────────────────────
 interface CardProps {
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
@@ -38,7 +36,6 @@ export const Card: React.FC<CardProps> = ({ children, style, dark, onPress }) =>
   return content;
 };
 
-// ── Section header ───────────────────────────────────────────
 interface SectionHeaderProps {
   title: string;
   action?: string;
@@ -58,7 +55,6 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({ title, action, onA
   </View>
 );
 
-// ── Chip / pill button ───────────────────────────────────────
 interface ChipProps {
   label: string;
   active?: boolean;
@@ -86,7 +82,6 @@ export const Chip: React.FC<ChipProps> = ({ label, active, onPress, dark, style 
   </TouchableOpacity>
 );
 
-// ── Amount display ───────────────────────────────────────────
 interface AmountTextProps {
   amount: number;
   style?: TextStyle;
@@ -104,7 +99,6 @@ export const AmountText: React.FC<AmountTextProps> = ({ amount, style, size = 16
   );
 };
 
-// ── Empty state ───────────────────────────────────────────────
 interface EmptyStateProps {
   icon?: string;
   title: string;

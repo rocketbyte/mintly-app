@@ -34,7 +34,6 @@ export default function CategoriesScreen() {
               key={c.category}
               style={[styles.card, { backgroundColor: t.card, borderColor: t.hair }]}
             >
-              {/* Header row */}
               <View style={styles.cardHeader}>
                 <View style={[styles.tile, { backgroundColor: cat?.tint ?? '#EEE' }]}>
                   <Text style={{ fontSize: 20 }}>{cat?.emoji ?? '📦'}</Text>
@@ -57,7 +56,6 @@ export default function CategoriesScreen() {
                 </View>
               </View>
 
-              {/* Progress bar */}
               <View style={[styles.barBg, { backgroundColor: isDark ? 'rgba(245,241,232,0.06)' : '#EEE8DF' }]}>
                 <View style={[
                   styles.barFill,
@@ -68,7 +66,6 @@ export default function CategoriesScreen() {
                 ]} />
               </View>
 
-              {/* Footer */}
               <Text style={[styles.cardFooter, { color: t.dim, borderTopColor: t.hair }]}>
                 {txCount} transaction{txCount !== 1 ? 's' : ''} this month
               </Text>

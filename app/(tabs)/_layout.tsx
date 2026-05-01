@@ -5,7 +5,6 @@ import { Colors } from '@/constants/colors';
 import { useThemeColors } from '@/constants/theme';
 import { useAppStore, selectUnreadAlerts } from '@/store';
 
-// ── Inline SVG icons ──────────────────────────────────────────
 const Icon = ({ name, size = 18, color = 'currentColor', strokeWidth = 1.6 }: { name: string; size?: number; color?: string; strokeWidth?: number }) => {
   const paths: Record<string, React.ReactNode> = {
     home:     <Path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1V10z" stroke={color} strokeWidth={strokeWidth} fill="none" strokeLinecap="round" strokeLinejoin="round"/>,
@@ -26,7 +25,6 @@ const Icon = ({ name, size = 18, color = 'currentColor', strokeWidth = 1.6 }: { 
   return <Svg width={size} height={size} viewBox="0 0 24 24">{paths[name]}</Svg>;
 };
 
-// ── Web Sidebar Layout ────────────────────────────────────────
 const WEB_NAV = [
   { route: '/(tabs)/',            icon: 'home',    label: 'Dashboard' },
   { route: '/(tabs)/transactions',icon: 'list',    label: 'Transactions' },
@@ -48,9 +46,7 @@ function WebLayout() {
 
   return (
     <View style={[webStyles.root, { backgroundColor: t.bg }]}>
-      {/* Sidebar */}
       <View style={[webStyles.sidebar, { borderRightColor: t.hair, backgroundColor: t.bg }]}>
-        {/* Logo */}
         <View style={webStyles.logo}>
           <View style={[webStyles.logoIcon, { backgroundColor: t.accent }]}>
             <Text style={{ color: '#FFF', fontSize: 14 }}>✦</Text>
@@ -58,7 +54,6 @@ function WebLayout() {
           <Text style={[webStyles.logoText, { color: t.ink }]}>Mintly</Text>
         </View>
 
-        {/* Nav items */}
         <View style={{ gap: 2, flex: 1 }}>
           {WEB_NAV.map((item) => {
             const on = isActive(item.route);
@@ -90,7 +85,6 @@ function WebLayout() {
           })}
         </View>
 
-        {/* Bottom utilities */}
         <View style={{ gap: 2, marginBottom: 10 }}>
           <Pressable
             style={[webStyles.navItem]}
@@ -109,7 +103,6 @@ function WebLayout() {
           </Pressable>
         </View>
 
-        {/* Review queue card */}
         <View style={[webStyles.reviewCard, { backgroundColor: isDark ? 'rgba(245,241,232,0.03)' : '#FFF', borderColor: t.hair }]}>
           <Text style={[webStyles.reviewLabel, { color: t.dim }]}>REVIEW QUEUE</Text>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: 4, marginBottom: 12 }}>
@@ -125,7 +118,6 @@ function WebLayout() {
         </View>
       </View>
 
-      {/* Main content */}
       <View style={{ flex: 1, overflow: 'hidden' }}>
         <Slot />
       </View>
@@ -133,7 +125,6 @@ function WebLayout() {
   );
 }
 
-// ── Mobile Tab Bar ────────────────────────────────────────────
 function MobileLayout() {
   const { isDark, alerts } = useAppStore();
   const t = useThemeColors(isDark);

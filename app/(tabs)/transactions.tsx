@@ -62,7 +62,6 @@ export default function TransactionsScreen() {
     return txs;
   }, [transactions, dateFilter, catFilter, query]);
 
-  // Group by date
   const sections = useMemo(() => {
     const groups: Record<string, typeof filtered> = {};
     filtered.forEach((tx) => {
@@ -76,15 +75,12 @@ export default function TransactionsScreen() {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: t.bg }]} edges={['top']}>
-      {/* Fixed top section */}
       <View>
-        {/* Header */}
         <View style={styles.header}>
           <Text style={[styles.headerSub, { color: t.dim }]}>ACTIVITY</Text>
           <Text style={[styles.headerTitle, { color: t.ink }]}>Transactions</Text>
         </View>
 
-        {/* Search */}
         <View style={[styles.searchBar, { backgroundColor: isDark ? 'rgba(245,241,232,0.06)' : '#EEE8DF' }]}>
           <Text style={{ fontSize: 14, marginRight: 8, color: t.dim }}>⌕</Text>
           <TextInput
@@ -101,7 +97,6 @@ export default function TransactionsScreen() {
           )}
         </View>
 
-        {/* Date chips */}
         <ScrollView
           horizontal showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.chipRow}
@@ -124,7 +119,6 @@ export default function TransactionsScreen() {
           })}
         </ScrollView>
 
-        {/* Category chips */}
         <ScrollView
           horizontal showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.chipRow}
@@ -148,7 +142,6 @@ export default function TransactionsScreen() {
         </ScrollView>
       </View>
 
-      {/* List */}
       {sections.length === 0 ? (
         <View style={styles.empty}>
           <Text style={[styles.emptyText, { color: t.dim }]}>No transactions match this filter.</Text>
@@ -186,7 +179,6 @@ export default function TransactionsScreen() {
                 isLast && styles.txLast,
               ]}>
                 <View style={[styles.txInner, !isLast && { borderBottomWidth: 0.5, borderBottomColor: t.hair }]}>
-                  {/* Category tile */}
                   <View style={[styles.tile, { backgroundColor: cat?.tint ?? '#EEE' }]}>
                     <Text style={{ fontSize: 18 }}>{cat?.emoji ?? '📦'}</Text>
                   </View>

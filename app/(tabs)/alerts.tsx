@@ -32,7 +32,6 @@ export default function AlertsScreen() {
         <Text style={[styles.headerSub, { color: t.dim }]}>INBOX</Text>
         <Text style={[styles.headerTitle, { color: t.ink }]}>Alerts</Text>
 
-        {/* Pending review queue */}
         {pending.length > 0 && (
           <>
             <View style={styles.sectionLabel}>
@@ -44,7 +43,6 @@ export default function AlertsScreen() {
               const cat = CATEGORIES[p.category];
               return (
                 <View key={p.id} style={[styles.pendingCard, { backgroundColor: t.card, borderColor: t.hair }]}>
-                  {/* Header */}
                   <View style={styles.pendingHeader}>
                     <View style={[styles.tile, { backgroundColor: cat?.tint ?? '#EEE' }]}>
                       <Text style={{ fontSize: 18 }}>{cat?.emoji ?? '📦'}</Text>
@@ -60,12 +58,10 @@ export default function AlertsScreen() {
                     </Text>
                   </View>
 
-                  {/* Snippet */}
                   <View style={[styles.snippet, { backgroundColor: isDark ? 'rgba(245,241,232,0.04)' : '#FAF7F2', borderColor: t.hair }]}>
                     <Text style={[styles.snippetText, { color: t.dim }]}>"{p.snippet}"</Text>
                   </View>
 
-                  {/* Actions */}
                   <View style={styles.actionRow}>
                     <TouchableOpacity
                       style={[styles.rejectBtn, { borderColor: t.hair }]}
@@ -88,7 +84,6 @@ export default function AlertsScreen() {
           </>
         )}
 
-        {/* Alert stream */}
         <View style={[styles.sectionLabel, { marginTop: pending.length > 0 ? 8 : 0 }]}>
           <Text style={[styles.sectionText, { color: t.dim }]}>INSIGHTS & ALERTS</Text>
         </View>
@@ -145,7 +140,6 @@ const styles = StyleSheet.create({
   sectionLabel: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 },
   sectionText: { fontSize: 11, fontFamily: 'InterBold', letterSpacing: 0.5 },
 
-  // Pending
   pendingCard: { borderRadius: 18, padding: 14, marginBottom: 8, borderWidth: 0.5 },
   pendingHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10 },
   tile: { width: 38, height: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
@@ -172,7 +166,6 @@ const styles = StyleSheet.create({
   },
   approveText: { fontSize: 13, fontFamily: 'InterSemiBold' },
 
-  // Alerts
   alertCard: {
     flexDirection: 'row',
     alignItems: 'flex-start',

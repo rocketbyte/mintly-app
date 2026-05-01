@@ -5,10 +5,10 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { useThemeColors } from '@/constants/theme';
+import { useThemeColors, type Theme } from '@/constants/theme';
 import { useAppStore } from '@/store';
 import { chatWithAI, parseExpenseFromText } from '@/lib/ai';
-import { ChatMessage } from '@/types';
+import { ChatAuthor, TransactionSource, type ChatMessage } from '@/types';
 import { CATEGORIES } from '@/constants/categories';
 import { fmt } from '@/components/primitives';
 
@@ -47,13 +47,13 @@ export default function ChatScreen() {
     setDraft('');
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
-    addMessage({ id: `u${Date.now()}`, from: 'user', text: text.trim(), timestamp: new Date() });
+    addMessage({ id: `u${Date.now()}`, from: ChatAuthor.User, text: text.trim(), timestamp: new Date() });
     setIsTyping(true);
     scrollToEnd();
 
     const intent = parseExpenseFromText(text);
     const history = messages.slice(-8).map((m) => ({
-      role: m.from === 'user' ? 'user' as const : 'assistant' as const,
+      role: m.from === ChatAuthor.User ? 'user' as const : 'assistant' as const,
       content: m.text,
     }));
     history.push({ role: 'user', content: text });
@@ -64,7 +64,7 @@ export default function ChatScreen() {
     });
 
     setIsTyping(false);
-    addMessage({ id: `a${Date.now()}`, from: 'ai', text: aiText, timestamp: new Date(), receipt: intent ?? undefined });
+    addMessage({ id: `a${Date.now()}`, from: ChatAuthor.Ai, text: aiText, timestamp: new Date(), receipt: intent ?? undefined });
 
     if (intent) {
       await addTransaction({
@@ -72,7 +72,7 @@ export default function ChatScreen() {
         merchant: intent.merchant,
         amount: intent.amount,
         category: intent.category,
-        source: 'chat',
+        source: TransactionSource.Chat,
         is_income: intent.amount > 0,
       });
     }
@@ -89,7 +89,6 @@ export default function ChatScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: t.bg }]} edges={['top']}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={84}>
-        {/* Header */}
         <View style={[styles.header, { borderBottomColor: t.hair }]}>
           <View style={[styles.aiAvatar, { backgroundColor: t.accent }]}>
             <Text style={{ color: '#FFF', fontSize: 16 }}>✦</Text>
@@ -101,7 +100,6 @@ export default function ChatScreen() {
           <Text style={{ color: t.dim, fontSize: 20 }}>⚙</Text>
         </View>
 
-        {/* Messages */}
         <ScrollView
           ref={scrollRef}
           style={{ flex: 1 }}
@@ -133,7 +131,6 @@ export default function ChatScreen() {
           <View style={{ height: 12 }} />
         </ScrollView>
 
-        {/* Suggestion chips */}
         <ScrollView
           horizontal showsHorizontalScrollIndicator={false}
           style={{ maxHeight: 44, marginBottom: 4 }}
@@ -150,7 +147,6 @@ export default function ChatScreen() {
           ))}
         </ScrollView>
 
-        {/* Composer */}
         <View style={[styles.composer, { backgroundColor: t.bg, borderTopColor: t.hair }]}>
           <Animated.View style={{ transform: [{ scale: pulseAnim }] }}>
             <TouchableOpacity
@@ -191,8 +187,8 @@ export default function ChatScreen() {
   );
 }
 
-const Bubble = ({ msg, t, isDark }: { msg: ChatMessage; t: any; isDark: boolean }) => {
-  const isUser = msg.from === 'user';
+const Bubble = ({ msg, t, isDark }: { msg: ChatMessage; t: Theme; isDark: boolean }) => {
+  const isUser = msg.from === ChatAuthor.User;
   return (
     <View style={[styles.bubbleRow, isUser && { justifyContent: 'flex-end' }]}>
       {!isUser && (

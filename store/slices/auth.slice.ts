@@ -18,11 +18,15 @@ import type { AuthSlice, RootState } from '@/store/types';
 
 const AUTH_STATE_TIMEOUT_MS = 5_000;
 
+function isHttpStatus(error: unknown, status: number): boolean {
+  return (error as { status?: number } | null | undefined)?.status === status;
+}
+
 async function loadOrProvisionTenant(firebaseUser: FirebaseUser): Promise<UserProfile> {
   try {
     return await ApiService.getTenant();
-  } catch (error: any) {
-    if (error?.status !== 404) throw error;
+  } catch (error) {
+    if (!isHttpStatus(error, 404)) throw error;
     return ApiService.upsertTenant({
       email: firebaseUser.email ?? '',
       full_name: firebaseUser.displayName ?? undefined,
@@ -37,8 +41,6 @@ async function loadOrProvisionTenant(firebaseUser: FirebaseUser): Promise<UserPr
 export const createAuthSlice: StateCreator<RootState, [], [], AuthSlice> = (set, get) => ({
   user: null,
   authStatus: AuthStatus.Unknown,
-
-  setUser: (user) => set({ user }),
 
   bootstrapAuth: () => {
     let authClient;

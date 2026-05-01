@@ -17,7 +17,6 @@ export interface AuthSlice {
   signUp: (email: string, password: string, fullName?: string) => Promise<void>;
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
-  setUser: (user: UserProfile | null) => void;
 }
 
 export interface TransactionsSlice {
