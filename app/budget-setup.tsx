@@ -13,9 +13,11 @@ import { router } from 'expo-router';
 import { Colors } from '@/constants/colors';
 import { CATEGORIES, CATEGORY_LIST } from '@/constants/categories';
 import { useAppStore } from '@/store';
+import { useThemeColors } from '@/constants/theme';
 
 export default function BudgetSetupScreen() {
-  const { isDark, budget } = useAppStore();
+  const { isDark, budget, user, signOut } = useAppStore();
+  const t = useThemeColors(isDark);
   const [monthlyLimit, setMonthlyLimit] = useState(String(budget?.limit_amount ?? 3800));
   const [catBudgets, setCatBudgets] = useState<Record<string, string>>(
     Object.fromEntries((budget?.categories ?? []).map((bc) => [bc.category, String(bc.budget)]))
@@ -114,6 +116,23 @@ export default function BudgetSetupScreen() {
           ))}
         </View>
 
+        <View style={[styles.section, { backgroundColor: isDark ? '#1A1A1A' : '#FFF' }]}>
+          <Text style={[styles.sectionLabel, { color: Colors.muted }]}>ACCOUNT</Text>
+          {user?.email && (
+            <View style={styles.accountRow}>
+              <Text style={[styles.accountLabel, { color: Colors.muted }]}>SIGNED IN AS</Text>
+              <Text style={[styles.accountValue, { color: ink }]}>{user.email}</Text>
+            </View>
+          )}
+          <TouchableOpacity
+            style={[styles.signOutBtn, { borderColor: t.hair }]}
+            onPress={() => { void signOut(); }}
+            activeOpacity={0.7}
+          >
+            <Text style={[styles.signOutText, { color: ink }]}>Sign out</Text>
+          </TouchableOpacity>
+        </View>
+
         <View style={{ height: 40 }} />
       </ScrollView>
     </SafeAreaView>
@@ -207,4 +226,21 @@ const styles = StyleSheet.create({
   },
   toggleLabel: { fontSize: 14, fontFamily: 'InterMedium', marginBottom: 2 },
   toggleSub: { fontSize: 12, fontFamily: 'Inter' },
+  accountRow: { marginBottom: 14 },
+  accountLabel: {
+    fontSize: 11,
+    fontFamily: 'InterSemiBold',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+    marginBottom: 4,
+  },
+  accountValue: { fontSize: 14, fontFamily: 'InterMedium' },
+  signOutBtn: {
+    height: 44,
+    borderRadius: 12,
+    borderWidth: 0.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  signOutText: { fontSize: 14, fontFamily: 'InterSemiBold' },
 });

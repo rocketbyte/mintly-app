@@ -28,7 +28,6 @@ const Icon = ({ name, size = 18, color = 'currentColor', strokeWidth = 1.6 }: { 
 const WEB_NAV = [
   { route: '/(tabs)/',            icon: 'home',    label: 'Dashboard' },
   { route: '/(tabs)/transactions',icon: 'list',    label: 'Transactions' },
-  { route: '/(tabs)/categories',  icon: 'chart',   label: 'Categories' },
   { route: '/(tabs)/chat',        icon: 'sparkle', label: 'Chat with Mintly' },
   { route: '/(tabs)/alerts',      icon: 'bell',    label: 'Alerts', badge: true },
 ];
@@ -167,7 +166,6 @@ function MobileLayout() {
           </View>
         ),
       }} />
-      <Tabs.Screen name="categories" options={{ title: 'You', tabBarIcon: (p) => <TabIcon name="chart" {...p} /> }} />
     </Tabs>
   );
 }
