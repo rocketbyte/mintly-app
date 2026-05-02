@@ -1,6 +1,5 @@
 import type { StateCreator } from 'zustand';
 import * as ApiService from '@/services';
-import { MOCK_ALERTS } from '@/mocks';
 import type { AlertsSlice, RootState } from '@/store/types';
 import { hasApiAccess } from '@/store/utils';
 
@@ -8,10 +7,7 @@ export const createAlertsSlice: StateCreator<RootState, [], [], AlertsSlice> = (
   alerts: [],
 
   fetchAlerts: async () => {
-    if (!hasApiAccess()) {
-      set({ alerts: MOCK_ALERTS });
-      return;
-    }
+    if (!hasApiAccess()) return;
     try {
       const alerts = await ApiService.getAlerts();
       set({ alerts });

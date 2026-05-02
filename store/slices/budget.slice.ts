@@ -1,6 +1,5 @@
 import type { StateCreator } from 'zustand';
 import * as ApiService from '@/services';
-import { MOCK_BUDGET } from '@/mocks';
 import type { BudgetSlice, RootState } from '@/store/types';
 import { hasApiAccess } from '@/store/utils';
 
@@ -8,10 +7,7 @@ export const createBudgetSlice: StateCreator<RootState, [], [], BudgetSlice> = (
   budget: null,
 
   fetchBudget: async () => {
-    if (!hasApiAccess()) {
-      set({ budget: MOCK_BUDGET });
-      return;
-    }
+    if (!hasApiAccess()) return;
     try {
       const budget = await ApiService.getCurrentBudget();
       if (budget) set({ budget });

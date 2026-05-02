@@ -1,6 +1,5 @@
 import type { StateCreator } from 'zustand';
 import * as ApiService from '@/services';
-import { MOCK_TRANSACTIONS } from '@/mocks';
 import type { Transaction } from '@/types';
 import type { RootState, TransactionsSlice } from '@/store/types';
 import { hasApiAccess } from '@/store/utils';
@@ -16,10 +15,7 @@ export const createTransactionsSlice: StateCreator<RootState, [], [], Transactio
   isFetchingMore: false,
 
   fetchTransactions: async () => {
-    if (!hasApiAccess()) {
-      set({ transactions: MOCK_TRANSACTIONS, transactionTotal: MOCK_TRANSACTIONS.length });
-      return;
-    }
+    if (!hasApiAccess()) return;
     try {
       const { transactions, total } = await ApiService.getTransactions({
         limit: PAGE_SIZE,
@@ -27,7 +23,7 @@ export const createTransactionsSlice: StateCreator<RootState, [], [], Transactio
       });
       set({ transactions, transactionTotal: total });
     } catch {
-      set({ transactions: MOCK_TRANSACTIONS, transactionTotal: MOCK_TRANSACTIONS.length });
+      // Keep current list on transient failures.
     }
   },
 

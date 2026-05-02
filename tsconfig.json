@@ -15,7 +15,6 @@
     "hooks/**/*.ts",
     "hooks/**/*.tsx",
     "lib/**/*.ts",
-    "mocks/**/*.ts",
     "services/**/*.ts",
     "store/**/*.ts",
     "types/**/*.ts",
