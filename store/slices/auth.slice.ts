@@ -40,6 +40,7 @@ async function loadOrProvisionTenant(firebaseUser: FirebaseUser): Promise<UserPr
 
 export const createAuthSlice: StateCreator<RootState, [], [], AuthSlice> = (set, get) => ({
   user: null,
+  me: null,
   authStatus: AuthStatus.Unknown,
 
   bootstrapAuth: () => {
@@ -68,6 +69,7 @@ export const createAuthSlice: StateCreator<RootState, [], [], AuthSlice> = (set,
         apiClient.setTokenProvider(null);
         set({
           user: null,
+          me: null,
           authStatus: AuthStatus.Unauthenticated,
           transactions: [],
           transactionTotal: 0,
@@ -80,8 +82,11 @@ export const createAuthSlice: StateCreator<RootState, [], [], AuthSlice> = (set,
 
       apiClient.setTokenProvider(() => firebaseUser.getIdToken());
       try {
-        const profile = await loadOrProvisionTenant(firebaseUser);
-        set({ user: profile, authStatus: AuthStatus.Authenticated });
+        const [me, profile] = await Promise.all([
+          ApiService.getMe(),
+          loadOrProvisionTenant(firebaseUser),
+        ]);
+        set({ user: profile, me, authStatus: AuthStatus.Authenticated });
         await Promise.all([
           get().fetchTransactions(),
           get().fetchBudget(),
@@ -89,8 +94,8 @@ export const createAuthSlice: StateCreator<RootState, [], [], AuthSlice> = (set,
           get().fetchPending(),
         ]);
       } catch (error) {
-        console.warn('[auth] failed to load tenant profile', error);
-        set({ user: null, authStatus: AuthStatus.Authenticated });
+        console.warn('[auth] failed to load user profile', error);
+        set({ user: null, me: null, authStatus: AuthStatus.Authenticated });
       }
     });
 

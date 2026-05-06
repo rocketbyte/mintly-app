@@ -3,6 +3,7 @@ import type {
   AuthStatus,
   Budget,
   ChatMessage,
+  Me,
   PendingTransaction,
   Transaction,
   TransactionDraft,
@@ -11,6 +12,7 @@ import type {
 
 export interface AuthSlice {
   user: UserProfile | null;
+  me: Me | null;
   authStatus: AuthStatus;
   bootstrapAuth: () => () => void;
   signIn: (email: string, password: string) => Promise<void>;

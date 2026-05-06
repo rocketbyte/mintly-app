@@ -1,4 +1,5 @@
 export * from './tenant.service';
+export * from './me.service';
 export * from './transactions.service';
 export * from './budgets.service';
 export * from './alerts.service';
