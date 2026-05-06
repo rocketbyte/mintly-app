@@ -2,6 +2,16 @@ const BASE_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000') + 
 
 type TokenProvider = () => Promise<string | null>;
 
+export interface SseHandlers {
+  onEvent: (event: unknown) => void;
+  onError: (message: string) => void;
+  onComplete: () => void;
+}
+
+export interface StreamHandle {
+  abort: () => void;
+}
+
 class ApiClient {
   private tokenProvider: TokenProvider | null = null;
 
@@ -50,6 +60,79 @@ class ApiClient {
 
   del<T>(path: string): Promise<T> {
     return this.request<T>(path, { method: 'DELETE' });
+  }
+
+  /**
+   * POSTs `body` and consumes a Server-Sent Events response. Uses XHR so
+   * incremental reads work reliably across React Native (where the
+   * standard fetch streams are not always available) and the web.
+   *
+   * Each emitted SSE frame is expected to carry a JSON payload after
+   * `data:`; that payload is forwarded to `onEvent`. Returns a handle
+   * the caller can use to cancel the in-flight request.
+   */
+  async streamPost(path: string, body: unknown, handlers: SseHandlers): Promise<StreamHandle> {
+    const token = this.tokenProvider ? await this.tokenProvider() : null;
+    const xhr = new XMLHttpRequest();
+
+    xhr.open('POST', `${BASE_URL}${path}`);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.setRequestHeader('Accept', 'text/event-stream');
+    if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+
+    let readPos = 0;
+    let buffer = '';
+    let completed = false;
+    const finish = (fn: () => void) => {
+      if (completed) return;
+      completed = true;
+      fn();
+    };
+
+    const drain = () => {
+      const fresh = xhr.responseText.slice(readPos);
+      readPos = xhr.responseText.length;
+      buffer += fresh;
+      let sep: number;
+      while ((sep = buffer.indexOf('\n\n')) >= 0) {
+        const frame = buffer.slice(0, sep);
+        buffer = buffer.slice(sep + 2);
+        const dataLine = frame.split('\n').find((l) => l.startsWith('data:'));
+        if (!dataLine) continue;
+        const json = dataLine.slice(5).trim();
+        if (!json) continue;
+        try {
+          handlers.onEvent(JSON.parse(json));
+        } catch {
+          // Malformed frame — skip silently rather than killing the stream.
+        }
+      }
+    };
+
+    xhr.onreadystatechange = () => {
+      if (xhr.readyState >= 3) drain();
+      if (xhr.readyState === 4) {
+        if (xhr.status >= 400) {
+          finish(() => handlers.onError(`HTTP ${xhr.status}`));
+        } else {
+          finish(handlers.onComplete);
+        }
+      }
+    };
+    xhr.onerror = () => finish(() => handlers.onError('Network error'));
+    xhr.ontimeout = () => finish(() => handlers.onError('Network timeout'));
+
+    xhr.send(JSON.stringify(body));
+
+    return {
+      abort: () => {
+        try {
+          xhr.abort();
+        } finally {
+          finish(handlers.onComplete);
+        }
+      },
+    };
   }
 }
 

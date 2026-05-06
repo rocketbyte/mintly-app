@@ -7,8 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { useThemeColors, type Theme } from '@/constants/theme';
 import { useAppStore } from '@/store';
-import { chatWithAI, parseExpenseFromText } from '@/lib/ai';
-import { ChatAuthor, TransactionSource, type ChatMessage } from '@/types';
+import { ChatAuthor, type ChatMessage } from '@/types';
 import { CATEGORIES } from '@/constants/categories';
 import { fmt } from '@/components/primitives';
 
@@ -19,10 +18,13 @@ const SUGGESTIONS = [
 ];
 
 export default function ChatScreen() {
-  const { isDark, messages, addMessage, addTransaction, budget } = useAppStore();
+  const isDark = useAppStore((s) => s.isDark);
+  const messages = useAppStore((s) => s.messages);
+  const isStreaming = useAppStore((s) => s.isStreaming);
+  const streamingMessageId = useAppStore((s) => s.streamingMessageId);
+  const sendMessage = useAppStore((s) => s.sendMessage);
   const t = useThemeColors(isDark);
   const [draft, setDraft] = useState('');
-  const [isTyping, setIsTyping] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
   const pulseAnim = useRef(new Animated.Value(1)).current;
@@ -42,41 +44,17 @@ export default function ChatScreen() {
 
   const scrollToEnd = () => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 80);
 
+  // Auto-scroll as new tokens arrive so the latest streaming text stays in view.
+  useEffect(() => {
+    if (isStreaming) scrollToEnd();
+  }, [messages, isStreaming]);
+
   const send = async (text: string) => {
     if (!text.trim()) return;
     setDraft('');
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-
-    addMessage({ id: `u${Date.now()}`, from: ChatAuthor.User, text: text.trim(), timestamp: new Date() });
-    setIsTyping(true);
     scrollToEnd();
-
-    const intent = parseExpenseFromText(text);
-    const history = messages.slice(-8).map((m) => ({
-      role: m.from === ChatAuthor.User ? 'user' as const : 'assistant' as const,
-      content: m.text,
-    }));
-    history.push({ role: 'user', content: text });
-
-    const aiText = await chatWithAI(history, {
-      monthlyBudget: budget?.limit_amount,
-      spent: budget?.categories.reduce((s, bc) => s + bc.spent, 0),
-    });
-
-    setIsTyping(false);
-    addMessage({ id: `a${Date.now()}`, from: ChatAuthor.Ai, text: aiText, timestamp: new Date(), receipt: intent ?? undefined });
-
-    if (intent) {
-      await addTransaction({
-        date: new Date().toISOString().split('T')[0],
-        merchant: intent.merchant,
-        amount: intent.amount,
-        category: intent.category,
-        source: TransactionSource.Chat,
-        is_income: intent.amount > 0,
-      });
-    }
-    scrollToEnd();
+    await sendMessage(text);
   };
 
   const handleMic = () => {
@@ -107,17 +85,15 @@ export default function ChatScreen() {
           showsVerticalScrollIndicator={false}
           onLayout={scrollToEnd}
         >
-          {messages.map((m) => <Bubble key={m.id} msg={m} t={t} isDark={isDark} />)}
-          {isTyping && (
-            <View style={styles.bubbleRow}>
-              <View style={[styles.aiDot, { backgroundColor: t.accent }]}>
-                <Text style={{ color: '#FFF', fontSize: 11 }}>✦</Text>
-              </View>
-              <View style={[styles.bubble, { backgroundColor: t.card, borderWidth: 0.5, borderColor: t.hair }]}>
-                <Text style={{ color: t.dim, fontSize: 18, letterSpacing: 3 }}>···</Text>
-              </View>
-            </View>
-          )}
+          {messages.map((m) => (
+            <Bubble
+              key={m.id}
+              msg={m}
+              t={t}
+              isDark={isDark}
+              isStreaming={isStreaming && m.id === streamingMessageId}
+            />
+          ))}
           {isListening && (
             <View style={[styles.bubbleRow, { justifyContent: 'flex-end' }]}>
               <View style={[styles.bubble, { backgroundColor: t.ink, flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
@@ -176,8 +152,10 @@ export default function ChatScreen() {
 
           <TouchableOpacity
             onPress={() => send(draft)}
-            disabled={!draft.trim()}
-            style={[styles.sendBtn, { backgroundColor: draft.trim() ? t.accent : (isDark ? '#2A2A2A' : '#EDE4D5') }]}
+            disabled={!draft.trim() || isStreaming}
+            style={[styles.sendBtn, {
+              backgroundColor: draft.trim() && !isStreaming ? t.accent : (isDark ? '#2A2A2A' : '#EDE4D5'),
+            }]}
           >
             <Text style={{ color: '#FFF', fontSize: 16 }}>➤</Text>
           </TouchableOpacity>
@@ -187,8 +165,16 @@ export default function ChatScreen() {
   );
 }
 
-const Bubble = ({ msg, t, isDark }: { msg: ChatMessage; t: Theme; isDark: boolean }) => {
+interface BubbleProps {
+  msg: ChatMessage;
+  t: Theme;
+  isDark: boolean;
+  isStreaming?: boolean;
+}
+
+const Bubble = ({ msg, t, isDark, isStreaming }: BubbleProps) => {
   const isUser = msg.from === ChatAuthor.User;
+  const showTypingDots = !isUser && !msg.text && isStreaming;
   return (
     <View style={[styles.bubbleRow, isUser && { justifyContent: 'flex-end' }]}>
       {!isUser && (
@@ -203,9 +189,14 @@ const Bubble = ({ msg, t, isDark }: { msg: ChatMessage; t: Theme; isDark: boolea
             ? { backgroundColor: t.ink, borderBottomRightRadius: 4 }
             : { backgroundColor: t.card, borderBottomLeftRadius: 4, borderWidth: 0.5, borderColor: t.hair },
         ]}>
-          <Text style={[styles.bubbleText, { color: isUser ? t.bg : t.ink }]} selectable>
-            {msg.text}
-          </Text>
+          {showTypingDots ? (
+            <TypingDots color={t.dim} />
+          ) : (
+            <Text style={[styles.bubbleText, { color: isUser ? t.bg : t.ink }]} selectable>
+              {msg.text}
+              {!isUser && isStreaming ? <Text style={{ color: t.dim }}>▍</Text> : null}
+            </Text>
+          )}
         </View>
         {msg.receipt && (
           <View style={[styles.receipt, { backgroundColor: isDark ? 'rgba(245,241,232,0.05)' : '#FAF7F2', borderColor: t.hair }]}>
@@ -224,6 +215,33 @@ const Bubble = ({ msg, t, isDark }: { msg: ChatMessage; t: Theme; isDark: boolea
           </View>
         )}
       </View>
+    </View>
+  );
+};
+
+const TypingDots = ({ color }: { color: string }) => {
+  const dots = [useRef(new Animated.Value(0.3)).current, useRef(new Animated.Value(0.3)).current, useRef(new Animated.Value(0.3)).current];
+  useEffect(() => {
+    const animations = dots.map((dot, i) =>
+      Animated.loop(
+        Animated.sequence([
+          Animated.delay(i * 160),
+          Animated.timing(dot, { toValue: 1, duration: 320, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+          Animated.timing(dot, { toValue: 0.3, duration: 320, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+        ]),
+      ),
+    );
+    animations.forEach((a) => a.start());
+    return () => animations.forEach((a) => a.stop());
+  }, []);
+  return (
+    <View style={{ flexDirection: 'row', gap: 4, paddingVertical: 4 }}>
+      {dots.map((opacity, i) => (
+        <Animated.View
+          key={i}
+          style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: color, opacity }}
+        />
+      ))}
     </View>
   );
 };

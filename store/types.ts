@@ -50,7 +50,11 @@ export interface PendingSlice {
 
 export interface ChatSlice {
   messages: ChatMessage[];
+  isStreaming: boolean;
+  streamingMessageId: string | null;
   addMessage: (message: ChatMessage) => void;
+  sendMessage: (text: string) => Promise<void>;
+  cancelStream: () => void;
 }
 
 export interface UiSlice {
