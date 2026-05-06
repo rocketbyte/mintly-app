@@ -7,6 +7,7 @@ import { useThemeColors } from '@/constants/theme';
 import { fmt } from '@/components/primitives';
 import { DonutChart } from '@/components/charts/DonutChart';
 import TransactionItem from '@/components/TransactionItem';
+import { LinkGmailCard } from '@/components/LinkGmailCard';
 import { useDashboardData } from '@/hooks/use-dashboard-data';
 import type { BudgetCategory, Transaction } from '@/types';
 
@@ -29,6 +30,7 @@ export default function DashboardScreen() {
         showsVerticalScrollIndicator={false}
       >
         <Header isDark={data.isDark} />
+        <LinkGmailCard isDark={data.isDark} />
         <BudgetHero data={data} />
         <AiNote isDark={data.isDark} />
         <CategoriesDonut

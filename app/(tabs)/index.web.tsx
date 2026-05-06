@@ -6,6 +6,7 @@ import { useThemeColors } from '@/constants/theme';
 import { fmt } from '@/components/primitives';
 import { AreaChart } from '@/components/charts/AreaChart';
 import { RecentTransactionsCard } from '@/components/dashboard/recent-transactions.web';
+import { LinkGmailCard } from '@/components/LinkGmailCard';
 import { useDashboardData } from '@/hooks/use-dashboard-data';
 import type { BudgetCategory } from '@/types';
 
@@ -22,6 +23,7 @@ export default function DashboardScreenWeb() {
     <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
       <View style={styles.main}>
         <TopBar isDark={data.isDark} />
+        <LinkGmailCard isDark={data.isDark} />
         <KpiRow data={data} />
         <View style={styles.row2}>
           <ChartCard isDark={data.isDark} />
