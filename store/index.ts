@@ -4,6 +4,7 @@ import {
   createAuthSlice,
   createBudgetSlice,
   createChatSlice,
+  createDashboardSlice,
   createTransactionsSlice,
   createUiSlice,
 } from './slices';
@@ -15,6 +16,7 @@ export const useAppStore = create<RootState>()((...args) => ({
   ...createTransactionsSlice(...args),
   ...createBudgetSlice(...args),
   ...createAlertsSlice(...args),
+  ...createDashboardSlice(...args),
   ...createChatSlice(...args),
 }));
 

@@ -31,6 +31,7 @@ export default function DashboardScreen() {
       >
         <Header isDark={data.isDark} />
         <LinkGmailCard isDark={data.isDark} />
+        <BalanceCard data={data} />
         <BudgetHero data={data} />
         <AiNote isDark={data.isDark} />
         <CategoriesDonut
@@ -66,11 +67,57 @@ function Header({ isDark }: ThemeProps) {
   );
 }
 
-interface BudgetHeroProps {
+interface DashboardCardProps {
   data: ReturnType<typeof useDashboardData>;
 }
 
-function BudgetHero({ data }: BudgetHeroProps) {
+function BalanceCard({ data }: DashboardCardProps) {
+  const t = useThemeColors(data.isDark);
+  const balance = data.balance;
+  const net = balance?.balance ?? 0;
+  const credits = balance?.credits ?? 0;
+  const debits = balance?.debits ?? 0;
+
+  return (
+    <View style={[styles.card, { backgroundColor: t.card, borderColor: t.hair }]}>
+      <View style={styles.heroTop}>
+        <Text style={[styles.label, { color: t.dim }]}>BALANCE · {formatPeriod(data.period)}</Text>
+        <Text style={[styles.daysLeft, { color: t.dim, fontFamily: 'JetBrainsMono' }]}>
+          {balance?.count ?? 0} tx
+        </Text>
+      </View>
+      <View style={styles.heroAmountRow}>
+        <Text style={[styles.heroAmount, { color: net >= 0 ? t.ink : t.neg }]}>
+          {fmt(net, { cents: false })}
+        </Text>
+      </View>
+      <View style={styles.balanceSplit}>
+        <View>
+          <Text style={[styles.statLabel, { color: t.dim }]}>INCOME</Text>
+          <Text style={[styles.statValue, { color: t.ink, fontFamily: 'JetBrainsMonoMedium' }]}>
+            {fmt(credits, { cents: false })}
+          </Text>
+        </View>
+        <View>
+          <Text style={[styles.statLabel, { color: t.dim }]}>EXPENSES</Text>
+          <Text style={[styles.statValue, { color: t.neg, fontFamily: 'JetBrainsMonoMedium' }]}>
+            {fmt(debits, { cents: false })}
+          </Text>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function formatPeriod(period: { startDate: string; endDate: string }): string {
+  const fmtDate = (iso: string) => {
+    const [, m, d] = iso.split('-');
+    return `${m}/${d}`;
+  };
+  return `${fmtDate(period.startDate)} – ${fmtDate(period.endDate)}`;
+}
+
+function BudgetHero({ data }: DashboardCardProps) {
   const t = useThemeColors(data.isDark);
   const stackedBg = data.isDark ? 'rgba(245,241,232,0.06)' : '#EEE8DF';
   const stats = [
@@ -286,6 +333,7 @@ const styles = StyleSheet.create({
   heroLimit: { fontSize: 16, fontFamily: 'Inter', paddingBottom: 6 },
   stackedBar: { height: 10, borderRadius: 5, overflow: 'hidden', flexDirection: 'row', marginBottom: 14 },
   statsRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  balanceSplit: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
   statLabel: {
     fontSize: 10,
     fontFamily: 'InterBold',

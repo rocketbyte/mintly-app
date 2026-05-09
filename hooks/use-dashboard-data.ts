@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { selectTotalSpent, useAppStore } from '@/store';
-import type { Budget, BudgetCategory, Transaction } from '@/types';
+import type { Balance, Budget, BudgetCategory, Transaction } from '@/types';
+import type { DatePeriod } from '@/lib/period';
 
 const DEFAULT_BUDGET_LIMIT = 3800;
 const DEFAULT_DAYS_ELAPSED = 18;
@@ -9,7 +10,10 @@ const TOP_CATEGORIES_COUNT = 6;
 
 export interface DashboardData {
   isDark: boolean;
+  period: DatePeriod;
+  setPeriod: (period: DatePeriod) => void;
   transactions: Transaction[];
+  balance: Balance | null;
   budget: Budget | null;
   topCategories: BudgetCategory[];
   totalSpent: number;
@@ -21,9 +25,19 @@ export interface DashboardData {
 }
 
 export function useDashboardData(): DashboardData {
-  const { isDark, transactions, budget } = useAppStore();
+  const {
+    isDark,
+    budget,
+    dashboardPeriod,
+    dashboardTransactions,
+    balance,
+    setDashboardPeriod,
+  } = useAppStore();
 
-  const totalSpent = useMemo(() => selectTotalSpent(transactions), [transactions]);
+  const totalSpent = useMemo(
+    () => (balance ? balance.debits : selectTotalSpent(dashboardTransactions)),
+    [balance, dashboardTransactions],
+  );
 
   const topCategories = useMemo(
     () =>
@@ -40,7 +54,10 @@ export function useDashboardData(): DashboardData {
 
   return {
     isDark,
-    transactions,
+    period: dashboardPeriod,
+    setPeriod: setDashboardPeriod,
+    transactions: dashboardTransactions,
+    balance,
     budget,
     topCategories,
     totalSpent,

@@ -26,3 +26,12 @@ export interface Transaction {
 }
 
 export type TransactionDraft = Omit<Transaction, 'id' | 'user_id' | 'created_at'>;
+
+export interface Balance {
+  credits: number;
+  debits: number;
+  balance: number;
+  count: number;
+  startDate?: string;
+  endDate?: string;
+}

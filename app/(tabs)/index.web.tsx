@@ -74,9 +74,29 @@ interface KpiRowProps {
 
 function KpiRow({ data }: KpiRowProps) {
   const t = useThemeColors(data.isDark);
+  const balance = data.balance;
+  const net = balance?.balance ?? 0;
+  const periodLabel = data.period.startDate.slice(5) + '–' + data.period.endDate.slice(5);
+
   const cards = [
-    { label: 'Spent', value: fmt(data.totalSpent, { cents: false }), sub: `of ${fmt(data.budgetLimit, { cents: false })}`, color: t.ink },
-    { label: 'Remaining', value: fmt(data.remaining, { cents: false }), sub: `${data.daysLeft} days left`, color: t.accent },
+    {
+      label: 'Balance',
+      value: fmt(net, { cents: false }),
+      sub: `${periodLabel} · ${balance?.count ?? 0} tx`,
+      color: net >= 0 ? t.ink : t.neg,
+    },
+    {
+      label: 'Income',
+      value: fmt(balance?.credits ?? 0, { cents: false }),
+      sub: `${periodLabel}`,
+      color: t.ink,
+    },
+    {
+      label: 'Expenses',
+      value: fmt(balance?.debits ?? 0, { cents: false }),
+      sub: `of ${fmt(data.budgetLimit, { cents: false })}`,
+      color: t.neg,
+    },
     { label: 'Daily avg', value: fmt(data.dailyAvg, { cents: false }), sub: '+4% vs March', color: t.ink },
   ];
   return (

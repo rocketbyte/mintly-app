@@ -1,6 +1,7 @@
 import type {
   Alert,
   AuthStatus,
+  Balance,
   Budget,
   ChatMessage,
   Me,
@@ -8,6 +9,7 @@ import type {
   TransactionDraft,
   UserProfile,
 } from '@/types';
+import type { DatePeriod } from '@/lib/period';
 
 export interface AuthSlice {
   user: UserProfile | null;
@@ -40,6 +42,14 @@ export interface AlertsSlice {
   markAlertRead: (id: string) => Promise<void>;
 }
 
+export interface DashboardSlice {
+  dashboardPeriod: DatePeriod;
+  dashboardTransactions: Transaction[];
+  balance: Balance | null;
+  setDashboardPeriod: (period: DatePeriod) => void;
+  fetchDashboard: () => Promise<void>;
+}
+
 export interface ChatSlice {
   messages: ChatMessage[];
   isStreaming: boolean;
@@ -59,5 +69,6 @@ export type RootState = AuthSlice &
   TransactionsSlice &
   BudgetSlice &
   AlertsSlice &
+  DashboardSlice &
   ChatSlice &
   UiSlice;

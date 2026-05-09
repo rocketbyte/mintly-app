@@ -1,5 +1,6 @@
 import { apiClient } from '@/lib/api-client';
-import type { Transaction, TransactionDraft } from '@/types';
+import type { Balance, Transaction, TransactionDraft } from '@/types';
+import type { DatePeriod } from '@/lib/period';
 
 export interface TransactionQuery {
   category?: string;
@@ -51,4 +52,12 @@ export async function updateTransaction(
 
 export async function deleteTransaction(id: string): Promise<void> {
   await apiClient.del<void>(`/transactions/${id}`);
+}
+
+export async function getBalance(period?: Partial<DatePeriod>): Promise<Balance> {
+  const search = new URLSearchParams();
+  if (period?.startDate) search.set('startDate', period.startDate);
+  if (period?.endDate) search.set('endDate', period.endDate);
+  const qs = search.toString();
+  return apiClient.get<Balance>(`/transactions/balance${qs ? `?${qs}` : ''}`);
 }
