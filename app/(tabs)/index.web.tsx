@@ -6,8 +6,10 @@ import { useThemeColors } from '@/constants/theme';
 import { fmt } from '@/components/primitives';
 import { AreaChart } from '@/components/charts/AreaChart';
 import { RecentTransactionsCard } from '@/components/dashboard/recent-transactions.web';
+import { PeriodPicker } from '@/components/dashboard/PeriodPicker';
 import { LinkGmailCard } from '@/components/LinkGmailCard';
 import { useDashboardData } from '@/hooks/use-dashboard-data';
+import { describePeriod, describePeriodLong } from '@/lib/period';
 import type { BudgetCategory } from '@/types';
 
 const TREND = [
@@ -22,7 +24,7 @@ export default function DashboardScreenWeb() {
   return (
     <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
       <View style={styles.main}>
-        <TopBar isDark={data.isDark} />
+        <TopBar data={data} />
         <LinkGmailCard isDark={data.isDark} />
         <KpiRow data={data} />
         <View style={styles.row2}>
@@ -42,20 +44,22 @@ interface ThemeProps {
   isDark: boolean;
 }
 
-function TopBar({ isDark }: ThemeProps) {
-  const t = useThemeColors(isDark);
+interface TopBarProps {
+  data: ReturnType<typeof useDashboardData>;
+}
+
+function TopBar({ data }: TopBarProps) {
+  const t = useThemeColors(data.isDark);
   return (
     <View style={styles.topBar}>
       <View>
         <Text style={[styles.topBarSub, { color: t.dim }]}>OVERVIEW</Text>
-        <Text style={[styles.topBarTitle, { color: t.ink }]}>April 2026</Text>
+        <Text style={[styles.topBarTitle, { color: t.ink }]}>
+          {describePeriodLong(data.period)}
+        </Text>
       </View>
       <View style={styles.topBarActions}>
-        <View style={[styles.dateChip, { backgroundColor: t.card, borderColor: t.hair }]}>
-          <Text style={{ fontSize: 13, color: t.dim }}>📅</Text>
-          <Text style={[styles.dateChipText, { color: t.ink }]}>Apr 1 — Apr 30</Text>
-          <Text style={{ color: t.dim }}>›</Text>
-        </View>
+        <PeriodPicker isDark={data.isDark} period={data.period} onChange={data.setPeriod} />
         <Pressable
           style={[styles.addBtn, { backgroundColor: t.ink }]}
           onPress={() => router.push('/(tabs)/chat' as any)}
@@ -76,7 +80,7 @@ function KpiRow({ data }: KpiRowProps) {
   const t = useThemeColors(data.isDark);
   const balance = data.balance;
   const net = balance?.balance ?? 0;
-  const periodLabel = data.period.startDate.slice(5) + '–' + data.period.endDate.slice(5);
+  const periodLabel = describePeriod(data.period);
 
   const cards = [
     {
@@ -226,16 +230,6 @@ const styles = StyleSheet.create({
   },
   topBarTitle: { fontSize: 26, fontFamily: 'InterBold', letterSpacing: -0.8 },
   topBarActions: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  dateChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    height: 34,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    borderWidth: 0.5,
-  },
-  dateChipText: { fontSize: 13, fontFamily: 'Inter' },
   addBtn: {
     flexDirection: 'row',
     alignItems: 'center',

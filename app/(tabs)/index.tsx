@@ -8,7 +8,9 @@ import { fmt } from '@/components/primitives';
 import { DonutChart } from '@/components/charts/DonutChart';
 import TransactionItem from '@/components/TransactionItem';
 import { LinkGmailCard } from '@/components/LinkGmailCard';
+import { PeriodPicker } from '@/components/dashboard/PeriodPicker';
 import { useDashboardData } from '@/hooks/use-dashboard-data';
+import { describePeriod, describePeriodLong } from '@/lib/period';
 import type { BudgetCategory, Transaction } from '@/types';
 
 const RECENT_LIMIT = 4;
@@ -29,7 +31,7 @@ export default function DashboardScreen() {
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
       >
-        <Header isDark={data.isDark} />
+        <Header data={data} />
         <LinkGmailCard isDark={data.isDark} />
         <BalanceCard data={data} />
         <BudgetHero data={data} />
@@ -52,16 +54,27 @@ interface ThemeProps {
   isDark: boolean;
 }
 
-function Header({ isDark }: ThemeProps) {
-  const t = useThemeColors(isDark);
+interface HeaderProps {
+  data: ReturnType<typeof useDashboardData>;
+}
+
+function Header({ data }: HeaderProps) {
+  const t = useThemeColors(data.isDark);
   return (
-    <View style={styles.header}>
-      <View>
-        <Text style={[styles.headerSub, { color: t.dim }]}>GOOD MORNING, DANI</Text>
-        <Text style={[styles.headerTitle, { color: t.ink }]}>April at a glance</Text>
+    <View style={styles.headerColumn}>
+      <View style={styles.header}>
+        <View>
+          <Text style={[styles.headerSub, { color: t.dim }]}>GOOD MORNING, DANI</Text>
+          <Text style={[styles.headerTitle, { color: t.ink }]}>
+            {describePeriodLong(data.period)}
+          </Text>
+        </View>
+        <View style={[styles.avatar, { backgroundColor: t.accent }]}>
+          <Text style={styles.avatarText}>DR</Text>
+        </View>
       </View>
-      <View style={[styles.avatar, { backgroundColor: t.accent }]}>
-        <Text style={styles.avatarText}>DR</Text>
+      <View style={styles.headerPickerRow}>
+        <PeriodPicker isDark={data.isDark} period={data.period} onChange={data.setPeriod} />
       </View>
     </View>
   );
@@ -81,7 +94,7 @@ function BalanceCard({ data }: DashboardCardProps) {
   return (
     <View style={[styles.card, { backgroundColor: t.card, borderColor: t.hair }]}>
       <View style={styles.heroTop}>
-        <Text style={[styles.label, { color: t.dim }]}>BALANCE · {formatPeriod(data.period)}</Text>
+        <Text style={[styles.label, { color: t.dim }]}>BALANCE · {describePeriod(data.period)}</Text>
         <Text style={[styles.daysLeft, { color: t.dim, fontFamily: 'JetBrainsMono' }]}>
           {balance?.count ?? 0} tx
         </Text>
@@ -107,14 +120,6 @@ function BalanceCard({ data }: DashboardCardProps) {
       </View>
     </View>
   );
-}
-
-function formatPeriod(period: { startDate: string; endDate: string }): string {
-  const fmtDate = (iso: string) => {
-    const [, m, d] = iso.split('-');
-    return `${m}/${d}`;
-  };
-  return `${fmtDate(period.startDate)} – ${fmtDate(period.endDate)}`;
 }
 
 function BudgetHero({ data }: DashboardCardProps) {

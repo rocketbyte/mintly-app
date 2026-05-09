@@ -16,3 +16,72 @@ export function getCurrentMonthPeriod(now: Date = new Date()): DatePeriod {
   const start = new Date(now.getFullYear(), now.getMonth(), 1);
   return { startDate: toIsoDate(start), endDate: toIsoDate(now) };
 }
+
+/** First → last day of the previous calendar month. */
+export function getLastMonthPeriod(now: Date = new Date()): DatePeriod {
+  const start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const end = new Date(now.getFullYear(), now.getMonth(), 0);
+  return { startDate: toIsoDate(start), endDate: toIsoDate(end) };
+}
+
+/** Trailing N days ending today (inclusive). */
+export function getLastNDaysPeriod(days: number, now: Date = new Date()): DatePeriod {
+  const start = new Date(now);
+  start.setDate(start.getDate() - (days - 1));
+  return { startDate: toIsoDate(start), endDate: toIsoDate(now) };
+}
+
+/** Jan 1 of the current year → today. */
+export function getYearToDatePeriod(now: Date = new Date()): DatePeriod {
+  const start = new Date(now.getFullYear(), 0, 1);
+  return { startDate: toIsoDate(start), endDate: toIsoDate(now) };
+}
+
+export interface PeriodPreset {
+  key: 'thisMonth' | 'lastMonth' | 'last30' | 'last90' | 'ytd';
+  label: string;
+  build: (now?: Date) => DatePeriod;
+}
+
+export const PERIOD_PRESETS: PeriodPreset[] = [
+  { key: 'thisMonth', label: 'This month',  build: getCurrentMonthPeriod },
+  { key: 'lastMonth', label: 'Last month',  build: getLastMonthPeriod },
+  { key: 'last30',    label: 'Last 30 days', build: (now) => getLastNDaysPeriod(30, now) },
+  { key: 'last90',    label: 'Last 90 days', build: (now) => getLastNDaysPeriod(90, now) },
+  { key: 'ytd',       label: 'Year to date', build: getYearToDatePeriod },
+];
+
+const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** Returns the matching preset label, or a compact "MMM D — MMM D" range. */
+export function describePeriod(period: DatePeriod, now: Date = new Date()): string {
+  const matched = PERIOD_PRESETS.find((preset) => {
+    const candidate = preset.build(now);
+    return candidate.startDate === period.startDate && candidate.endDate === period.endDate;
+  });
+  if (matched) return matched.label;
+
+  return `${formatShortDate(period.startDate)} — ${formatShortDate(period.endDate)}`;
+}
+
+/** Long header label, e.g. "April 2026". Falls back to compact range if not a single calendar month. */
+export function describePeriodLong(period: DatePeriod): string {
+  const start = parseIsoDate(period.startDate);
+  const end = parseIsoDate(period.endDate);
+  const sameMonth =
+    start.getFullYear() === end.getFullYear() && start.getMonth() === end.getMonth();
+  if (sameMonth) {
+    return `${MONTH_LABELS[start.getMonth()]} ${start.getFullYear()}`;
+  }
+  return `${formatShortDate(period.startDate)} — ${formatShortDate(period.endDate)}`;
+}
+
+function formatShortDate(iso: string): string {
+  const d = parseIsoDate(iso);
+  return `${MONTH_LABELS[d.getMonth()]} ${d.getDate()}`;
+}
+
+function parseIsoDate(iso: string): Date {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, (m ?? 1) - 1, d ?? 1);
+}
