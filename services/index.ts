@@ -5,4 +5,3 @@ export * from './chat.service';
 export * from './transactions.service';
 export * from './budgets.service';
 export * from './alerts.service';
-export * from './pending.service';

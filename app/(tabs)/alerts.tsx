@@ -1,11 +1,8 @@
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
 import { useThemeColors } from '@/constants/theme';
-import { CATEGORIES } from '@/constants/categories';
 import { useAppStore } from '@/store';
-import { fmt } from '@/components/primitives';
 
 const ALERT_ICONS: Record<string, string> = { over: '⚠️', large: '⚡', low: '📉', tip: '💡' };
 const ALERT_COLORS: Record<string, string> = {
@@ -13,18 +10,8 @@ const ALERT_COLORS: Record<string, string> = {
 };
 
 export default function AlertsScreen() {
-  const { isDark, alerts, pending, markAlertRead, approvePending, rejectPending } = useAppStore();
+  const { isDark, alerts, markAlertRead } = useAppStore();
   const t = useThemeColors(isDark);
-
-  const handleApprove = (id: string) => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    approvePending(id);
-  };
-
-  const handleReject = (id: string) => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-    rejectPending(id);
-  };
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: t.bg }]} edges={['top']}>
@@ -32,59 +19,7 @@ export default function AlertsScreen() {
         <Text style={[styles.headerSub, { color: t.dim }]}>INBOX</Text>
         <Text style={[styles.headerTitle, { color: t.ink }]}>Alerts</Text>
 
-        {pending.length > 0 && (
-          <>
-            <View style={styles.sectionLabel}>
-              <Text style={{ fontSize: 12, color: t.accent }}>✦</Text>
-              <Text style={[styles.sectionText, { color: t.dim }]}>CAUGHT BY PENNY · NEEDS REVIEW</Text>
-            </View>
-
-            {pending.map((p) => {
-              const cat = CATEGORIES[p.category];
-              return (
-                <View key={p.id} style={[styles.pendingCard, { backgroundColor: t.card, borderColor: t.hair }]}>
-                  <View style={styles.pendingHeader}>
-                    <View style={[styles.tile, { backgroundColor: cat?.tint ?? '#EEE' }]}>
-                      <Text style={{ fontSize: 18 }}>{cat?.emoji ?? '📦'}</Text>
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.pendingMerchant, { color: t.ink }]}>{p.merchant}</Text>
-                      <Text style={[styles.pendingMeta, { color: t.dim }]}>
-                        {p.source} · {p.when} · {Math.round(p.confidence * 100)}% confidence
-                      </Text>
-                    </View>
-                    <Text style={[styles.pendingAmount, { color: t.ink, fontFamily: 'JetBrainsMonoMedium' }]}>
-                      {fmt(p.amount)}
-                    </Text>
-                  </View>
-
-                  <View style={[styles.snippet, { backgroundColor: isDark ? 'rgba(245,241,232,0.04)' : '#FAF7F2', borderColor: t.hair }]}>
-                    <Text style={[styles.snippetText, { color: t.dim }]}>"{p.snippet}"</Text>
-                  </View>
-
-                  <View style={styles.actionRow}>
-                    <TouchableOpacity
-                      style={[styles.rejectBtn, { borderColor: t.hair }]}
-                      onPress={() => handleReject(p.id)}
-                    >
-                      <Text style={{ fontSize: 12 }}>✕</Text>
-                      <Text style={[styles.rejectText, { color: t.ink }]}>Reject</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={[styles.approveBtn, { backgroundColor: t.ink }]}
-                      onPress={() => handleApprove(p.id)}
-                    >
-                      <Text style={{ fontSize: 12, color: t.bg }}>✓</Text>
-                      <Text style={[styles.approveText, { color: t.bg }]}>Approve & log</Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              );
-            })}
-          </>
-        )}
-
-        <View style={[styles.sectionLabel, { marginTop: pending.length > 0 ? 8 : 0 }]}>
+        <View style={styles.sectionLabel}>
           <Text style={[styles.sectionText, { color: t.dim }]}>INSIGHTS & ALERTS</Text>
         </View>
 
@@ -139,32 +74,6 @@ const styles = StyleSheet.create({
 
   sectionLabel: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 },
   sectionText: { fontSize: 11, fontFamily: 'InterBold', letterSpacing: 0.5 },
-
-  pendingCard: { borderRadius: 18, padding: 14, marginBottom: 8, borderWidth: 0.5 },
-  pendingHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10 },
-  tile: { width: 38, height: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  pendingMerchant: { fontSize: 15, fontFamily: 'InterSemiBold', letterSpacing: -0.2 },
-  pendingMeta: { fontSize: 11, fontFamily: 'Inter', marginTop: 1 },
-  pendingAmount: { fontSize: 16, fontFamily: 'InterBold' },
-  snippet: {
-    padding: 8,
-    paddingHorizontal: 10,
-    borderRadius: 8,
-    borderWidth: 0.5,
-    marginBottom: 10,
-  },
-  snippetText: { fontSize: 12, fontFamily: 'Inter', fontStyle: 'italic', lineHeight: 17 },
-  actionRow: { flexDirection: 'row', gap: 6 },
-  rejectBtn: {
-    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    gap: 4, padding: 9, borderRadius: 10, borderWidth: 0.5,
-  },
-  rejectText: { fontSize: 13, fontFamily: 'InterSemiBold' },
-  approveBtn: {
-    flex: 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    gap: 4, padding: 9, borderRadius: 10,
-  },
-  approveText: { fontSize: 13, fontFamily: 'InterSemiBold' },
 
   alertCard: {
     flexDirection: 'row',

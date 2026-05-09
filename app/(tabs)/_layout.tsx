@@ -33,7 +33,7 @@ const WEB_NAV = [
 ];
 
 function WebLayout() {
-  const { isDark, alerts, pending, toggleDark, signOut } = useAppStore();
+  const { isDark, alerts, toggleDark, signOut } = useAppStore();
   const t = useThemeColors(isDark);
   const pathname = usePathname();
   const unread = selectUnreadAlerts(alerts);
@@ -102,19 +102,6 @@ function WebLayout() {
           </Pressable>
         </View>
 
-        <View style={[webStyles.reviewCard, { backgroundColor: isDark ? 'rgba(245,241,232,0.03)' : '#FFF', borderColor: t.hair }]}>
-          <Text style={[webStyles.reviewLabel, { color: t.dim }]}>REVIEW QUEUE</Text>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: 4, marginBottom: 12 }}>
-            <Text style={[webStyles.reviewCount, { color: t.ink }]}>{pending.length}</Text>
-            <Text style={[{ fontSize: 13, color: t.dim, fontFamily: 'Inter' }]}>new</Text>
-          </View>
-          <Pressable
-            style={[webStyles.reviewBtn, { backgroundColor: t.accent }]}
-            onPress={() => router.push('/(tabs)/alerts' as any)}
-          >
-            <Text style={webStyles.reviewBtnText}>Review now</Text>
-          </Pressable>
-        </View>
       </View>
 
       <View style={{ flex: 1, overflow: 'hidden' }}>
@@ -199,14 +186,6 @@ const webStyles = StyleSheet.create({
     paddingHorizontal: 6, paddingVertical: 2,
   },
   navBadgeText: { color: '#FFF', fontSize: 10, fontFamily: 'InterBold' },
-  reviewCard: {
-    padding: 12, borderRadius: 10, borderWidth: 0.5,
-    marginTop: 8,
-  },
-  reviewLabel: { fontSize: 10, fontFamily: 'InterBold', letterSpacing: 0.5, textTransform: 'uppercase' },
-  reviewCount: { fontSize: 22, fontFamily: 'InterBold', letterSpacing: -0.6 },
-  reviewBtn: { padding: 7, borderRadius: 8, alignItems: 'center' },
-  reviewBtnText: { color: '#FFF', fontSize: 12, fontFamily: 'InterSemiBold' },
 });
 
 const mobileStyles = StyleSheet.create({

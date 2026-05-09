@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { selectTotalSpent, useAppStore } from '@/store';
-import type { Budget, BudgetCategory, PendingTransaction, Transaction } from '@/types';
+import type { Budget, BudgetCategory, Transaction } from '@/types';
 
 const DEFAULT_BUDGET_LIMIT = 3800;
 const DEFAULT_DAYS_ELAPSED = 18;
@@ -10,7 +10,6 @@ const TOP_CATEGORIES_COUNT = 6;
 export interface DashboardData {
   isDark: boolean;
   transactions: Transaction[];
-  pending: PendingTransaction[];
   budget: Budget | null;
   topCategories: BudgetCategory[];
   totalSpent: number;
@@ -22,7 +21,7 @@ export interface DashboardData {
 }
 
 export function useDashboardData(): DashboardData {
-  const { isDark, transactions, budget, pending } = useAppStore();
+  const { isDark, transactions, budget } = useAppStore();
 
   const totalSpent = useMemo(() => selectTotalSpent(transactions), [transactions]);
 
@@ -42,7 +41,6 @@ export function useDashboardData(): DashboardData {
   return {
     isDark,
     transactions,
-    pending,
     budget,
     topCategories,
     totalSpent,

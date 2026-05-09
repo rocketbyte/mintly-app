@@ -75,7 +75,6 @@ export const createAuthSlice: StateCreator<RootState, [], [], AuthSlice> = (set,
           transactionTotal: 0,
           budget: null,
           alerts: [],
-          pending: [],
         });
         return;
       }
@@ -91,7 +90,6 @@ export const createAuthSlice: StateCreator<RootState, [], [], AuthSlice> = (set,
           get().fetchTransactions(),
           get().fetchBudget(),
           get().fetchAlerts(),
-          get().fetchPending(),
         ]);
       } catch (error) {
         console.warn('[auth] failed to load user profile', error);

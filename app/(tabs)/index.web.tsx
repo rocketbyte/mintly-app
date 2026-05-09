@@ -78,7 +78,6 @@ function KpiRow({ data }: KpiRowProps) {
     { label: 'Spent', value: fmt(data.totalSpent, { cents: false }), sub: `of ${fmt(data.budgetLimit, { cents: false })}`, color: t.ink },
     { label: 'Remaining', value: fmt(data.remaining, { cents: false }), sub: `${data.daysLeft} days left`, color: t.accent },
     { label: 'Daily avg', value: fmt(data.dailyAvg, { cents: false }), sub: '+4% vs March', color: t.ink },
-    { label: 'Auto-captured', value: '47', sub: `${data.pending.length} need review`, color: t.ink },
   ];
   return (
     <View style={styles.kpiRow}>

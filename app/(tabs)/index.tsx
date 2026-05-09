@@ -39,7 +39,6 @@ export default function DashboardScreen() {
           budgetLimit={data.budgetLimit}
           pct={data.pct}
         />
-        {data.pending.length > 0 && <PendingBanner isDark={data.isDark} pendingCount={data.pending.length} />}
         <TipsList isDark={data.isDark} />
         <RecentTransactionsList isDark={data.isDark} transactions={recent} />
         <View style={{ height: 32 }} />
@@ -195,29 +194,6 @@ function CategoriesDonut({ isDark, categories, budgetLimit, pct }: CategoriesDon
   );
 }
 
-interface PendingBannerProps extends ThemeProps {
-  pendingCount: number;
-}
-
-function PendingBanner({ isDark, pendingCount }: PendingBannerProps) {
-  const t = useThemeColors(isDark);
-  const background = isDark ? '#1C1810' : '#FFF8EE';
-  const borderColor = isDark ? 'rgba(139,111,71,0.3)' : 'rgba(139,111,71,0.2)';
-
-  return (
-    <TouchableOpacity
-      style={[styles.pendingBanner, { backgroundColor: background, borderColor }]}
-      onPress={() => router.push('/(tabs)/alerts')}
-    >
-      <Text style={{ fontSize: 14 }}>✦</Text>
-      <Text style={[styles.pendingText, { color: t.accent }]}>
-        {pendingCount} transaction{pendingCount > 1 ? 's' : ''} caught by Mintly — needs review
-      </Text>
-      <Text style={{ color: t.dim, fontSize: 18 }}>›</Text>
-    </TouchableOpacity>
-  );
-}
-
 function TipsList({ isDark }: ThemeProps) {
   const t = useThemeColors(isDark);
   return (
@@ -340,17 +316,6 @@ const styles = StyleSheet.create({
   legendAmt: { fontSize: 13 },
   donutSub: { fontSize: 10, fontFamily: 'InterBold', letterSpacing: 0.5, textTransform: 'uppercase' },
   donutPct: { fontSize: 22, fontFamily: 'InterBold', letterSpacing: -0.5, lineHeight: 26 },
-
-  pendingBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    padding: 12,
-    borderRadius: 14,
-    borderWidth: 0.5,
-    marginBottom: 12,
-  },
-  pendingText: { flex: 1, fontSize: 13, fontFamily: 'InterMedium' },
 
   tipHeader: {
     fontSize: 12,

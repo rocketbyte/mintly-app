@@ -4,7 +4,6 @@ import type {
   Budget,
   ChatMessage,
   Me,
-  PendingTransaction,
   Transaction,
   TransactionDraft,
   UserProfile,
@@ -41,13 +40,6 @@ export interface AlertsSlice {
   markAlertRead: (id: string) => Promise<void>;
 }
 
-export interface PendingSlice {
-  pending: PendingTransaction[];
-  fetchPending: () => Promise<void>;
-  approvePending: (id: string) => Promise<void>;
-  rejectPending: (id: string) => Promise<void>;
-}
-
 export interface ChatSlice {
   messages: ChatMessage[];
   isStreaming: boolean;
@@ -67,6 +59,5 @@ export type RootState = AuthSlice &
   TransactionsSlice &
   BudgetSlice &
   AlertsSlice &
-  PendingSlice &
   ChatSlice &
   UiSlice;
