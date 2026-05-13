@@ -47,7 +47,7 @@ export function useDashboardData(): DashboardData {
     [budget],
   );
 
-  const budgetLimit = budget?.limit_amount ?? DEFAULT_BUDGET_LIMIT;
+  const budgetLimit = budget?.limitAmount ?? DEFAULT_BUDGET_LIMIT;
   const remaining = budgetLimit - totalSpent;
   const dailyAvg = totalSpent / DEFAULT_DAYS_ELAPSED;
   const pct = (totalSpent / budgetLimit) * 100;

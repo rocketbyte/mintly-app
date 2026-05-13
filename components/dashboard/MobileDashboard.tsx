@@ -104,7 +104,7 @@ interface DashboardCardProps {
 function BalanceCard({ data }: DashboardCardProps) {
   const t = useThemeColors(data.isDark);
   const balance = data.balance;
-  const net = balance?.balance ?? 0;
+  const net = data.remaining;
   const credits = balance?.credits ?? 0;
   const debits = balance?.debits ?? 0;
 

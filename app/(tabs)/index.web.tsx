@@ -85,7 +85,7 @@ interface KpiRowProps {
 function KpiRow({ data }: KpiRowProps) {
   const t = useThemeColors(data.isDark);
   const balance = data.balance;
-  const net = balance?.balance ?? 0;
+  const net = data.remaining;
   const periodLabel = describePeriod(data.period);
 
   const cards = [

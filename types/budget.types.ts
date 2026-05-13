@@ -8,11 +8,11 @@ export interface BudgetCategory {
 
 export interface Budget {
   id: string;
-  user_id: string;
-  period_start: string;
-  period_end: string;
-  limit_amount: number;
+  userId: string;
+  periodStart: string;
+  periodEnd: string;
+  limitAmount: number;
   categories: BudgetCategory[];
 }
 
-export type BudgetDraft = Omit<Budget, 'id' | 'user_id'>;
+export type BudgetDraft = Omit<Budget, 'id' | 'userId'>;

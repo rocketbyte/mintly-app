@@ -18,7 +18,7 @@ import { useThemeColors } from '@/constants/theme';
 export default function BudgetSetupScreen() {
   const { isDark, budget, user, signOut } = useAppStore();
   const t = useThemeColors(isDark);
-  const [monthlyLimit, setMonthlyLimit] = useState(String(budget?.limit_amount ?? 3800));
+  const [monthlyLimit, setMonthlyLimit] = useState(String(budget?.limitAmount ?? 3800));
   const [catBudgets, setCatBudgets] = useState<Record<string, string>>(
     Object.fromEntries((budget?.categories ?? []).map((bc) => [bc.category, String(bc.budget)]))
   );
