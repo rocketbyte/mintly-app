@@ -1,7 +1,7 @@
 export interface MeIdentity {
   provider: string;
   subject: string;
-  linked_at?: string;
+  linkedAt?: string;
 }
 
 /**
@@ -12,10 +12,10 @@ export interface MeIdentity {
 export interface Me {
   id: string;
   email: string;
-  display_name?: string;
-  email_verified: boolean;
+  displayName?: string;
+  emailVerified: boolean;
   provider: string;
   identities: MeIdentity[];
-  last_login_at?: string;
-  created_at: string;
+  lastLoginAt?: string;
+  createdAt: string;
 }

@@ -11,6 +11,7 @@ import { LinkGmailCard } from '@/components/LinkGmailCard';
 import { PeriodPicker } from '@/components/dashboard/PeriodPicker';
 import { useDashboardData } from '@/hooks/use-dashboard-data';
 import { describePeriod, describePeriodLong } from '@/lib/period';
+import { useAppStore } from '@/store';
 import type { BudgetCategory, Transaction } from '@/types';
 
 const RECENT_LIMIT = 4;
@@ -77,17 +78,32 @@ interface HeaderProps {
 
 function Header({ data }: HeaderProps) {
   const t = useThemeColors(data.isDark);
+  const displayName = useAppStore((s) => s.me?.displayName ?? '');
+  const firstName = displayName.trim().split(/\s+/)[0] ?? '';
+  const initials =
+    displayName
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? '')
+      .join('') || '·';
+  const hour = new Date().getHours();
+  const timeOfDay = hour < 12 ? 'MORNING' : hour < 18 ? 'AFTERNOON' : 'EVENING';
+  const greeting = firstName
+    ? `GOOD ${timeOfDay}, ${firstName.toUpperCase()}`
+    : `GOOD ${timeOfDay}`;
   return (
     <View style={styles.headerColumn}>
       <View style={styles.header}>
         <View style={{ flexShrink: 1 }}>
-          <Text style={[styles.headerSub, { color: t.dim }]}>GOOD MORNING, DANI</Text>
+          <Text style={[styles.headerSub, { color: t.dim }]}>{greeting}</Text>
           <Text style={[styles.headerTitle, { color: t.ink }]} numberOfLines={1}>
             {describePeriodLong(data.period)}
           </Text>
         </View>
         <View style={[styles.avatar, { backgroundColor: t.accent }]}>
-          <Text style={styles.avatarText}>DR</Text>
+          <Text style={styles.avatarText}>{initials}</Text>
         </View>
       </View>
       <View style={styles.headerPickerRow}>
