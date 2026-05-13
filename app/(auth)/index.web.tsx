@@ -18,6 +18,8 @@ import { BrandPanel } from '@/components/auth/brand-panel.web';
 import { useAuthForm } from '@/hooks/use-auth-form';
 import { useThemeColors } from '@/constants/theme';
 import { useAppStore } from '@/store';
+import { useBreakpoint } from '@/hooks/use-breakpoint';
+import { SparkleIcon } from '@/components/icons';
 
 type SsoProvider = 'google' | 'apple' | 'microsoft';
 
@@ -37,6 +39,7 @@ export default function AuthScreenWeb() {
   const isDark = useAppStore((state) => state.isDark);
   const t = useThemeColors(isDark);
   const form = useAuthForm();
+  const { isDesktop } = useBreakpoint();
   const isSignUp = form.mode === 'signup';
 
   const onSSO = (provider: SsoProvider) => {
@@ -49,10 +52,23 @@ export default function AuthScreenWeb() {
     : (isSignUp ? 'Create account' : 'Sign in');
 
   return (
-    <View style={[styles.root, { backgroundColor: t.bg }]}>
-      <BrandPanel isDark={isDark} />
+    <View style={[styles.root, { backgroundColor: t.bg }, !isDesktop && styles.rootStacked]}>
+      {isDesktop ? (
+        <BrandPanel isDark={isDark} />
+      ) : (
+        <View style={styles.compactBrand}>
+          <View style={[styles.compactBrandIcon, { backgroundColor: t.accent }]}>
+            <SparkleIcon color="#fff" size={14} />
+          </View>
+          <Text style={[styles.compactBrandText, { color: t.ink }]}>Mintly</Text>
+        </View>
+      )}
 
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.formPanel} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={[styles.formPanel, !isDesktop && styles.formPanelCompact]}
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.formInner}>
           <Text style={[styles.formTitle, { color: t.ink }]}>Sign in to Mintly</Text>
           <Text style={[styles.formSub, { color: t.dim }]}>
@@ -172,8 +188,20 @@ export default function AuthScreenWeb() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, flexDirection: 'row', minHeight: '100vh' as any },
+  rootStacked: { flexDirection: 'column' },
+
+  compactBrand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 20,
+    paddingTop: 24,
+  },
+  compactBrandIcon: { width: 28, height: 28, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  compactBrandText: { fontSize: 16, fontFamily: 'InterBold', letterSpacing: -0.4 },
 
   formPanel: { flexGrow: 1, justifyContent: 'center', padding: 56 },
+  formPanelCompact: { padding: 20, paddingTop: 32, paddingBottom: 40, justifyContent: 'flex-start' },
   formInner: { maxWidth: 400, width: '100%', alignSelf: 'center' },
   formTitle: { fontSize: 28, fontFamily: 'InterBold', letterSpacing: -0.8, marginBottom: 8 },
   formSub: { fontSize: 14, fontFamily: 'Inter', lineHeight: 20, marginBottom: 24 },

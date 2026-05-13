@@ -8,7 +8,9 @@ import { AreaChart } from '@/components/charts/AreaChart';
 import { RecentTransactionsCard } from '@/components/dashboard/recent-transactions.web';
 import { PeriodPicker } from '@/components/dashboard/PeriodPicker';
 import { LinkGmailCard } from '@/components/LinkGmailCard';
+import { MobileDashboard } from '@/components/dashboard/MobileDashboard';
 import { useDashboardData } from '@/hooks/use-dashboard-data';
+import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { describePeriod, describePeriodLong } from '@/lib/period';
 import type { BudgetCategory } from '@/types';
 
@@ -18,9 +20,13 @@ const TREND = [
 ];
 
 export default function DashboardScreenWeb() {
-  const data = useDashboardData();
-  const t = useThemeColors(data.isDark);
+  const { isDesktop } = useBreakpoint();
+  if (!isDesktop) return <MobileDashboard withSafeArea={false} />;
+  return <DesktopDashboard />;
+}
 
+function DesktopDashboard() {
+  const data = useDashboardData();
   return (
     <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
       <View style={styles.main}>
@@ -119,13 +125,21 @@ function KpiRow({ data }: KpiRowProps) {
 function ChartCard({ isDark }: ThemeProps) {
   const t = useThemeColors(isDark);
   const fill = isDark ? 'rgba(184,150,107,0.18)' : 'rgba(139,111,71,0.14)';
+  const [chartWidth, setChartWidth] = React.useState(0);
   return (
     <View style={[styles.chartCard, { backgroundColor: t.card, borderColor: t.hair }]}>
       <View style={styles.cardHeader}>
         <Text style={[styles.cardTitle, { color: t.ink }]}>Daily spend</Text>
         <Text style={[styles.cardSub, { color: t.dim, fontFamily: 'JetBrainsMono' }]}>30 days</Text>
       </View>
-      <AreaChart points={TREND} width={500} height={160} color={t.accent} fill={fill} />
+      <View
+        style={{ width: '100%' }}
+        onLayout={(e) => setChartWidth(e.nativeEvent.layout.width)}
+      >
+        {chartWidth > 0 && (
+          <AreaChart points={TREND} width={chartWidth} height={160} color={t.accent} fill={fill} />
+        )}
+      </View>
       <View style={styles.chartLabels}>
         {['Mar 20', 'Apr 1', 'Apr 10', 'Today'].map((label) => (
           <Text key={label} style={[styles.chartLabel, { color: t.dim, fontFamily: 'JetBrainsMono' }]}>
@@ -214,12 +228,14 @@ function CategoriesCard({ isDark, categories }: CategoriesCardProps) {
 }
 
 const styles = StyleSheet.create({
-  main: { padding: 32 },
+  main: { padding: 32, maxWidth: 1280, width: '100%', alignSelf: 'center' },
   topBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-end',
     marginBottom: 20,
+    flexWrap: 'wrap',
+    gap: 12,
   },
   topBarSub: {
     fontSize: 11,
@@ -240,8 +256,8 @@ const styles = StyleSheet.create({
   },
   addBtnText: { fontSize: 13, fontFamily: 'InterSemiBold' },
 
-  kpiRow: { flexDirection: 'row', gap: 12, marginBottom: 16 },
-  kpiCard: { flex: 1, borderRadius: 12, padding: 14, borderWidth: 0.5 },
+  kpiRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 16 },
+  kpiCard: { flexGrow: 1, flexBasis: 160, borderRadius: 12, padding: 14, borderWidth: 0.5 },
   kpiLabel: {
     fontSize: 10,
     fontFamily: 'InterBold',
@@ -252,9 +268,9 @@ const styles = StyleSheet.create({
   kpiValue: { fontSize: 26, fontFamily: 'InterBold', letterSpacing: -0.7, marginBottom: 2 },
   kpiSub: { fontSize: 12, fontFamily: 'Inter' },
 
-  row2: { flexDirection: 'row', gap: 12, marginBottom: 12 },
+  row2: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 12 },
 
-  chartCard: { flex: 2, borderRadius: 12, padding: 20, borderWidth: 0.5 },
+  chartCard: { flexGrow: 2, flexBasis: 320, minWidth: 0, borderRadius: 12, padding: 20, borderWidth: 0.5 },
   cardHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -266,7 +282,7 @@ const styles = StyleSheet.create({
   chartLabels: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
   chartLabel: { fontSize: 10 },
 
-  aiCard: { flex: 1, borderRadius: 12, padding: 18, borderWidth: 0.5 },
+  aiCard: { flexGrow: 1, flexBasis: 260, minWidth: 0, borderRadius: 12, padding: 18, borderWidth: 0.5 },
   aiHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
   aiDot: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   aiLabel: {
@@ -286,7 +302,7 @@ const styles = StyleSheet.create({
     borderWidth: 0.5,
   },
 
-  halfCard: { flex: 1, borderRadius: 12, padding: 20, borderWidth: 0.5 },
+  halfCard: { flexGrow: 1, flexBasis: 280, minWidth: 0, borderRadius: 12, padding: 20, borderWidth: 0.5 },
   catRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',

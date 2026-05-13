@@ -68,7 +68,7 @@ export function RecentTransactionsCard({
 }
 
 const styles = StyleSheet.create({
-  card: { flex: 1, borderRadius: 12, padding: 20, borderWidth: 0.5 },
+  card: { flexGrow: 1, flexBasis: 280, minWidth: 0, borderRadius: 12, padding: 20, borderWidth: 0.5 },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',

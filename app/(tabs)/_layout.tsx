@@ -4,6 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 import { Colors } from '@/constants/colors';
 import { useThemeColors } from '@/constants/theme';
 import { useAppStore, selectUnreadAlerts } from '@/store';
+import { useBreakpoint } from '@/hooks/use-breakpoint';
 
 const Icon = ({ name, size = 18, color = 'currentColor', strokeWidth = 1.6 }: { name: string; size?: number; color?: string; strokeWidth?: number }) => {
   const paths: Record<string, React.ReactNode> = {
@@ -158,7 +159,8 @@ function MobileLayout() {
 }
 
 export default function TabLayout() {
-  if (Platform.OS === 'web') return <WebLayout />;
+  const { isDesktop } = useBreakpoint();
+  if (Platform.OS === 'web' && isDesktop) return <WebLayout />;
   return <MobileLayout />;
 }
 
