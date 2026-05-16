@@ -84,7 +84,7 @@ export const createChatSlice: StateCreator<RootState, [], [], ChatSlice> = (set,
               if (intent) {
                 updateMessage(assistantId, (msg) => ({ ...msg, receipt: intent }));
                 get().addTransaction({
-                  date: new Date().toISOString().split('T')[0],
+                  transactionDate: new Date().toISOString(),
                   merchant: intent.merchant,
                   amount: intent.amount,
                   category: intent.category,

@@ -1,6 +1,6 @@
 const BASE_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000') + '/api';
 
-type TokenProvider = () => Promise<string | null>;
+type TokenProvider = (forceRefresh?: boolean) => Promise<string | null>;
 
 export interface SseHandlers {
   onEvent: (event: unknown) => void;
@@ -23,18 +23,28 @@ class ApiClient {
     return this.tokenProvider !== null;
   }
 
-  private async request<T>(path: string, options?: RequestInit): Promise<T> {
+  private async fetchOnce(path: string, options: RequestInit | undefined, forceRefresh: boolean): Promise<Response> {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-
     if (this.tokenProvider) {
-      const token = await this.tokenProvider();
+      const token = await this.tokenProvider(forceRefresh);
       if (token) headers['Authorization'] = `Bearer ${token}`;
     }
-
-    const response = await fetch(`${BASE_URL}${path}`, {
+    return fetch(`${BASE_URL}${path}`, {
       ...options,
       headers: { ...headers, ...(options?.headers as Record<string, string> | undefined) },
     });
+  }
+
+  private async request<T>(path: string, options?: RequestInit): Promise<T> {
+    let response = await this.fetchOnce(path, options, false);
+
+    // Retry once with a force-refreshed token. Firebase's cached ID token can
+    // belong to a prior session right after switching Google accounts; the
+    // backend rejects it with 401 even though the SDK has the real user
+    // signed in. Re-minting on demand recovers without a full reload.
+    if (response.status === 401 && this.tokenProvider) {
+      response = await this.fetchOnce(path, options, true);
+    }
 
     if (!response.ok) {
       const body = await response.json().catch(() => ({}));
@@ -72,7 +82,7 @@ class ApiClient {
    * the caller can use to cancel the in-flight request.
    */
   async streamPost(path: string, body: unknown, handlers: SseHandlers): Promise<StreamHandle> {
-    const token = this.tokenProvider ? await this.tokenProvider() : null;
+    const token = this.tokenProvider ? await this.tokenProvider(true) : null;
     const xhr = new XMLHttpRequest();
 
     xhr.open('POST', `${BASE_URL}${path}`);

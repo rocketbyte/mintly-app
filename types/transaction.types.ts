@@ -12,8 +12,8 @@ export type TransactionSource = (typeof TransactionSource)[keyof typeof Transact
 export interface Transaction {
   id: string;
   user_id: string;
-  date: string;
-  time?: string;
+  /** UTC ISO 8601 instant. Format with the user's local TZ at render time. */
+  transactionDate: string;
   merchant: string;
   amount: number;
   category: CategoryKey;

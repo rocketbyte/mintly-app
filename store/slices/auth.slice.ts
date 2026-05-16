@@ -7,35 +7,24 @@ import {
   signInWithPopup,
   signOut as firebaseSignOut,
   updateProfile,
-  type User as FirebaseUser,
 } from 'firebase/auth';
 import type { StateCreator } from 'zustand';
 import { apiClient } from '@/lib/api-client';
 import { getAuthClient } from '@/lib/firebase';
 import * as ApiService from '@/services';
-import { AuthStatus, type UserProfile } from '@/types';
+import { AuthStatus } from '@/types';
 import type { AuthSlice, RootState } from '@/store/types';
 
 const AUTH_STATE_TIMEOUT_MS = 5_000;
 
-function isHttpStatus(error: unknown, status: number): boolean {
-  return (error as { status?: number } | null | undefined)?.status === status;
-}
-
-async function loadOrProvisionTenant(firebaseUser: FirebaseUser): Promise<UserProfile> {
-  try {
-    return await ApiService.getTenant();
-  } catch (error) {
-    if (!isHttpStatus(error, 404)) throw error;
-    return ApiService.upsertTenant({
-      email: firebaseUser.email ?? '',
-      full_name: firebaseUser.displayName ?? undefined,
-      currency: 'USD',
-      budget_limit: 0,
-      notifications_enabled: true,
-      email_sync_enabled: false,
-    });
-  }
+// Always resolves against `auth.currentUser` rather than a captured User
+// reference, so a request issued during an account switch picks up the new
+// user's token. `forceRefresh` is honored so the API client can re-mint on a
+// 401 instead of replaying a stale cached token.
+async function getCurrentIdToken(forceRefresh = false): Promise<string | null> {
+  const user = getAuthClient().currentUser;
+  if (!user) return null;
+  return user.getIdToken(forceRefresh);
 }
 
 export const createAuthSlice: StateCreator<RootState, [], [], AuthSlice> = (set, get) => ({
@@ -81,12 +70,16 @@ export const createAuthSlice: StateCreator<RootState, [], [], AuthSlice> = (set,
         return;
       }
 
-      apiClient.setTokenProvider(() => firebaseUser.getIdToken());
+      apiClient.setTokenProvider(getCurrentIdToken);
       try {
-        const [me, profile] = await Promise.all([
-          ApiService.getMe(),
-          loadOrProvisionTenant(firebaseUser),
-        ]);
+        // Serialize the first authed request. The backend's auth middleware
+        // upserts the User and Tenant on first sight of a new identity; two
+        // parallel requests for a brand-new user race the unique index on
+        // `Tenant.primaryUserId`, the loser gets E11000, and the middleware
+        // surfaces it as a 401. Letting /me run alone guarantees the rows
+        // exist before anything else fires.
+        const me = await ApiService.getMe();
+        const profile = await ApiService.getTenant();
         set({ user: profile, me, authStatus: AuthStatus.Authenticated });
         await Promise.all([
           get().fetchTransactions(),

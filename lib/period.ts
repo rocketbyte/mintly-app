@@ -11,6 +11,21 @@ export function toIsoDate(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
+/**
+ * Local-TZ date string (YYYY-MM-DD) for a UTC ISO instant. Used to
+ * group/filter transactions by "the user's calendar day" without ever
+ * leaking server TZ into the UI.
+ */
+export function localDateOf(utcInstant: string): string {
+  return toIsoDate(new Date(utcInstant));
+}
+
+/** Local-TZ time-of-day (HH:MM) for a UTC ISO instant. */
+export function localTimeOf(utcInstant: string): string {
+  const d = new Date(utcInstant);
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
 /** First day of the current month → today, both inclusive. */
 export function getCurrentMonthPeriod(now: Date = new Date()): DatePeriod {
   const start = new Date(now.getFullYear(), now.getMonth(), 1);

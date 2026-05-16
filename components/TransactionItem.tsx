@@ -5,6 +5,7 @@ import { CATEGORIES } from '@/constants/categories';
 import { Transaction } from '@/types';
 import { fmt } from './primitives';
 import { format } from 'date-fns';
+import { localTimeOf } from '@/lib/period';
 
 interface TransactionItemProps {
   transaction: Transaction;
@@ -33,8 +34,8 @@ const TransactionItem: React.FC<TransactionItemProps> = ({ transaction, dark, on
         </Text>
         <Text style={[styles.meta, { color: Colors.muted }]}>
           {showDate
-            ? format(new Date(transaction.date), 'MMM d')
-            : transaction.time ?? ''}
+            ? format(new Date(transaction.transactionDate), 'MMM d')
+            : localTimeOf(transaction.transactionDate)}
           {transaction.account ? ` · ${transaction.account}` : ''}
         </Text>
       </View>

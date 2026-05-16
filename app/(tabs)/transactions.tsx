@@ -9,6 +9,7 @@ import { CATEGORIES, CATEGORY_LIST } from '@/constants/categories';
 import { useAppStore } from '@/store';
 import { fmt } from '@/components/primitives';
 import { format, subDays, isAfter, startOfMonth } from 'date-fns';
+import { localDateOf, localTimeOf } from '@/lib/period';
 
 const DATE_CHIPS = [
   { id: 'all', label: 'All' },
@@ -40,13 +41,13 @@ export default function TransactionsScreen() {
 
     if (dateFilter === '7d') {
       const cutoff = subDays(now, 7);
-      txs = txs.filter((t) => isAfter(new Date(t.date + 'T00:00:00'), cutoff));
+      txs = txs.filter((t) => isAfter(new Date(t.transactionDate), cutoff));
     } else if (dateFilter === '30d') {
       const cutoff = subDays(now, 30);
-      txs = txs.filter((t) => isAfter(new Date(t.date + 'T00:00:00'), cutoff));
+      txs = txs.filter((t) => isAfter(new Date(t.transactionDate), cutoff));
     } else if (dateFilter === 'mtd') {
       const monthStart = startOfMonth(now);
-      txs = txs.filter((t) => new Date(t.date + 'T00:00:00') >= monthStart);
+      txs = txs.filter((t) => new Date(t.transactionDate) >= monthStart);
     }
 
     if (catFilter !== 'all') txs = txs.filter((t) => t.category === catFilter);
@@ -65,8 +66,9 @@ export default function TransactionsScreen() {
   const sections = useMemo(() => {
     const groups: Record<string, typeof filtered> = {};
     filtered.forEach((tx) => {
-      if (!groups[tx.date]) groups[tx.date] = [];
-      groups[tx.date].push(tx);
+      const localDay = localDateOf(tx.transactionDate);
+      if (!groups[localDay]) groups[localDay] = [];
+      groups[localDay].push(tx);
     });
     return Object.entries(groups)
       .sort(([a], [b]) => b.localeCompare(a))
@@ -195,7 +197,7 @@ export default function TransactionsScreen() {
                       )}
                     </View>
                     <Text style={[styles.catMeta, { color: t.dim }]}>
-                      {cat?.label ?? item.category}{item.time ? ` · ${item.time}` : ''}{item.note ? ` · ${item.note}` : ''}
+                      {cat?.label ?? item.category} · {localTimeOf(item.transactionDate)}{item.note ? ` · ${item.note}` : ''}
                     </Text>
                   </View>
 

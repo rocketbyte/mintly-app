@@ -49,7 +49,7 @@ export function RecentTransactionsCard({
                 {tx.merchant}
               </Text>
               <Text style={[styles.meta, { color: t.dim }]}>
-                {format(new Date(`${tx.date}T00:00:00`), 'MMM d')} · {category?.label}
+                {format(new Date(tx.transactionDate), 'MMM d')} · {category?.label}
               </Text>
             </View>
             <Text
