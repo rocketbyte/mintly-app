@@ -6,7 +6,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useThemeColors } from '@/constants/theme';
 import { CATEGORIES, CATEGORY_LIST } from '@/constants/categories';
-import { useAppStore } from '@/store';
+import { useAppStore, useIsAdmin } from '@/store';
 import { fmt } from '@/components/primitives';
 import { format, subDays, isAfter, startOfMonth } from 'date-fns';
 import { localDateOf, localTimeOf } from '@/lib/period';
@@ -30,6 +30,7 @@ function weekdayDate(iso: string) {
 
 export default function TransactionsScreen() {
   const { isDark, transactions, isFetchingMore, fetchMoreTransactions, removeTransaction } = useAppStore();
+  const isAdmin = useIsAdmin();
   const t = useThemeColors(isDark);
 
   const confirmRemove = (id: string, merchant: string) => {
@@ -224,14 +225,16 @@ export default function TransactionsScreen() {
                     {fmt(item.amount, { sign: item.amount > 0 })}
                   </Text>
 
-                  <TouchableOpacity
-                    onPress={() => confirmRemove(item.id, item.merchant)}
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                    style={styles.trashBtn}
-                    accessibilityLabel={`Delete ${item.merchant}`}
-                  >
-                    <TrashIcon color={t.dim} size={16} />
-                  </TouchableOpacity>
+                  {isAdmin && (
+                    <TouchableOpacity
+                      onPress={() => confirmRemove(item.id, item.merchant)}
+                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      style={styles.trashBtn}
+                      accessibilityLabel={`Delete ${item.merchant}`}
+                    >
+                      <TrashIcon color={t.dim} size={16} />
+                    </TouchableOpacity>
+                  )}
                 </View>
               </View>
             );

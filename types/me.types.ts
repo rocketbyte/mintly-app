@@ -9,6 +9,8 @@ export interface MeIdentity {
  * from `UserProfile` (the tenant settings record) — `Me` is the IDP-linked
  * identity, `UserProfile` is the per-tenant configuration.
  */
+export type UserRole = 'admin' | 'guest';
+
 export interface Me {
   id: string;
   email: string;
@@ -18,4 +20,6 @@ export interface Me {
   identities: MeIdentity[];
   lastLoginAt?: string;
   createdAt: string;
+  tenantId?: string;
+  role: UserRole;
 }

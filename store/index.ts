@@ -8,6 +8,7 @@ import {
   createTransactionsSlice,
   createUiSlice,
 } from './slices';
+import { selectIsAdmin, selectIsGuest, selectUserRole } from './selectors';
 import type { RootState } from './types';
 
 export const useAppStore = create<RootState>()((...args) => ({
@@ -19,6 +20,10 @@ export const useAppStore = create<RootState>()((...args) => ({
   ...createDashboardSlice(...args),
   ...createChatSlice(...args),
 }));
+
+export const useUserRole = () => useAppStore(selectUserRole);
+export const useIsAdmin  = () => useAppStore(selectIsAdmin);
+export const useIsGuest  = () => useAppStore(selectIsGuest);
 
 export * from './selectors';
 export type { RootState } from './types';
