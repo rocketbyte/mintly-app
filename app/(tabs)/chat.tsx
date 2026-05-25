@@ -8,7 +8,8 @@ import * as Haptics from 'expo-haptics';
 import { useThemeColors, type Theme } from '@/constants/theme';
 import { useAppStore } from '@/store';
 import { ChatAuthor, type ChatMessage } from '@/types';
-import { CATEGORIES } from '@/constants/categories';
+import { CATEGORIES, type CategoryKey } from '@/constants/categories';
+import { CategoryIcon } from '@/components/icons';
 import { fmt } from '@/components/primitives';
 
 const SUGGESTIONS = [
@@ -201,7 +202,11 @@ const Bubble = ({ msg, t, isDark, isStreaming }: BubbleProps) => {
         {msg.receipt && (
           <View style={[styles.receipt, { backgroundColor: isDark ? 'rgba(245,241,232,0.05)' : '#FAF7F2', borderColor: t.hair }]}>
             <View style={[styles.receiptTile, { backgroundColor: CATEGORIES[msg.receipt.category!]?.tint ?? '#EEE' }]}>
-              <Text style={{ fontSize: 16 }}>{CATEGORIES[msg.receipt.category!]?.emoji ?? '💳'}</Text>
+              <CategoryIcon
+                category={(msg.receipt.category as CategoryKey) ?? 'other'}
+                color={CATEGORIES[msg.receipt.category!]?.color ?? '#1A1815'}
+                size={18}
+              />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={[styles.receiptMerchant, { color: t.ink }]}>{msg.receipt.merchant}</Text>

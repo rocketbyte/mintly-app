@@ -10,7 +10,7 @@ import { useAppStore, useIsAdmin } from '@/store';
 import { fmt } from '@/components/primitives';
 import { format, subDays, isAfter, startOfMonth } from 'date-fns';
 import { localDateOf, localTimeOf } from '@/lib/period';
-import { TrashIcon } from '@/components/icons';
+import { CategoryIcon, TrashIcon } from '@/components/icons';
 
 const DATE_CHIPS = [
   { id: 'all', label: 'All' },
@@ -199,7 +199,7 @@ export default function TransactionsScreen() {
               ]}>
                 <View style={[styles.txInner, !isLast && { borderBottomWidth: 0.5, borderBottomColor: t.hair }]}>
                   <View style={[styles.tile, { backgroundColor: cat?.tint ?? '#EEE' }]}>
-                    <Text style={{ fontSize: 18 }}>{cat?.emoji ?? '📦'}</Text>
+                    <CategoryIcon category={item.category} color={cat?.color ?? '#1A1815'} size={18} />
                   </View>
 
                   <View style={{ flex: 1, minWidth: 0 }}>

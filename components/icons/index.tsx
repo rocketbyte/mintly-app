@@ -1,6 +1,8 @@
 import React from 'react';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
+export * from './category-icons';
+
 interface StrokeIconProps {
   color?: string;
   size?: number;

@@ -1,11 +1,12 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Colors } from '@/constants/colors';
-import { CATEGORIES } from '@/constants/categories';
+import { CATEGORIES, type CategoryKey } from '@/constants/categories';
 import { Transaction } from '@/types';
 import { fmt } from './primitives';
 import { format } from 'date-fns';
 import { localTimeOf } from '@/lib/period';
+import { CategoryIcon } from '@/components/icons';
 
 interface TransactionItemProps {
   transaction: Transaction;
@@ -25,7 +26,7 @@ const TransactionItem: React.FC<TransactionItemProps> = ({ transaction, dark, on
       activeOpacity={0.75}
     >
       <View style={[styles.tile, { backgroundColor: cat.tint }]}>
-        <Text style={{ fontSize: 18 }}>{cat.emoji}</Text>
+        <CategoryIcon category={transaction.category as CategoryKey} color={cat.color} size={20} />
       </View>
 
       <View style={styles.info}>

@@ -5,6 +5,7 @@ import { format } from 'date-fns';
 import { CATEGORIES, type CategoryKey } from '@/constants/categories';
 import { useThemeColors } from '@/constants/theme';
 import { fmt } from '@/components/primitives';
+import { CategoryIcon } from '@/components/icons';
 import type { Transaction } from '@/types';
 
 interface RecentTransactionsCardProps {
@@ -42,7 +43,11 @@ export function RecentTransactionsCard({
             ]}
           >
             <View style={[styles.tile, { backgroundColor: category?.tint ?? '#EEE' }]}>
-              <Text style={styles.tileEmoji}>{category?.emoji ?? '📦'}</Text>
+              <CategoryIcon
+                category={(tx.category as CategoryKey) ?? 'other'}
+                color={category?.color ?? '#1A1815'}
+                size={16}
+              />
             </View>
             <View style={styles.rowMain}>
               <Text style={[styles.merchant, { color: t.ink }]} numberOfLines={1}>
