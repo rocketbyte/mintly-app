@@ -51,6 +51,15 @@ export const WalletIcon = ({ color = '#8A8275', size = 14 }: StrokeIconProps) =>
   </Svg>
 );
 
+export const TrashIcon = ({ color = '#8A8275', size = 16 }: StrokeIconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
+    <Path d="M3 6h18" />
+    <Path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+    <Path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+    <Path d="M10 11v6M14 11v6" />
+  </Svg>
+);
+
 export const AppleIcon = ({ size = 18 }: FillIconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24">
     <Path fill="#fff" d="M17.5 12.6c0-2.7 2.2-4 2.3-4-1.3-1.8-3.2-2.1-3.9-2.1-1.7-.2-3.2 1-4.1 1-.9 0-2.2-1-3.6-.9-1.8 0-3.6 1.1-4.5 2.7-2 3.3-.5 8.3 1.4 11 .9 1.3 2 2.8 3.5 2.7 1.4-.1 1.9-.9 3.6-.9 1.6 0 2.2.9 3.6.9 1.5 0 2.5-1.3 3.4-2.7 1-1.5 1.5-3 1.5-3.1 0 0-3-1.1-3-4.6zm-2.6-8.5c.8-.9 1.3-2.2 1.1-3.5-1.1 0-2.5.7-3.3 1.6-.7.8-1.3 2.1-1.2 3.4 1.3.1 2.6-.6 3.4-1.5z" />

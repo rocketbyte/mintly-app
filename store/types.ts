@@ -29,6 +29,7 @@ export interface TransactionsSlice {
   fetchTransactions: () => Promise<void>;
   fetchMoreTransactions: () => Promise<void>;
   addTransaction: (draft: TransactionDraft) => Promise<void>;
+  removeTransaction: (id: string) => Promise<void>;
 }
 
 export interface BudgetSlice {

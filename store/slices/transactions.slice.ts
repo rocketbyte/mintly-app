@@ -48,6 +48,22 @@ export const createTransactionsSlice: StateCreator<RootState, [], [], Transactio
     }
   },
 
+  removeTransaction: async (id) => {
+    const previous = get().transactions;
+    set({
+      transactions: previous.filter((tx) => tx.id !== id),
+      transactionTotal: Math.max(0, get().transactionTotal - 1),
+    });
+
+    if (!hasApiAccess() || id.startsWith('tmp_')) return;
+
+    try {
+      await ApiService.deleteTransaction(id);
+    } catch {
+      set({ transactions: previous });
+    }
+  },
+
   addTransaction: async (draft) => {
     const { user, transactions } = get();
     const optimistic: Transaction = {

@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import {
   View, Text, ScrollView, StyleSheet, TextInput,
-  TouchableOpacity, SectionList, ActivityIndicator,
+  TouchableOpacity, SectionList, ActivityIndicator, Alert, Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useThemeColors } from '@/constants/theme';
@@ -10,6 +10,7 @@ import { useAppStore } from '@/store';
 import { fmt } from '@/components/primitives';
 import { format, subDays, isAfter, startOfMonth } from 'date-fns';
 import { localDateOf, localTimeOf } from '@/lib/period';
+import { TrashIcon } from '@/components/icons';
 
 const DATE_CHIPS = [
   { id: 'all', label: 'All' },
@@ -28,8 +29,23 @@ function weekdayDate(iso: string) {
 }
 
 export default function TransactionsScreen() {
-  const { isDark, transactions, isFetchingMore, fetchMoreTransactions } = useAppStore();
+  const { isDark, transactions, isFetchingMore, fetchMoreTransactions, removeTransaction } = useAppStore();
   const t = useThemeColors(isDark);
+
+  const confirmRemove = (id: string, merchant: string) => {
+    const title = 'Delete transaction';
+    const message = `Remove "${merchant}"? This can't be undone.`;
+    if (Platform.OS === 'web') {
+      if (typeof window !== 'undefined' && window.confirm(`${title}\n\n${message}`)) {
+        removeTransaction(id);
+      }
+      return;
+    }
+    Alert.alert(title, message, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: () => removeTransaction(id) },
+    ]);
+  };
 
   const [dateFilter, setDateFilter] = useState('mtd');
   const [catFilter,  setCatFilter]  = useState('all');
@@ -207,6 +223,15 @@ export default function TransactionsScreen() {
                   ]}>
                     {fmt(item.amount, { sign: item.amount > 0 })}
                   </Text>
+
+                  <TouchableOpacity
+                    onPress={() => confirmRemove(item.id, item.merchant)}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    style={styles.trashBtn}
+                    accessibilityLabel={`Delete ${item.merchant}`}
+                  >
+                    <TrashIcon color={t.dim} size={16} />
+                  </TouchableOpacity>
                 </View>
               </View>
             );
@@ -279,6 +304,15 @@ const styles = StyleSheet.create({
   source: { fontSize: 11 },
   catMeta: { fontSize: 12, fontFamily: 'Inter' },
   amount: { fontSize: 15, fontFamily: 'InterSemiBold', letterSpacing: -0.3 },
+  trashBtn: {
+    width: 28,
+    height: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: 4,
+    marginRight: -4,
+    opacity: 0.6,
+  },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 60 },
   emptyText: { fontSize: 14, fontFamily: 'Inter' },
 });
