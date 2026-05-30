@@ -13,12 +13,29 @@ import { useDashboardData } from '@/hooks/use-dashboard-data';
 import { describePeriod, describePeriodLong } from '@/lib/period';
 import { useAppStore } from '@/store';
 import type { BudgetCategory, Transaction } from '@/types';
+import type { AnalysisSuggestion, TransactionAnalysis } from '@/types/analysis.types';
+import { useLatestAnalysis } from '@/hooks/use-latest-analysis';
 
 const RECENT_LIMIT = 4;
-const TIPS = [
-  { icon: '💡', title: 'Cap coffee at $50/mo', body: 'You spent $68 this month. A cap would save ~$220/yr.' },
-  { icon: '🚩', title: 'Flag Equinox as non-recurring', body: "Improves next month's forecast." },
-] as const;
+
+const URGENCY_ICON: Record<AnalysisSuggestion['urgency'], string> = {
+  urgent: '🚨',
+  warn: '⚠️',
+  info: '💡',
+};
+
+const URGENCY_RANK: Record<AnalysisSuggestion['urgency'], number> = {
+  urgent: 0,
+  warn: 1,
+  info: 2,
+};
+
+function topSuggestion(analysis: TransactionAnalysis): AnalysisSuggestion | null {
+  if (!analysis.suggestions.length) return null;
+  return [...analysis.suggestions].sort(
+    (a, b) => URGENCY_RANK[a.urgency] - URGENCY_RANK[b.urgency]
+  )[0];
+}
 
 interface MobileDashboardProps {
   /**
@@ -281,25 +298,91 @@ function CategoriesDonut({ isDark, categories, budgetLimit, pct }: CategoriesDon
 
 function TipsList({ isDark }: ThemeProps) {
   const t = useThemeColors(isDark);
+  const latest = useLatestAnalysis();
+
+  const cardStyle = [styles.tipCard, { backgroundColor: t.card, borderColor: t.hair }];
+
+  let content: React.ReactNode;
+  if (latest.status === 'loading') {
+    content = (
+      <View style={cardStyle}>
+        <View style={[styles.tipIcon, { backgroundColor: t.aiBg }]}>
+          <Text style={{ fontSize: 16 }}>⏳</Text>
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={[styles.tipTitle, { color: t.ink }]}>Loading insight…</Text>
+        </View>
+      </View>
+    );
+  } else if (latest.status === 'empty') {
+    content = (
+      <View style={cardStyle}>
+        <View style={[styles.tipIcon, { backgroundColor: t.aiBg }]}>
+          <Text style={{ fontSize: 16 }}>💡</Text>
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={[styles.tipTitle, { color: t.ink }]}>Today's insight</Text>
+          <Text style={[styles.tipBody, { color: t.dim }]}>
+            Your first daily insight will appear after 4 AM.
+          </Text>
+        </View>
+      </View>
+    );
+  } else if (latest.status === 'failed') {
+    content = (
+      <View style={cardStyle}>
+        <View style={[styles.tipIcon, { backgroundColor: t.aiBg }]}>
+          <Text style={{ fontSize: 16 }}>⚠️</Text>
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={[styles.tipTitle, { color: t.ink }]}>Today's analysis didn't complete</Text>
+          <Text style={[styles.tipBody, { color: t.dim }]} numberOfLines={2}>
+            {latest.analysis.failureReason ?? 'Please check back later.'}
+          </Text>
+        </View>
+      </View>
+    );
+  } else if (latest.status === 'error') {
+    content = (
+      <View style={cardStyle}>
+        <View style={[styles.tipIcon, { backgroundColor: t.aiBg }]}>
+          <Text style={{ fontSize: 16 }}>⚠️</Text>
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={[styles.tipTitle, { color: t.ink }]}>Couldn't load insight</Text>
+          <Text style={[styles.tipBody, { color: t.dim }]} numberOfLines={2}>
+            {latest.error}
+          </Text>
+        </View>
+      </View>
+    );
+  } else {
+    const analysis = latest.analysis;
+    const top = topSuggestion(analysis);
+    const title = top?.title ?? "Today's insight";
+    const icon = top ? URGENCY_ICON[top.urgency] : '💡';
+    content = (
+      <TouchableOpacity
+        style={cardStyle}
+        activeOpacity={0.75}
+        onPress={() => router.push(`/analysis/${analysis.id}` as any)}
+      >
+        <View style={[styles.tipIcon, { backgroundColor: t.aiBg }]}>
+          <Text style={{ fontSize: 16 }}>{icon}</Text>
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={[styles.tipTitle, { color: t.ink }]} numberOfLines={1}>{title}</Text>
+          <Text style={[styles.tipBody, { color: t.dim }]} numberOfLines={2}>{analysis.summary}</Text>
+        </View>
+        <Text style={{ color: t.dim, fontSize: 18 }}>›</Text>
+      </TouchableOpacity>
+    );
+  }
+
   return (
     <>
       <Text style={[styles.tipHeader, { color: t.dim }]}>SUGGESTIONS</Text>
-      {TIPS.map((tip) => (
-        <TouchableOpacity
-          key={tip.title}
-          style={[styles.tipCard, { backgroundColor: t.card, borderColor: t.hair }]}
-          activeOpacity={0.75}
-        >
-          <View style={[styles.tipIcon, { backgroundColor: t.aiBg }]}>
-            <Text style={{ fontSize: 16 }}>{tip.icon}</Text>
-          </View>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={[styles.tipTitle, { color: t.ink }]}>{tip.title}</Text>
-            <Text style={[styles.tipBody, { color: t.dim }]}>{tip.body}</Text>
-          </View>
-          <Text style={{ color: t.dim, fontSize: 18 }}>›</Text>
-        </TouchableOpacity>
-      ))}
+      {content}
     </>
   );
 }

@@ -60,6 +60,26 @@ class ApiClient {
     return this.request<T>(path);
   }
 
+  /**
+   * GET that resolves with `null` when the server responds 204 No Content.
+   * Used for "may not exist yet" reads where 404 would be wrong (e.g. the
+   * tenant's nightly analysis before the first run has happened).
+   */
+  async getNullable<T>(path: string): Promise<T | null> {
+    let response = await this.fetchOnce(path, undefined, false);
+    if (response.status === 401 && this.tokenProvider) {
+      response = await this.fetchOnce(path, undefined, true);
+    }
+    if (response.status === 204) return null;
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({}));
+      const err = new Error(body.error ?? body.message ?? `HTTP ${response.status}`) as Error & { status?: number };
+      err.status = response.status;
+      throw err;
+    }
+    return response.json() as Promise<T>;
+  }
+
   post<T>(path: string, body: unknown): Promise<T> {
     return this.request<T>(path, { method: 'POST', body: JSON.stringify(body) });
   }
