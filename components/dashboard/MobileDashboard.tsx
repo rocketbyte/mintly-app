@@ -1,5 +1,5 @@
-import React from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { CATEGORIES, type CategoryKey } from '@/constants/categories';
@@ -9,6 +9,7 @@ import { DonutChart } from '@/components/charts/DonutChart';
 import TransactionItem from '@/components/TransactionItem';
 import { LinkGmailCard } from '@/components/LinkGmailCard';
 import { PeriodPicker } from '@/components/dashboard/PeriodPicker';
+import { HeaderMenu } from '@/components/dashboard/HeaderMenu';
 import { useDashboardData } from '@/hooks/use-dashboard-data';
 import { describePeriod, describePeriodLong } from '@/lib/period';
 import { useAppStore } from '@/store';
@@ -96,6 +97,7 @@ interface HeaderProps {
 function Header({ data }: HeaderProps) {
   const t = useThemeColors(data.isDark);
   const displayName = useAppStore((s) => s.me?.displayName ?? '');
+  const [menuVisible, setMenuVisible] = useState(false);
   const firstName = displayName.trim().split(/\s+/)[0] ?? '';
   const initials =
     displayName
@@ -119,13 +121,26 @@ function Header({ data }: HeaderProps) {
             {describePeriodLong(data.period)}
           </Text>
         </View>
-        <View style={[styles.avatar, { backgroundColor: t.accent }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open account menu"
+          onPress={() => setMenuVisible(true)}
+          style={({ pressed }) => [
+            styles.avatar,
+            { backgroundColor: t.accent, opacity: pressed ? 0.85 : 1 },
+          ]}
+        >
           <Text style={styles.avatarText}>{initials}</Text>
-        </View>
+        </Pressable>
       </View>
       <View style={styles.headerPickerRow}>
         <PeriodPicker isDark={data.isDark} period={data.period} onChange={data.setPeriod} />
       </View>
+      <HeaderMenu
+        visible={menuVisible}
+        onClose={() => setMenuVisible(false)}
+        isDark={data.isDark}
+      />
     </View>
   );
 }
