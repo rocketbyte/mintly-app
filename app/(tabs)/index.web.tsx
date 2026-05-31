@@ -11,6 +11,7 @@ import { LinkGmailCard } from '@/components/LinkGmailCard';
 import { MobileDashboard } from '@/components/dashboard/MobileDashboard';
 import { useDashboardData } from '@/hooks/use-dashboard-data';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
+import { useLatestMonthlyAnalysis } from '@/hooks/use-latest-monthly-analysis';
 import { describePeriod, describePeriodLong } from '@/lib/period';
 import type { BudgetCategory } from '@/types';
 
@@ -153,6 +154,33 @@ function ChartCard({ isDark }: ThemeProps) {
 
 function AiNote({ isDark }: ThemeProps) {
   const t = useThemeColors(isDark);
+  const latest = useLatestMonthlyAnalysis();
+
+  let body: React.ReactNode;
+  if (latest.status === 'loading') {
+    body = <Text style={[styles.aiBody, { color: t.dim }]}>Loading your monthly note…</Text>;
+  } else if (latest.status === 'empty') {
+    body = (
+      <Text style={[styles.aiBody, { color: t.dim }]}>
+        Your monthly note will appear once this month has some activity.
+      </Text>
+    );
+  } else if (latest.status === 'failed') {
+    body = (
+      <Text style={[styles.aiBody, { color: t.dim }]}>
+        This month's note didn't generate{latest.analysis.failureReason ? ` (${latest.analysis.failureReason})` : ''}. It'll retry overnight.
+      </Text>
+    );
+  } else if (latest.status === 'error') {
+    body = (
+      <Text style={[styles.aiBody, { color: t.dim }]}>
+        Couldn't load your monthly note. {latest.error}
+      </Text>
+    );
+  } else {
+    body = <Text style={[styles.aiBody, { color: t.ink }]}>{latest.analysis.note}</Text>;
+  }
+
   return (
     <View style={[styles.aiCard, { backgroundColor: t.aiBg, borderColor: t.aiBorder }]}>
       <View style={styles.aiHeader}>
@@ -161,15 +189,8 @@ function AiNote({ isDark }: ThemeProps) {
         </View>
         <Text style={[styles.aiLabel, { color: t.accent }]}>MONTHLY NOTE</Text>
       </View>
-      <Text style={[styles.aiBody, { color: t.ink }]}>
-        Running <Text style={{ fontWeight: '700' }}>4% over pace</Text> from a one-time Equinox renewal. Food is{' '}
-        <Text style={{ fontWeight: '700' }}>$92 below March</Text>. Projected landing:{' '}
-        <Text style={{ fontWeight: '700' }}>$3,850</Text> — about $50 over.
-      </Text>
+      {body}
       <View style={styles.aiActions}>
-        <Pressable style={[styles.aiBtn, { backgroundColor: t.accent }]}>
-          <Text style={{ color: '#FFF', fontSize: 12, fontFamily: 'InterSemiBold' }}>Flag Equinox</Text>
-        </Pressable>
         <Pressable
           style={[styles.aiBtnSecondary, { borderColor: t.accent }]}
           onPress={() => router.push('/(tabs)/chat' as any)}

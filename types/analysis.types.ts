@@ -56,3 +56,27 @@ export interface AnalysisPage {
   analyses: TransactionAnalysis[];
   pagination: { total: number; limit: number; offset: number };
 }
+
+export interface MonthlyAnalysisInputs {
+  dailyCount: number;
+  totals: { income: number; expenses: number; net: number };
+  balance: number;
+  budgetSnapshot: BudgetSnapshot | null;
+}
+
+/** Backend `MonthlyAnalysis` — the source of the dashboard MONTHLY NOTE card. */
+export interface MonthlyAnalysis {
+  id: string;
+  userId: string;
+  year: number;
+  /** 1-based calendar month (1–12). */
+  month: number;
+  currency: string;
+  inputs: MonthlyAnalysisInputs;
+  /** Short markdown paragraph rendered by the card. */
+  note: string;
+  modelMeta: AnalysisModelMeta;
+  status: AnalysisStatus;
+  failureReason?: string;
+  generatedAt: string;
+}

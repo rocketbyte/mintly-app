@@ -16,6 +16,7 @@ import { useAppStore } from '@/store';
 import type { BudgetCategory, Transaction } from '@/types';
 import type { AnalysisSuggestion, TransactionAnalysis } from '@/types/analysis.types';
 import { useLatestAnalysis } from '@/hooks/use-latest-analysis';
+import { useLatestMonthlyAnalysis } from '@/hooks/use-latest-monthly-analysis';
 
 const RECENT_LIMIT = 4;
 
@@ -240,6 +241,33 @@ function BudgetHero({ data }: DashboardCardProps) {
 
 function AiNote({ isDark }: ThemeProps) {
   const t = useThemeColors(isDark);
+  const latest = useLatestMonthlyAnalysis();
+
+  let body: React.ReactNode;
+  if (latest.status === 'loading') {
+    body = <Text style={[styles.aiBody, { color: t.dim }]}>Loading your monthly note…</Text>;
+  } else if (latest.status === 'empty') {
+    body = (
+      <Text style={[styles.aiBody, { color: t.dim }]}>
+        Your monthly note will appear once this month has some activity.
+      </Text>
+    );
+  } else if (latest.status === 'failed') {
+    body = (
+      <Text style={[styles.aiBody, { color: t.dim }]} numberOfLines={3}>
+        This month's note didn't generate{latest.analysis.failureReason ? ` (${latest.analysis.failureReason})` : ''}. It'll retry overnight.
+      </Text>
+    );
+  } else if (latest.status === 'error') {
+    body = (
+      <Text style={[styles.aiBody, { color: t.dim }]} numberOfLines={2}>
+        Couldn't load your monthly note. {latest.error}
+      </Text>
+    );
+  } else {
+    body = <Text style={[styles.aiBody, { color: t.ink }]}>{latest.analysis.note}</Text>;
+  }
+
   return (
     <View style={[styles.aiCard, { backgroundColor: t.aiBg, borderColor: t.aiBorder }]}>
       <View style={styles.aiHeader}>
@@ -248,12 +276,7 @@ function AiNote({ isDark }: ThemeProps) {
         </View>
         <Text style={[styles.aiLabel, { color: t.accent }]}>MINTLY · MONTHLY NOTE</Text>
       </View>
-      <Text style={[styles.aiBody, { color: t.ink }]}>
-        You're running <Text style={{ fontWeight: '700' }}>4% over pace</Text>, mostly from a
-        one-time <Text style={{ fontWeight: '700' }}>Equinox renewal</Text>. Food is{' '}
-        <Text style={{ fontWeight: '700' }}>$92 below March</Text>. Projected landing:{' '}
-        <Text style={{ fontWeight: '700' }}>{fmt(3850, { cents: false })}</Text>.
-      </Text>
+      {body}
     </View>
   );
 }

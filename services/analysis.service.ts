@@ -1,5 +1,10 @@
 import { apiClient } from '@/lib/api-client';
-import type { AnalysisListQuery, AnalysisPage, TransactionAnalysis } from '@/types/analysis.types';
+import type {
+  AnalysisListQuery,
+  AnalysisPage,
+  MonthlyAnalysis,
+  TransactionAnalysis,
+} from '@/types/analysis.types';
 
 export async function getAnalyses(params?: AnalysisListQuery): Promise<AnalysisPage> {
   const search = new URLSearchParams();
@@ -23,4 +28,20 @@ export async function getAnalysisById(id: string): Promise<TransactionAnalysis> 
 
 export async function runAnalysisNow(body?: { analysisDate?: string }): Promise<{ workflowId: string; runId: string }> {
   return apiClient.post<{ workflowId: string; runId: string }>('/analyses/run', body ?? {});
+}
+
+export async function getLatestMonthlyAnalysis(): Promise<MonthlyAnalysis | null> {
+  const payload = await apiClient.getNullable<{ analysis: MonthlyAnalysis }>('/analyses/monthly/latest');
+  return payload?.analysis ?? null;
+}
+
+export async function getMonthlyAnalysis(params: { year: number; month: number }): Promise<MonthlyAnalysis | null> {
+  const payload = await apiClient.getNullable<{ analysis: MonthlyAnalysis }>(
+    `/analyses/monthly?year=${params.year}&month=${params.month}`
+  );
+  return payload?.analysis ?? null;
+}
+
+export async function runMonthlyAnalysisNow(body?: { year?: number; month?: number }): Promise<{ workflowId: string; runId: string }> {
+  return apiClient.post<{ workflowId: string; runId: string }>('/analyses/monthly/run', body ?? {});
 }
