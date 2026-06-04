@@ -1,26 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getCurrentBudget, upsertBudget } from '@/services';
-import { hasApiAccess } from '@/store/utils';
+import { budgetKeys } from '@/lib/query-keys';
+import { useSessionReady } from '@/hooks/use-me';
 import type { Budget, BudgetDraft } from '@/types';
-
-/**
- * Query keys for budget data. The budget screen and the dashboard glance both
- * read `current`, so a single cache entry keeps them in sync — an autosave on
- * the screen immediately re-renders the dashboard.
- */
-export const budgetKeys = {
-  all: ['budget'] as const,
-  current: () => [...budgetKeys.all, 'current'] as const,
-};
 
 /** The caller's effective (carry-forward aware) budget for the current month. */
 export function useCurrentBudget() {
+  const ready = useSessionReady();
   return useQuery<Budget | null>({
     queryKey: budgetKeys.current(),
     queryFn: getCurrentBudget,
-    // Only fetch once the auth token provider is wired; screens live behind the
-    // auth gate, so this is true whenever they actually mount.
-    enabled: hasApiAccess(),
+    // Gated on a ready session (auth + `/me` success) like all domain queries.
+    enabled: ready,
     staleTime: 30_000,
   });
 }

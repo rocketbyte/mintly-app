@@ -1,27 +1,20 @@
 import { create } from 'zustand';
 import {
-  createAlertsSlice,
   createAuthSlice,
   createChatSlice,
-  createDashboardSlice,
-  createTransactionsSlice,
   createUiSlice,
 } from './slices';
-import { selectIsAdmin, selectIsGuest, selectUserRole } from './selectors';
 import type { RootState } from './types';
 
 export const useAppStore = create<RootState>()((...args) => ({
   ...createAuthSlice(...args),
   ...createUiSlice(...args),
-  ...createTransactionsSlice(...args),
-  ...createAlertsSlice(...args),
-  ...createDashboardSlice(...args),
   ...createChatSlice(...args),
 }));
 
-export const useUserRole = () => useAppStore(selectUserRole);
-export const useIsAdmin  = () => useAppStore(selectIsAdmin);
-export const useIsGuest  = () => useAppStore(selectIsGuest);
+// Role helpers now derive from the `me` query — import them from `@/hooks/use-me`
+// (`useIsAdmin`, `useIsGuest`, `useUserRole`). They are intentionally not
+// re-exported here to avoid a store ⇄ hooks import cycle.
 
 export * from './selectors';
 export type { RootState } from './types';

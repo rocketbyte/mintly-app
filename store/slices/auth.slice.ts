@@ -12,8 +12,6 @@ import type { StateCreator } from 'zustand';
 import { apiClient } from '@/lib/api-client';
 import { getAuthClient } from '@/lib/firebase';
 import { queryClient } from '@/lib/query-client';
-import { budgetKeys } from '@/hooks/useBudget';
-import * as ApiService from '@/services';
 import { AuthStatus } from '@/types';
 import type { AuthSlice, RootState } from '@/store/types';
 
@@ -30,8 +28,6 @@ async function getCurrentIdToken(forceRefresh = false): Promise<string | null> {
 }
 
 export const createAuthSlice: StateCreator<RootState, [], [], AuthSlice> = (set, get) => ({
-  user: null,
-  me: null,
   authStatus: AuthStatus.Unknown,
 
   bootstrapAuth: () => {
@@ -53,47 +49,25 @@ export const createAuthSlice: StateCreator<RootState, [], [], AuthSlice> = (set,
       }
     }, AUTH_STATE_TIMEOUT_MS);
 
-    const unsubscribe = onAuthStateChanged(authClient, async (firebaseUser) => {
+    const unsubscribe = onAuthStateChanged(authClient, (firebaseUser) => {
       clearTimeout(timeoutId);
 
       if (!firebaseUser) {
         apiClient.setTokenProvider(null);
-        // Budget lives in TanStack Query, not the store — drop it from the cache
-        // so a different user signing in next never sees stale budget data.
-        queryClient.removeQueries({ queryKey: budgetKeys.all });
-        set({
-          user: null,
-          me: null,
-          authStatus: AuthStatus.Unauthenticated,
-          transactions: [],
-          transactionTotal: 0,
-          alerts: [],
-          dashboardTransactions: [],
-          balance: null,
-        });
+        // Server state lives in the Query cache, not the store — clear it so a
+        // different user signing in next never sees stale data. Chat history is
+        // client state, reset here too.
+        queryClient.clear();
+        set({ authStatus: AuthStatus.Unauthenticated, messages: [] });
         return;
       }
 
+      // Wire the token provider and flip status. Domain data loads declaratively
+      // through query `enabled` gates (see hooks/use-me `useSessionReady`), which
+      // keep `/me` as the sole first authed request to preserve the backend's
+      // first-sight tenant-provisioning order.
       apiClient.setTokenProvider(getCurrentIdToken);
-      try {
-        // Serialize the first authed request. The backend's auth middleware
-        // upserts the User and Tenant on first sight of a new identity; two
-        // parallel requests for a brand-new user race the unique index on
-        // `Tenant.primaryUserId`, the loser gets E11000, and the middleware
-        // surfaces it as a 401. Letting /me run alone guarantees the rows
-        // exist before anything else fires.
-        const me = await ApiService.getMe();
-        const profile = await ApiService.getTenant();
-        set({ user: profile, me, authStatus: AuthStatus.Authenticated });
-        await Promise.all([
-          get().fetchTransactions(),
-          get().fetchAlerts(),
-          get().fetchDashboard(),
-        ]);
-      } catch (error) {
-        console.warn('[auth] failed to load user profile', error);
-        set({ user: null, me: null, authStatus: AuthStatus.Authenticated });
-      }
+      set({ authStatus: AuthStatus.Authenticated });
     });
 
     return () => {

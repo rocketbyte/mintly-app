@@ -4,6 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 import { Colors } from '@/constants/colors';
 import { useThemeColors } from '@/constants/theme';
 import { useAppStore, selectUnreadAlerts } from '@/store';
+import { useAlerts } from '@/hooks/use-alerts';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 
 const Icon = ({ name, size = 18, color = 'currentColor', strokeWidth = 1.6 }: { name: string; size?: number; color?: string; strokeWidth?: number }) => {
@@ -34,10 +35,12 @@ const WEB_NAV = [
 ];
 
 function WebLayout() {
-  const { isDark, alerts, toggleDark, signOut } = useAppStore();
+  const isDark = useAppStore((s) => s.isDark);
+  const toggleDark = useAppStore((s) => s.toggleDark);
+  const signOut = useAppStore((s) => s.signOut);
   const t = useThemeColors(isDark);
   const pathname = usePathname();
-  const unread = selectUnreadAlerts(alerts);
+  const unread = selectUnreadAlerts(useAlerts());
 
   const isActive = (route: string) => {
     if (route === '/(tabs)/') return pathname === '/' || pathname === '/(tabs)' || pathname === '';
@@ -113,9 +116,9 @@ function WebLayout() {
 }
 
 function MobileLayout() {
-  const { isDark, alerts } = useAppStore();
+  const isDark = useAppStore((s) => s.isDark);
   const t = useThemeColors(isDark);
-  const unread = selectUnreadAlerts(alerts);
+  const unread = selectUnreadAlerts(useAlerts());
 
   const TabIcon = ({ name, focused, color }: { name: string; focused: boolean; color: string }) => (
     <Icon name={name} size={22} color={color} strokeWidth={focused ? 2.2 : 1.6} />

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   View, Text, ScrollView, StyleSheet, TextInput,
   TouchableOpacity, SectionList, ActivityIndicator, Alert, Platform,
@@ -6,7 +6,14 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useThemeColors } from '@/constants/theme';
 import { CATEGORY_LIST, resolveCategory, resolveCategoryKey } from '@/constants/categories';
-import { useAppStore, useIsAdmin } from '@/store';
+import { useAppStore } from '@/store';
+import { useIsAdmin } from '@/hooks/use-me';
+import {
+  useTransactions,
+  useSupportedCategories,
+  useUpdateTransaction,
+  useDeleteTransaction,
+} from '@/hooks/use-transactions';
 import { fmt } from '@/components/primitives';
 import { format, subDays, isAfter, startOfMonth } from 'date-fns';
 import { localDateOf, localTimeOf } from '@/lib/period';
@@ -32,32 +39,34 @@ function weekdayDate(iso: string) {
 }
 
 export default function TransactionsScreen() {
-  const {
-    isDark, transactions, isFetchingMore, fetchMoreTransactions, removeTransaction,
-    updateTransaction, supportedCategories, fetchSupportedCategories,
-  } = useAppStore();
+  const isDark = useAppStore((s) => s.isDark);
   const isAdmin = useIsAdmin();
   const t = useThemeColors(isDark);
 
-  const [menuTx, setMenuTx] = useState<Transaction | null>(null);
+  const { transactions, fetchNextPage, hasNextPage, isFetchingNextPage } = useTransactions();
+  const supportedCategories = useSupportedCategories();
+  const updateTx = useUpdateTransaction();
+  const deleteTx = useDeleteTransaction();
 
-  useEffect(() => {
-    void fetchSupportedCategories();
-  }, [fetchSupportedCategories]);
+  const [menuTx, setMenuTx] = useState<Transaction | null>(null);
 
   const confirmRemove = (id: string, merchant: string) => {
     const title = 'Delete transaction';
     const message = `Remove "${merchant}"? This can't be undone.`;
     if (Platform.OS === 'web') {
       if (typeof window !== 'undefined' && window.confirm(`${title}\n\n${message}`)) {
-        removeTransaction(id);
+        deleteTx.mutate(id);
       }
       return;
     }
     Alert.alert(title, message, [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => removeTransaction(id) },
+      { text: 'Delete', style: 'destructive', onPress: () => deleteTx.mutate(id) },
     ]);
+  };
+
+  const loadMore = () => {
+    if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
   };
 
   const [dateFilter, setDateFilter] = useState('mtd');
@@ -183,9 +192,9 @@ export default function TransactionsScreen() {
           keyExtractor={(item) => item.id}
           stickySectionHeadersEnabled={false}
           contentContainerStyle={styles.listContent}
-          onEndReached={fetchMoreTransactions}
+          onEndReached={loadMore}
           onEndReachedThreshold={0.3}
-          ListFooterComponent={isFetchingMore ? (
+          ListFooterComponent={isFetchingNextPage ? (
             <ActivityIndicator style={{ paddingVertical: 16 }} color="#8A8275" />
           ) : null}
           renderSectionHeader={({ section }) => {
@@ -257,8 +266,8 @@ export default function TransactionsScreen() {
         supportedCategories={supportedCategories}
         isDark={isDark}
         onClose={() => setMenuTx(null)}
-        onChangeType={(id, transactionType) => updateTransaction(id, { transactionType })}
-        onChangeCategory={(id, category) => updateTransaction(id, { category })}
+        onChangeType={(id, transactionType) => updateTx.mutate({ id, patch: { transactionType } })}
+        onChangeCategory={(id, category) => updateTx.mutate({ id, patch: { category } })}
         onDelete={confirmRemove}
       />
     </SafeAreaView>

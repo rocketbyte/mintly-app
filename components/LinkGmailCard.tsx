@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   AppState,
@@ -10,14 +10,12 @@ import {
   View,
 } from 'react-native';
 import { getAuthClient } from '@/lib/firebase';
-import { getMyGmailStatus, startEmailConnect } from '@/services';
+import { startEmailConnect } from '@/services';
+import { useGmailStatus } from '@/hooks/use-gmail-status';
 import { useThemeColors } from '@/constants/theme';
-import { useAppStore } from '@/store';
-import { AuthStatus, type GmailAccountStatus } from '@/types';
+import { type GmailAccountStatus } from '@/types';
 
 const GOOGLE_PROVIDER_ID = 'google.com';
-
-type LinkState = 'loading' | 'unlinked' | 'linked' | 'connecting' | 'error';
 
 /**
  * Returns the Gmail address from the Firebase user's provider data when
@@ -46,51 +44,30 @@ function getGmailAddress(): string | null {
  */
 export function LinkGmailCard({ isDark }: { isDark: boolean }) {
   const t = useThemeColors(isDark);
-  const authStatus = useAppStore((s) => s.authStatus);
-  const [linkState, setLinkState] = useState<LinkState>('loading');
-  const [gmail, setGmail] = useState<string | null>(null);
+  // Backend link status is owned by the Query cache; the connect handoff is a
+  // local action, so only its in-flight/error state lives in component state.
+  const statusQuery = useGmailStatus();
+  const gmail = getGmailAddress();
+  const [actionState, setActionState] = useState<'idle' | 'connecting' | 'error'>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const refreshAfterFocus = useRef(false);
 
-  const refresh = useCallback(async () => {
-    const email = getGmailAddress();
-    setGmail(email);
-    if (!email) {
-      setLinkState('linked'); // hide — user didn't sign in with Google
-      return;
-    }
-    try {
-      const status = await getMyGmailStatus();
-      setLinkState(isLinked(status) ? 'linked' : 'unlinked');
-    } catch (error) {
-      console.warn('[gmail] status check failed', error);
-      setLinkState('error');
-      setErrorMessage((error as Error).message);
-    }
-  }, []);
-
-  // Initial check after auth completes.
-  useEffect(() => {
-    if (authStatus !== AuthStatus.Authenticated) return;
-    refresh();
-  }, [authStatus, refresh]);
-
   // After the user opens the OAuth URL we hand control to the browser; when
-  // they come back, re-check status so the banner disappears once the
-  // backend has linked the account.
+  // they come back, refetch status so the banner disappears once the backend
+  // has linked the account.
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active' && refreshAfterFocus.current) {
         refreshAfterFocus.current = false;
-        refresh();
+        void statusQuery.refetch();
       }
     });
     return () => sub.remove();
-  }, [refresh]);
+  }, [statusQuery]);
 
   const onConnect = async () => {
     if (!gmail) return;
-    setLinkState('connecting');
+    setActionState('connecting');
     setErrorMessage(null);
     try {
       const { authUrl } = await startEmailConnect(gmail, 'gmail');
@@ -100,14 +77,25 @@ export function LinkGmailCard({ isDark }: { isDark: boolean }) {
       } else {
         await Linking.openURL(authUrl);
       }
+      setActionState('idle');
     } catch (error) {
       console.warn('[gmail] connect failed', error);
       setErrorMessage((error as Error).message);
-      setLinkState('error');
+      setActionState('error');
     }
   };
 
-  if (linkState === 'loading' || linkState === 'linked' || !gmail) return null;
+  const connecting = actionState === 'connecting';
+  const errored = actionState === 'error' || statusQuery.isError;
+  const linked = isLinked(statusQuery.data ?? null);
+  const message =
+    errorMessage ?? (statusQuery.isError ? (statusQuery.error as Error)?.message ?? null : null);
+
+  // Hide when the user didn't sign in with Google, while the first status check
+  // is still loading, or once the account is linked — unless we're mid-action or
+  // showing an error the user can retry from.
+  if (!gmail) return null;
+  if (!errored && actionState === 'idle' && (statusQuery.isPending || linked)) return null;
 
   return (
     <View style={[styles.card, { backgroundColor: t.aiBg, borderColor: t.aiBorder }]}>
@@ -122,27 +110,27 @@ export function LinkGmailCard({ isDark }: { isDark: boolean }) {
           <Text style={[styles.body, { color: t.dim }]} numberOfLines={2}>
             Watch your inbox for bank emails and turn them into transactions automatically.
           </Text>
-          {errorMessage ? (
+          {message ? (
             <Text style={[styles.error, { color: t.neg }]} numberOfLines={2}>
-              {errorMessage}
+              {message}
             </Text>
           ) : null}
         </View>
       </View>
       <TouchableOpacity
         onPress={onConnect}
-        disabled={linkState === 'connecting'}
+        disabled={connecting}
         style={[
           styles.cta,
-          { backgroundColor: t.accent, opacity: linkState === 'connecting' ? 0.7 : 1 },
+          { backgroundColor: t.accent, opacity: connecting ? 0.7 : 1 },
         ]}
         activeOpacity={0.85}
       >
-        {linkState === 'connecting' ? (
+        {connecting ? (
           <ActivityIndicator color="#FFF" />
         ) : (
           <Text style={styles.ctaText}>
-            {linkState === 'error' ? 'Try again' : 'Connect Gmail'}
+            {errored ? 'Try again' : 'Connect Gmail'}
           </Text>
         )}
       </TouchableOpacity>

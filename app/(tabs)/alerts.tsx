@@ -3,6 +3,7 @@ import { View, Text, ScrollView, StyleSheet, TouchableOpacity } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useThemeColors } from '@/constants/theme';
 import { useAppStore } from '@/store';
+import { useAlerts, useMarkAlertRead } from '@/hooks/use-alerts';
 
 const ALERT_ICONS: Record<string, string> = { over: '⚠️', large: '⚡', low: '📉', tip: '💡' };
 const ALERT_COLORS: Record<string, string> = {
@@ -10,7 +11,9 @@ const ALERT_COLORS: Record<string, string> = {
 };
 
 export default function AlertsScreen() {
-  const { isDark, alerts, markAlertRead } = useAppStore();
+  const isDark = useAppStore((s) => s.isDark);
+  const alerts = useAlerts();
+  const markRead = useMarkAlertRead();
   const t = useThemeColors(isDark);
 
   return (
@@ -35,7 +38,7 @@ export default function AlertsScreen() {
               <TouchableOpacity
                 key={alert.id}
                 style={[styles.alertCard, { backgroundColor: t.card, borderColor: t.hair }]}
-                onPress={() => markAlertRead(alert.id)}
+                onPress={() => markRead.mutate(alert.id)}
                 activeOpacity={0.8}
               >
                 <View style={[styles.alertIcon, { backgroundColor: accentColor + '22' }]}>

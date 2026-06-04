@@ -5,6 +5,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { useThemeColors } from '@/constants/theme';
 import { useAppStore } from '@/store';
+import { useMe } from '@/hooks/use-me';
 
 interface HeaderMenuProps {
   visible: boolean;
@@ -33,7 +34,7 @@ function confirmSignOut(onConfirm: () => void) {
 
 export function HeaderMenu({ visible, onClose, isDark }: HeaderMenuProps) {
   const t = useThemeColors(isDark);
-  const email = useAppStore((s) => s.me?.email ?? '');
+  const email = useMe().data?.email ?? '';
   const toggleDark = useAppStore((s) => s.toggleDark);
   const signOut = useAppStore((s) => s.signOut);
 

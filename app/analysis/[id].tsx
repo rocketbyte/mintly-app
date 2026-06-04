@@ -1,13 +1,16 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
 
 import { Colors } from '@/constants/colors';
 import { useThemeColors } from '@/constants/theme';
-import { useAppStore, selectIsAdmin } from '@/store';
+import { useAppStore } from '@/store';
+import { useIsAdmin } from '@/hooks/use-me';
+import { useAnalysisById } from '@/hooks/use-analysis';
+import { analysisKeys } from '@/lib/query-keys';
 import { fmt } from '@/components/primitives';
-import { getAnalysisById } from '@/services/analysis.service';
 import { useAnalysisRunner } from '@/hooks/use-analysis-runner';
 import { RefreshIcon } from '@/components/icons/RefreshIcon';
 import type { AnalysisSuggestion, TransactionAnalysis } from '@/types/analysis.types';
@@ -38,40 +41,24 @@ type LoadState =
 
 export default function AnalysisDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { isDark } = useAppStore();
+  const isDark = useAppStore((s) => s.isDark);
   const t = useThemeColors(isDark);
-  const [state, setState] = useState<LoadState>({ kind: 'loading' });
+  const qc = useQueryClient();
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      if (!id) {
-        setState({ kind: 'not-found' });
-        return;
-      }
-      try {
-        const analysis = await getAnalysisById(id);
-        if (!cancelled) setState({ kind: 'ready', analysis });
-      } catch (err: any) {
-        if (cancelled) return;
-        if (err?.status === 404) setState({ kind: 'not-found' });
-        else setState({ kind: 'error', message: err?.message ?? 'Failed to load analysis' });
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [id]);
+  // The analysis is owned by the Query cache; a regenerate writes the fresh row
+  // back into the same entry so this screen and any list reflect it.
+  const query = useAnalysisById(id);
+  const state: LoadState = deriveState(id, query);
 
   const bg = isDark ? Colors.backgroundDark : Colors.background;
 
-  const isAdmin = useAppStore(selectIsAdmin);
+  const isAdmin = useIsAdmin();
   const runner = useAnalysisRunner();
   const [notice, setNotice] = useState<string | null>(null);
   const [forbidden, setForbidden] = useState(false);
 
   const handleRegenerate = async () => {
-    if (state.kind !== 'ready') return;
+    if (state.kind !== 'ready' || !id) return;
     setNotice(null);
     // Regenerate the report's own day (same workflow the nightly schedule runs).
     const res = await runner.run({
@@ -81,7 +68,7 @@ export default function AnalysisDetailScreen() {
     switch (res.outcome) {
       case 'ready':
       case 'failed':
-        setState({ kind: 'ready', analysis: res.analysis });
+        qc.setQueryData(analysisKeys.detail(id), res.analysis);
         break;
       case 'timeout':
         setNotice('Still generating — it’ll appear here shortly.');
@@ -151,6 +138,22 @@ export default function AnalysisDetailScreen() {
       {state.kind === 'ready' && <Body analysis={state.analysis} isDark={isDark} />}
     </SafeAreaView>
   );
+}
+
+/** Maps the analysis-by-id query into the screen's discriminated load state. */
+function deriveState(
+  id: string | undefined,
+  query: ReturnType<typeof useAnalysisById>,
+): LoadState {
+  if (!id) return { kind: 'not-found' };
+  if (query.isPending) return { kind: 'loading' };
+  if (query.isError) {
+    const status = (query.error as { status?: number })?.status;
+    return status === 404
+      ? { kind: 'not-found' }
+      : { kind: 'error', message: (query.error as Error)?.message ?? 'Failed to load analysis' };
+  }
+  return query.data ? { kind: 'ready', analysis: query.data } : { kind: 'not-found' };
 }
 
 function Body({ analysis, isDark }: { analysis: TransactionAnalysis; isDark: boolean }) {

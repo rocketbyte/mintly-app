@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { selectTotalSpent, useAppStore } from '@/store';
 import { useCurrentBudget } from '@/hooks/useBudget';
+import { useBalance, useDashboardTransactions } from '@/hooks/use-balance';
 import type { Balance, Budget, BudgetCategory, Transaction } from '@/types';
 import type { DatePeriod } from '@/lib/period';
 
@@ -23,16 +24,15 @@ export interface DashboardData {
 }
 
 export function useDashboardData(): DashboardData {
-  const {
-    isDark,
-    dashboardPeriod,
-    dashboardTransactions,
-    balance,
-    setDashboardPeriod,
-  } = useAppStore();
+  const isDark = useAppStore((s) => s.isDark);
+  const period = useAppStore((s) => s.dashboardPeriod);
+  const setPeriod = useAppStore((s) => s.setDashboardPeriod);
 
-  // Budget is shared with the budget screen via TanStack Query, so an autosave
-  // there updates this glance through the same cache entry.
+  // All server data flows from the shared Query caches: the period drives the
+  // balance/transactions query keys (so changing it refetches), and the budget
+  // is the same cache entry the budget screen writes — autosave updates here.
+  const balance = useBalance(period).data ?? null;
+  const dashboardTransactions = useDashboardTransactions(period).data ?? [];
   const budget = useCurrentBudget().data ?? null;
 
   const totalSpent = useMemo(
@@ -63,8 +63,8 @@ export function useDashboardData(): DashboardData {
 
   return {
     isDark,
-    period: dashboardPeriod,
-    setPeriod: setDashboardPeriod,
+    period,
+    setPeriod,
     transactions: dashboardTransactions,
     balance,
     budget,

@@ -12,7 +12,7 @@ import { PeriodPicker } from '@/components/dashboard/PeriodPicker';
 import { HeaderMenu } from '@/components/dashboard/HeaderMenu';
 import { useDashboardData } from '@/hooks/use-dashboard-data';
 import { describePeriod, describePeriodLong } from '@/lib/period';
-import { useAppStore, selectIsAdmin } from '@/store';
+import { useIsAdmin, useMe } from '@/hooks/use-me';
 import type { BudgetCategory, Transaction } from '@/types';
 import type { AnalysisSuggestion, TransactionAnalysis } from '@/types/analysis.types';
 import { useLatestAnalysis } from '@/hooks/use-latest-analysis';
@@ -100,7 +100,7 @@ interface HeaderProps {
 
 function Header({ data }: HeaderProps) {
   const t = useThemeColors(data.isDark);
-  const displayName = useAppStore((s) => s.me?.displayName ?? '');
+  const displayName = useMe().data?.displayName ?? '';
   const [menuVisible, setMenuVisible] = useState(false);
   const firstName = displayName.trim().split(/\s+/)[0] ?? '';
   const initials =
@@ -244,7 +244,7 @@ function BudgetHero({ data }: DashboardCardProps) {
 function AiNote({ isDark }: ThemeProps) {
   const t = useThemeColors(isDark);
   const latest = useLatestMonthlyAnalysis();
-  const isAdmin = useAppStore(selectIsAdmin);
+  const isAdmin = useIsAdmin();
   const runner = useMonthlyAnalysisRunner();
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -380,7 +380,7 @@ function CategoriesDonut({ isDark, categories, budgetLimit, pct }: CategoriesDon
 function TipsList({ isDark }: ThemeProps) {
   const t = useThemeColors(isDark);
   const latest = useLatestAnalysis();
-  const isAdmin = useAppStore(selectIsAdmin);
+  const isAdmin = useIsAdmin();
   const runner = useAnalysisRunner();
   const [notice, setNotice] = useState<string | null>(null);
 

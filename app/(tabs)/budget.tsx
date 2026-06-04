@@ -19,6 +19,7 @@ import { fmt } from '@/components/primitives';
 import { Slider } from '@/components/primitives/Slider';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import { useCurrentBudget, useSaveBudget } from '@/hooks/useBudget';
+import { useTenant } from '@/hooks/use-me';
 
 const CATEGORY_STEP = 25;
 const DAYS_IN_MONTH = 30;
@@ -33,7 +34,9 @@ const MONTH_NAMES = [
 const clamp = (value: number, max: number) => Math.max(0, Math.min(max, value));
 
 export default function BudgetScreen() {
-  const { isDark, user, signOut } = useAppStore();
+  const isDark = useAppStore((s) => s.isDark);
+  const signOut = useAppStore((s) => s.signOut);
+  const user = useTenant().data ?? null;
   const t = useThemeColors(isDark);
 
   const { data: budget } = useCurrentBudget();
