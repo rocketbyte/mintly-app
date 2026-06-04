@@ -47,10 +47,12 @@ export function useDashboardData(): DashboardData {
     [budget],
   );
 
-  const budgetLimit = budget?.limitAmount ?? DEFAULT_BUDGET_LIMIT;
-  const remaining = budgetLimit - totalSpent;
+  // Budget cap and remaining balance are server-computed (carry-forward aware).
+  // `balance = totalBudget − totalSpent`; fall back only when no budget is set.
+  const budgetLimit = budget?.totalBudget ?? DEFAULT_BUDGET_LIMIT;
+  const remaining = budget ? budget.balance : budgetLimit - totalSpent;
   const dailyAvg = totalSpent / DEFAULT_DAYS_ELAPSED;
-  const pct = (totalSpent / budgetLimit) * 100;
+  const pct = budgetLimit > 0 ? (totalSpent / budgetLimit) * 100 : 0;
 
   return {
     isDark,

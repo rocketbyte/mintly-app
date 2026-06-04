@@ -3,6 +3,7 @@ import type {
   AuthStatus,
   Balance,
   Budget,
+  BudgetDraft,
   ChatMessage,
   Me,
   Transaction,
@@ -35,6 +36,7 @@ export interface TransactionsSlice {
 export interface BudgetSlice {
   budget: Budget | null;
   fetchBudget: () => Promise<void>;
+  saveBudget: (draft: BudgetDraft) => Promise<Budget>;
 }
 
 export interface AlertsSlice {
