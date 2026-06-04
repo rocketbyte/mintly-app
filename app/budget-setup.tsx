@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -6,7 +6,6 @@ import {
   StyleSheet,
   TouchableOpacity,
   Switch,
-  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -29,16 +28,21 @@ const MONTH_NAMES = [
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
 
+type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
+
 export default function BudgetSetupScreen() {
-  const { isDark, budget, user, signOut, saveBudget } = useAppStore();
+  const { isDark, budget, user, signOut, saveBudget, fetchBudget } = useAppStore();
   const t = useThemeColors(isDark);
 
   const [monthlyLimit, setMonthlyLimit] = useState<number>(budget?.totalBudget ?? 3800);
   const [catBudgets, setCatBudgets] = useState<Record<string, number>>(
     () => Object.fromEntries((budget?.categories ?? []).map((bc) => [bc.category, bc.budget])),
   );
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [status, setStatus] = useState<SaveStatus>('idle');
+
+  // Once the user touches a control we own local state and stop re-hydrating
+  // from the store (autosave keeps the server in sync from here on).
+  const dirtyRef = useRef(false);
 
   const bg = isDark ? Colors.backgroundDark : Colors.background;
   const ink = isDark ? Colors.inkDark : Colors.ink;
@@ -50,46 +54,67 @@ export default function BudgetSetupScreen() {
   const monthLabel = MONTH_NAMES[now.getMonth()];
   const categoryMax = Math.max(2000, Math.ceil(monthlyLimit / 100) * 100);
 
-  const setCat = (key: string, value: number) =>
-    setCatBudgets((prev) => ({ ...prev, [key]: value }));
+  // Load the current budget at routing time so the screen opens against fresh
+  // server state rather than whatever was cached at sign-in.
+  useEffect(() => {
+    void fetchBudget();
+  }, [fetchBudget]);
 
-  const handleSave = async () => {
-    setSaving(true);
-    setError(null);
-    try {
-      const categories = EXPENSE_CATEGORIES.map((c) => ({
-        category: c.key as CategoryKey,
-        budget: Math.round(catBudgets[c.key] ?? 0),
-      })).filter((c) => c.budget > 0);
+  // Hydrate controls from the fetched budget — but never clobber in-progress edits.
+  useEffect(() => {
+    if (!budget || dirtyRef.current) return;
+    setMonthlyLimit(budget.totalBudget);
+    setCatBudgets(Object.fromEntries(budget.categories.map((bc) => [bc.category, bc.budget])));
+  }, [budget]);
 
-      await saveBudget({
-        year: now.getFullYear(),
-        month: now.getMonth() + 1,
-        limitAmount: Math.round(monthlyLimit),
-        categories,
-      });
-      router.back();
-    } catch {
-      setError('Could not save your budget. Please try again.');
-    } finally {
-      setSaving(false);
-    }
+  // Persist the current draft. Called on each slider release (instant autosave).
+  const persist = useCallback(
+    async (limit: number, cats: Record<string, number>) => {
+      setStatus('saving');
+      try {
+        const categories = EXPENSE_CATEGORIES.map((c) => ({
+          category: c.key as CategoryKey,
+          budget: Math.round(cats[c.key] ?? 0),
+        })).filter((c) => c.budget > 0);
+
+        await saveBudget({
+          year: now.getFullYear(),
+          month: now.getMonth() + 1,
+          limitAmount: Math.round(limit),
+          categories,
+        });
+        setStatus('saved');
+      } catch {
+        setStatus('error');
+      }
+    },
+    // `now` is stable enough within a screen session; saveBudget is stable.
+    [saveBudget], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+
+  const commitLimit = (value: number) => {
+    dirtyRef.current = true;
+    void persist(value, catBudgets);
+  };
+
+  const commitCat = (key: string, value: number) => {
+    dirtyRef.current = true;
+    const next = { ...catBudgets, [key]: value };
+    void persist(monthlyLimit, next);
   };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: bg }} edges={['top', 'bottom']}>
       <View style={styles.navBar}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.cancelBtn} disabled={saving}>
-          <Text style={[styles.cancelText, { color: Colors.muted }]}>Cancel</Text>
-        </TouchableOpacity>
+        <View style={styles.navSide}>
+          <SaveStatusPill status={status} />
+        </View>
         <Text style={[styles.navTitle, { color: ink }]}>Budget Setup</Text>
-        <TouchableOpacity
-          style={[styles.saveBtn, { backgroundColor: Colors.accent, opacity: saving ? 0.6 : 1 }]}
-          onPress={handleSave}
-          disabled={saving}
-        >
-          {saving ? <ActivityIndicator size="small" color="#FFF" /> : <Text style={styles.saveText}>Save</Text>}
-        </TouchableOpacity>
+        <View style={[styles.navSide, styles.navSideRight]}>
+          <TouchableOpacity onPress={() => router.back()} style={styles.doneBtn}>
+            <Text style={[styles.doneText, { color: Colors.accent }]}>Done</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -102,9 +127,11 @@ export default function BudgetSetupScreen() {
             </View>
           )}
 
-          {error && (
+          {status === 'error' && (
             <View style={[styles.banner, { backgroundColor: isDark ? '#3A2222' : '#F6E2E2' }]}>
-              <Text style={[styles.bannerText, { color: Colors.neg }]}>{error}</Text>
+              <Text style={[styles.bannerText, { color: Colors.neg }]}>
+                Couldn’t save your last change. Adjust a slider to try again.
+              </Text>
             </View>
           )}
 
@@ -141,6 +168,7 @@ export default function BudgetSetupScreen() {
               max={LIMIT_MAX}
               step={LIMIT_STEP}
               onChange={setMonthlyLimit}
+              onSlidingComplete={commitLimit}
               trackColor={isDark ? 'rgba(245,241,232,0.12)' : '#E5DDD0'}
             />
             <View style={styles.limitMeta}>
@@ -171,7 +199,8 @@ export default function BudgetSetupScreen() {
                     min={0}
                     max={categoryMax}
                     step={CATEGORY_STEP}
-                    onChange={(v) => setCat(cat.key, v)}
+                    onChange={(v) => setCatBudgets((prev) => ({ ...prev, [cat.key]: v }))}
+                    onSlidingComplete={(v) => commitCat(cat.key, v)}
                     fillColor={cat.color}
                     thumbColor={cat.color}
                     trackColor={isDark ? 'rgba(245,241,232,0.12)' : '#E5DDD0'}
@@ -223,6 +252,17 @@ export default function BudgetSetupScreen() {
   );
 }
 
+function SaveStatusPill({ status }: { status: SaveStatus }) {
+  if (status === 'idle') return null;
+  const map: Record<Exclude<SaveStatus, 'idle'>, { label: string; color: string }> = {
+    saving: { label: 'Saving…', color: Colors.muted },
+    saved: { label: 'Saved', color: '#4A7A5C' },
+    error: { label: "Couldn’t save", color: Colors.neg },
+  };
+  const { label, color } = map[status];
+  return <Text style={[styles.statusText, { color }]}>{label}</Text>;
+}
+
 const styles = StyleSheet.create({
   navBar: {
     flexDirection: 'row',
@@ -234,10 +274,11 @@ const styles = StyleSheet.create({
     borderBottomColor: 'rgba(139,111,71,0.15)',
   },
   navTitle: { fontSize: 16, fontFamily: 'InterSemiBold' },
-  cancelBtn: { paddingVertical: 6, paddingHorizontal: 4 },
-  cancelText: { fontSize: 15, fontFamily: 'Inter' },
-  saveBtn: { minWidth: 64, paddingVertical: 8, paddingHorizontal: 16, borderRadius: 20, alignItems: 'center' },
-  saveText: { color: '#FFF', fontSize: 14, fontFamily: 'InterSemiBold' },
+  navSide: { flex: 1, justifyContent: 'center' },
+  navSideRight: { alignItems: 'flex-end' },
+  doneBtn: { paddingVertical: 6, paddingHorizontal: 4 },
+  doneText: { fontSize: 15, fontFamily: 'InterSemiBold' },
+  statusText: { fontSize: 13, fontFamily: 'InterMedium' },
   content: { padding: 16 },
   // Centered, width-capped column reads well on web; full-width on mobile.
   inner: { width: '100%', maxWidth: 600, alignSelf: 'center' },
