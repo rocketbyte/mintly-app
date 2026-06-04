@@ -59,6 +59,13 @@ export default function BudgetScreen() {
   const now = new Date();
   const monthLabel = MONTH_NAMES[now.getMonth()];
 
+  // Sum of category limits and what is still free to allocate. Each category
+  // slider is bounded by its own headroom (total − the other categories) so the
+  // combined allocation can never exceed the total budget.
+  const allocated = EXPENSE_CATEGORIES.reduce((sum, c) => sum + (catBudgets[c.key] ?? 0), 0);
+  const unallocated = Math.max(0, total - allocated);
+  const headroomFor = (key: string) => Math.max(0, total - (allocated - (catBudgets[key] ?? 0)));
+
   // Hydrate controls from the fetched budget — but never clobber in-progress edits.
   useEffect(() => {
     if (!budget || dirtyRef.current) return;
@@ -101,7 +108,8 @@ export default function BudgetScreen() {
 
   const commitCat = (key: string, value: number) => {
     dirtyRef.current = true;
-    const next = { ...catBudgets, [key]: clamp(value, total) };
+    // Clamp to the headroom so the combined allocation never exceeds the total.
+    const next = { ...catBudgets, [key]: clamp(value, headroomFor(key)) };
     setCatBudgets(next);
     persist(total, next);
   };
@@ -183,9 +191,19 @@ export default function BudgetScreen() {
           </View>
 
           <View style={[styles.section, { backgroundColor: sectionBg }]}>
-            <Text style={[styles.sectionLabel, { color: Colors.muted }]}>MONTHLY CATEGORY LIMITS</Text>
+            <View style={styles.catSectionHead}>
+              <Text style={[styles.sectionLabel, { color: Colors.muted, marginBottom: 0 }]}>MONTHLY CATEGORY LIMITS</Text>
+              {total > 0 && (
+                <Text style={[styles.allocHint, { color: unallocated > 0 ? Colors.muted : Colors.accent }]}>
+                  {fmt(allocated, { cents: false })} of {fmt(total, { cents: false })} · {fmt(unallocated, { cents: false })} left
+                </Text>
+              )}
+            </View>
             {EXPENSE_CATEGORIES.map((cat) => {
-              const value = clamp(catBudgets[cat.key] ?? 0, total);
+              // Max for this slider is its headroom: the total minus what every
+              // other category already takes, so the sum can't exceed the total.
+              const catMax = headroomFor(cat.key);
+              const value = clamp(catBudgets[cat.key] ?? 0, catMax);
               return (
                 <View key={cat.key} style={styles.catRow}>
                   <View style={styles.catHeader}>
@@ -198,7 +216,7 @@ export default function BudgetScreen() {
                   <Slider
                     value={value}
                     min={0}
-                    max={Math.max(total, 0)}
+                    max={catMax}
                     step={CATEGORY_STEP}
                     disabled={total <= 0}
                     onChange={(v) => setCatBudgets((prev) => ({ ...prev, [cat.key]: v }))}
@@ -296,6 +314,15 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   helpText: { fontSize: 12, fontFamily: 'Inter', marginTop: 10 },
+  catSectionHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 4,
+    marginBottom: 12,
+  },
+  allocHint: { fontSize: 12, fontFamily: 'InterMedium' },
   limitRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
   dollarSign: { fontSize: 28, fontFamily: 'InterBold', marginRight: 4 },
   limitValue: { fontSize: 44, fontFamily: 'InterBold', letterSpacing: -1, flex: 1, padding: 0 },
