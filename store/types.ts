@@ -4,8 +4,10 @@ import type {
   Balance,
   ChatMessage,
   Me,
+  SupportedCategory,
   Transaction,
   TransactionDraft,
+  TransactionUpdate,
   UserProfile,
 } from '@/types';
 import type { DatePeriod } from '@/lib/period';
@@ -25,9 +27,12 @@ export interface TransactionsSlice {
   transactions: Transaction[];
   transactionTotal: number;
   isFetchingMore: boolean;
+  supportedCategories: SupportedCategory[];
   fetchTransactions: () => Promise<void>;
   fetchMoreTransactions: () => Promise<void>;
+  fetchSupportedCategories: () => Promise<void>;
   addTransaction: (draft: TransactionDraft) => Promise<void>;
+  updateTransaction: (id: string, patch: TransactionUpdate) => Promise<void>;
   removeTransaction: (id: string) => Promise<void>;
 }
 

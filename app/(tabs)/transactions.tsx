@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   View, Text, ScrollView, StyleSheet, TextInput,
   TouchableOpacity, SectionList, ActivityIndicator, Alert, Platform,
@@ -10,8 +10,10 @@ import { useAppStore, useIsAdmin } from '@/store';
 import { fmt } from '@/components/primitives';
 import { format, subDays, isAfter, startOfMonth } from 'date-fns';
 import { localDateOf, localTimeOf } from '@/lib/period';
-import { TrashIcon } from '@/components/icons';
+import { MoreIcon } from '@/components/icons';
 import { CategoryBadge } from '@/components/CategoryBadge';
+import { TransactionActionsMenu } from '@/components/TransactionActionsMenu';
+import type { Transaction } from '@/types';
 
 const DATE_CHIPS = [
   { id: 'all', label: 'All' },
@@ -30,9 +32,18 @@ function weekdayDate(iso: string) {
 }
 
 export default function TransactionsScreen() {
-  const { isDark, transactions, isFetchingMore, fetchMoreTransactions, removeTransaction } = useAppStore();
+  const {
+    isDark, transactions, isFetchingMore, fetchMoreTransactions, removeTransaction,
+    updateTransaction, supportedCategories, fetchSupportedCategories,
+  } = useAppStore();
   const isAdmin = useIsAdmin();
   const t = useThemeColors(isDark);
+
+  const [menuTx, setMenuTx] = useState<Transaction | null>(null);
+
+  useEffect(() => {
+    void fetchSupportedCategories();
+  }, [fetchSupportedCategories]);
 
   const confirmRemove = (id: string, merchant: string) => {
     const title = 'Delete transaction';
@@ -226,12 +237,12 @@ export default function TransactionsScreen() {
 
                   {isAdmin && (
                     <TouchableOpacity
-                      onPress={() => confirmRemove(item.id, item.merchant)}
+                      onPress={() => setMenuTx(item)}
                       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                       style={styles.trashBtn}
-                      accessibilityLabel={`Delete ${item.merchant}`}
+                      accessibilityLabel={`Options for ${item.merchant}`}
                     >
-                      <TrashIcon color={t.dim} size={16} />
+                      <MoreIcon color={t.dim} size={18} />
                     </TouchableOpacity>
                   )}
                 </View>
@@ -240,6 +251,16 @@ export default function TransactionsScreen() {
           }}
         />
       )}
+
+      <TransactionActionsMenu
+        transaction={menuTx}
+        supportedCategories={supportedCategories}
+        isDark={isDark}
+        onClose={() => setMenuTx(null)}
+        onChangeType={(id, transactionType) => updateTransaction(id, { transactionType })}
+        onChangeCategory={(id, category) => updateTransaction(id, { category })}
+        onDelete={confirmRemove}
+      />
     </SafeAreaView>
   );
 }

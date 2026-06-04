@@ -89,7 +89,7 @@ export const createChatSlice: StateCreator<RootState, [], [], ChatSlice> = (set,
                   amount: intent.amount,
                   category: intent.category,
                   source: TransactionSource.Chat,
-                  is_income: intent.amount > 0,
+                  isIncome: intent.amount > 0,
                 });
               }
             },

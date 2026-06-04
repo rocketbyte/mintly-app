@@ -1,5 +1,11 @@
 import { apiClient } from '@/lib/api-client';
-import type { Balance, Transaction, TransactionDraft } from '@/types';
+import type {
+  Balance,
+  SupportedCategory,
+  Transaction,
+  TransactionDraft,
+  TransactionUpdate,
+} from '@/types';
 import type { DatePeriod } from '@/lib/period';
 
 export interface TransactionQuery {
@@ -41,7 +47,7 @@ export async function createTransaction(draft: TransactionDraft): Promise<Transa
 
 export async function updateTransaction(
   id: string,
-  updates: Partial<TransactionDraft>
+  updates: TransactionUpdate
 ): Promise<Transaction> {
   const { transaction } = await apiClient.patch<{ transaction: Transaction }>(
     `/transactions/${id}`,
@@ -52,6 +58,13 @@ export async function updateTransaction(
 
 export async function deleteTransaction(id: string): Promise<void> {
   await apiClient.del<void>(`/transactions/${id}`);
+}
+
+export async function getSupportedCategories(): Promise<SupportedCategory[]> {
+  const { categories } = await apiClient.get<{ categories: SupportedCategory[] }>(
+    '/transactions/categories'
+  );
+  return categories;
 }
 
 export async function getBalance(period?: Partial<DatePeriod>): Promise<Balance> {
