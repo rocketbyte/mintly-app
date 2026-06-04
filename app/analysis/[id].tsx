@@ -5,9 +5,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 
 import { Colors } from '@/constants/colors';
 import { useThemeColors } from '@/constants/theme';
-import { useAppStore } from '@/store';
+import { useAppStore, selectIsAdmin } from '@/store';
 import { fmt } from '@/components/primitives';
 import { getAnalysisById } from '@/services/analysis.service';
+import { useAnalysisRunner } from '@/hooks/use-analysis-runner';
 import type { AnalysisSuggestion, TransactionAnalysis } from '@/types/analysis.types';
 
 const URGENCY_LABEL: Record<AnalysisSuggestion['urgency'], string> = {
@@ -63,6 +64,39 @@ export default function AnalysisDetailScreen() {
 
   const bg = isDark ? Colors.backgroundDark : Colors.background;
 
+  const isAdmin = useAppStore(selectIsAdmin);
+  const runner = useAnalysisRunner();
+  const [notice, setNotice] = useState<string | null>(null);
+  const [forbidden, setForbidden] = useState(false);
+
+  const handleRegenerate = async () => {
+    if (state.kind !== 'ready') return;
+    setNotice(null);
+    // Regenerate the report's own day (same workflow the nightly schedule runs).
+    const res = await runner.run({
+      analysisDate: state.analysis.analysisDate,
+      prevGeneratedAt: state.analysis.generatedAt,
+    });
+    switch (res.outcome) {
+      case 'ready':
+      case 'failed':
+        setState({ kind: 'ready', analysis: res.analysis });
+        break;
+      case 'timeout':
+        setNotice('Still generating — it’ll appear here shortly.');
+        break;
+      case 'forbidden':
+        setForbidden(true);
+        setNotice('You don’t have permission to regenerate this report.');
+        break;
+      case 'error':
+        setNotice(res.message ?? 'Could not regenerate. Please try again.');
+        break;
+    }
+  };
+
+  const canRegenerate = isAdmin && !forbidden && state.kind === 'ready';
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: bg }} edges={['top', 'bottom']}>
       <View style={styles.navBar}>
@@ -70,8 +104,20 @@ export default function AnalysisDetailScreen() {
           <Text style={[styles.backText, { color: t.accent }]}>‹ Back</Text>
         </TouchableOpacity>
         <Text style={[styles.navTitle, { color: t.ink }]}>Insight</Text>
-        <View style={styles.backBtn} />
+        {canRegenerate ? (
+          <TouchableOpacity onPress={handleRegenerate} disabled={runner.running} style={styles.regenBtn}>
+            {runner.running ? (
+              <ActivityIndicator size="small" color={t.accent} />
+            ) : (
+              <Text style={[styles.regenText, { color: t.accent }]}>Regenerate</Text>
+            )}
+          </TouchableOpacity>
+        ) : (
+          <View style={styles.backBtn} />
+        )}
       </View>
+
+      {notice ? <Text style={[styles.notice, { color: t.dim }]}>{notice}</Text> : null}
 
       {state.kind === 'loading' && (
         <View style={styles.center}>
@@ -189,6 +235,9 @@ const styles = StyleSheet.create({
   navTitle: { fontSize: 16, fontFamily: 'InterSemiBold' },
   backBtn: { minWidth: 60 },
   backText: { fontSize: 16, fontFamily: 'InterMedium' },
+  regenBtn: { minWidth: 90, alignItems: 'flex-end', paddingVertical: 4 },
+  regenText: { fontSize: 15, fontFamily: 'InterSemiBold' },
+  notice: { fontSize: 13, fontFamily: 'Inter', paddingHorizontal: 16, paddingBottom: 8 },
   scroll: { padding: 16, paddingBottom: 48, gap: 16 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   notFoundTitle: { fontSize: 18, fontFamily: 'InterSemiBold', marginBottom: 6 },

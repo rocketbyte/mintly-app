@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { CATEGORIES, type CategoryKey } from '@/constants/categories';
@@ -12,10 +12,11 @@ import { PeriodPicker } from '@/components/dashboard/PeriodPicker';
 import { HeaderMenu } from '@/components/dashboard/HeaderMenu';
 import { useDashboardData } from '@/hooks/use-dashboard-data';
 import { describePeriod, describePeriodLong } from '@/lib/period';
-import { useAppStore } from '@/store';
+import { useAppStore, selectIsAdmin } from '@/store';
 import type { BudgetCategory, Transaction } from '@/types';
 import type { AnalysisSuggestion, TransactionAnalysis } from '@/types/analysis.types';
 import { useLatestAnalysis } from '@/hooks/use-latest-analysis';
+import { useAnalysisRunner } from '@/hooks/use-analysis-runner';
 import { useLatestMonthlyAnalysis } from '@/hooks/use-latest-monthly-analysis';
 
 const RECENT_LIMIT = 4;
@@ -337,6 +338,24 @@ function CategoriesDonut({ isDark, categories, budgetLimit, pct }: CategoriesDon
 function TipsList({ isDark }: ThemeProps) {
   const t = useThemeColors(isDark);
   const latest = useLatestAnalysis();
+  const isAdmin = useAppStore(selectIsAdmin);
+  const runner = useAnalysisRunner();
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const handleGenerate = async () => {
+    setNotice(null);
+    // No date → server defaults to yesterday (the day the schedule targets).
+    const res = await runner.run({});
+    if (res.outcome === 'ready' || res.outcome === 'failed') {
+      await latest.reload();
+    } else if (res.outcome === 'timeout') {
+      setNotice('Still generating — check back shortly.');
+    } else if (res.outcome === 'forbidden') {
+      setNotice('You don’t have permission to generate insights.');
+    } else if (res.outcome === 'error') {
+      setNotice(res.message ?? 'Could not generate the report.');
+    }
+  };
 
   const cardStyle = [styles.tipCard, { backgroundColor: t.card, borderColor: t.hair }];
 
@@ -363,6 +382,20 @@ function TipsList({ isDark }: ThemeProps) {
           <Text style={[styles.tipBody, { color: t.dim }]}>
             Your first daily insight will appear after 4 AM.
           </Text>
+          {isAdmin ? (
+            <TouchableOpacity
+              onPress={handleGenerate}
+              disabled={runner.running}
+              style={[styles.genBtn, { borderColor: t.accent }]}
+            >
+              {runner.running ? (
+                <ActivityIndicator size="small" color={t.accent} />
+              ) : (
+                <Text style={[styles.genBtnText, { color: t.accent }]}>Generate now</Text>
+              )}
+            </TouchableOpacity>
+          ) : null}
+          {notice ? <Text style={[styles.tipBody, { color: t.dim }]}>{notice}</Text> : null}
         </View>
       </View>
     );
@@ -548,6 +581,17 @@ const styles = StyleSheet.create({
   tipIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   tipTitle: { fontSize: 14, fontFamily: 'InterSemiBold', letterSpacing: -0.2, marginBottom: 2 },
   tipBody: { fontSize: 12, fontFamily: 'Inter', lineHeight: 17 },
+  genBtn: {
+    alignSelf: 'flex-start',
+    marginTop: 8,
+    paddingVertical: 6,
+    paddingHorizontal: 14,
+    borderRadius: 20,
+    borderWidth: 1,
+    minWidth: 110,
+    alignItems: 'center',
+  },
+  genBtnText: { fontSize: 12, fontFamily: 'InterSemiBold' },
 
   recentHeader: {
     flexDirection: 'row',
