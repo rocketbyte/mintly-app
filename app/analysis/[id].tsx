@@ -9,6 +9,7 @@ import { useAppStore, selectIsAdmin } from '@/store';
 import { fmt } from '@/components/primitives';
 import { getAnalysisById } from '@/services/analysis.service';
 import { useAnalysisRunner } from '@/hooks/use-analysis-runner';
+import { RefreshIcon } from '@/components/icons/RefreshIcon';
 import type { AnalysisSuggestion, TransactionAnalysis } from '@/types/analysis.types';
 
 const URGENCY_LABEL: Record<AnalysisSuggestion['urgency'], string> = {
@@ -105,11 +106,17 @@ export default function AnalysisDetailScreen() {
         </TouchableOpacity>
         <Text style={[styles.navTitle, { color: t.ink }]}>Insight</Text>
         {canRegenerate ? (
-          <TouchableOpacity onPress={handleRegenerate} disabled={runner.running} style={styles.regenBtn}>
+          <TouchableOpacity
+            onPress={handleRegenerate}
+            disabled={runner.running}
+            style={styles.regenBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Regenerate report"
+          >
             {runner.running ? (
               <ActivityIndicator size="small" color={t.accent} />
             ) : (
-              <Text style={[styles.regenText, { color: t.accent }]}>Regenerate</Text>
+              <RefreshIcon color={t.accent} size={20} />
             )}
           </TouchableOpacity>
         ) : (

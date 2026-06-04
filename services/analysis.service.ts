@@ -103,3 +103,62 @@ export async function runAndPollAnalysis(opts: RunAndPollOptions = {}): Promise<
   }
   return { outcome: 'timeout' };
 }
+
+/** Discriminated outcome of triggering a monthly analysis run and polling it. */
+export type MonthlyRunOutcome =
+  | { outcome: 'ready'; analysis: MonthlyAnalysis }
+  | { outcome: 'failed'; analysis: MonthlyAnalysis; failureReason?: string }
+  | { outcome: 'timeout' }
+  | { outcome: 'forbidden' }
+  | { outcome: 'error'; message: string };
+
+export interface RunAndPollMonthlyOptions {
+  /** Target month. Omit both to let the server default to the current month. */
+  year?: number;
+  month?: number;
+  /** Wait for a row strictly newer than this `generatedAt` (regenerate case). */
+  prevGeneratedAt?: string;
+  timeoutMs?: number;
+  intervalMs?: number;
+  sleep?: (ms: number) => Promise<void>;
+}
+
+/**
+ * Triggers `POST /api/analyses/monthly/run` (the same workflow the schedule
+ * runs) and polls the monthly read API until the targeted month reports
+ * `ready`/`failed` or the budget elapses. Like the daily helper, `prevGeneratedAt`
+ * guards against observing the stale pre-regeneration row.
+ */
+export async function runAndPollMonthly(opts: RunAndPollMonthlyOptions = {}): Promise<MonthlyRunOutcome> {
+  const { year, month, prevGeneratedAt, timeoutMs = 90_000, intervalMs = 4_000 } = opts;
+  const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  const hasMonth = year != null && month != null;
+
+  try {
+    const body: { year?: number; month?: number } = {};
+    if (year != null) body.year = year;
+    if (month != null) body.month = month;
+    await runMonthlyAnalysisNow(body);
+  } catch (err: any) {
+    if (err?.status === 403) return { outcome: 'forbidden' };
+    return { outcome: 'error', message: err?.message ?? 'Failed to start monthly analysis' };
+  }
+
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    await sleep(intervalMs);
+    let analysis: MonthlyAnalysis | null;
+    try {
+      analysis = hasMonth
+        ? await getMonthlyAnalysis({ year: year as number, month: month as number })
+        : await getLatestMonthlyAnalysis();
+    } catch {
+      continue; // transient read error — keep polling within the budget
+    }
+    if (analysis && (!prevGeneratedAt || analysis.generatedAt > prevGeneratedAt)) {
+      if (analysis.status === 'ready') return { outcome: 'ready', analysis };
+      if (analysis.status === 'failed') return { outcome: 'failed', analysis, failureReason: analysis.failureReason };
+    }
+  }
+  return { outcome: 'timeout' };
+}

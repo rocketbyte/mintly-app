@@ -17,7 +17,9 @@ import type { BudgetCategory, Transaction } from '@/types';
 import type { AnalysisSuggestion, TransactionAnalysis } from '@/types/analysis.types';
 import { useLatestAnalysis } from '@/hooks/use-latest-analysis';
 import { useAnalysisRunner } from '@/hooks/use-analysis-runner';
+import { useMonthlyAnalysisRunner } from '@/hooks/use-monthly-analysis-runner';
 import { useLatestMonthlyAnalysis } from '@/hooks/use-latest-monthly-analysis';
+import { RefreshIcon } from '@/components/icons/RefreshIcon';
 
 const RECENT_LIMIT = 4;
 
@@ -243,6 +245,29 @@ function BudgetHero({ data }: DashboardCardProps) {
 function AiNote({ isDark }: ThemeProps) {
   const t = useThemeColors(isDark);
   const latest = useLatestMonthlyAnalysis();
+  const isAdmin = useAppStore(selectIsAdmin);
+  const runner = useMonthlyAnalysisRunner();
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const handleRefresh = async () => {
+    setNotice(null);
+    const current =
+      latest.status === 'ready' || latest.status === 'failed' ? latest.analysis : null;
+    const res = await runner.run({
+      year: current?.year,
+      month: current?.month,
+      prevGeneratedAt: current?.generatedAt,
+    });
+    if (res.outcome === 'ready' || res.outcome === 'failed') {
+      await latest.reload();
+    } else if (res.outcome === 'timeout') {
+      setNotice('Still generating — check back shortly.');
+    } else if (res.outcome === 'forbidden') {
+      setNotice('You don’t have permission to generate the monthly note.');
+    } else if (res.outcome === 'error') {
+      setNotice(res.message ?? 'Could not generate the monthly note.');
+    }
+  };
 
   let body: React.ReactNode;
   if (latest.status === 'loading') {
@@ -271,13 +296,31 @@ function AiNote({ isDark }: ThemeProps) {
 
   return (
     <View style={[styles.aiCard, { backgroundColor: t.aiBg, borderColor: t.aiBorder }]}>
-      <View style={styles.aiHeader}>
-        <View style={[styles.aiDot, { backgroundColor: t.accent }]}>
-          <Text style={{ color: '#FFF', fontSize: 10 }}>✦</Text>
+      <View style={[styles.aiHeader, { justifyContent: 'space-between' }]}>
+        <View style={styles.aiHeaderLeft}>
+          <View style={[styles.aiDot, { backgroundColor: t.accent }]}>
+            <Text style={{ color: '#FFF', fontSize: 10 }}>✦</Text>
+          </View>
+          <Text style={[styles.aiLabel, { color: t.accent }]}>MINTLY · MONTHLY NOTE</Text>
         </View>
-        <Text style={[styles.aiLabel, { color: t.accent }]}>MINTLY · MONTHLY NOTE</Text>
+        {isAdmin ? (
+          <TouchableOpacity
+            onPress={handleRefresh}
+            disabled={runner.running}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel="Regenerate monthly note"
+          >
+            {runner.running ? (
+              <ActivityIndicator size="small" color={t.accent} />
+            ) : (
+              <RefreshIcon color={t.accent} size={16} />
+            )}
+          </TouchableOpacity>
+        ) : null}
       </View>
       {body}
+      {notice ? <Text style={[styles.aiBody, { color: t.dim, marginTop: 8, fontSize: 13 }]}>{notice}</Text> : null}
     </View>
   );
 }
@@ -344,8 +387,14 @@ function TipsList({ isDark }: ThemeProps) {
 
   const handleGenerate = async () => {
     setNotice(null);
-    // No date → server defaults to yesterday (the day the schedule targets).
-    const res = await runner.run({});
+    // Regenerate the shown day when present; otherwise generate (server defaults
+    // to yesterday — the day the schedule targets).
+    const current =
+      latest.status === 'ready' || latest.status === 'failed' ? latest.analysis : null;
+    const res = await runner.run({
+      analysisDate: current?.analysisDate,
+      prevGeneratedAt: current?.generatedAt,
+    });
     if (res.outcome === 'ready' || res.outcome === 'failed') {
       await latest.reload();
     } else if (res.outcome === 'timeout') {
@@ -382,20 +431,6 @@ function TipsList({ isDark }: ThemeProps) {
           <Text style={[styles.tipBody, { color: t.dim }]}>
             Your first daily insight will appear after 4 AM.
           </Text>
-          {isAdmin ? (
-            <TouchableOpacity
-              onPress={handleGenerate}
-              disabled={runner.running}
-              style={[styles.genBtn, { borderColor: t.accent }]}
-            >
-              {runner.running ? (
-                <ActivityIndicator size="small" color={t.accent} />
-              ) : (
-                <Text style={[styles.genBtnText, { color: t.accent }]}>Generate now</Text>
-              )}
-            </TouchableOpacity>
-          ) : null}
-          {notice ? <Text style={[styles.tipBody, { color: t.dim }]}>{notice}</Text> : null}
         </View>
       </View>
     );
@@ -452,8 +487,26 @@ function TipsList({ isDark }: ThemeProps) {
 
   return (
     <>
-      <Text style={[styles.tipHeader, { color: t.dim }]}>SUGGESTIONS</Text>
+      <View style={styles.insightHeaderRow}>
+        <Text style={[styles.tipHeader, { color: t.dim }]}>SUGGESTIONS</Text>
+        {isAdmin ? (
+          <TouchableOpacity
+            onPress={handleGenerate}
+            disabled={runner.running}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel="Regenerate daily insight"
+          >
+            {runner.running ? (
+              <ActivityIndicator size="small" color={t.dim} />
+            ) : (
+              <RefreshIcon color={t.dim} size={16} />
+            )}
+          </TouchableOpacity>
+        ) : null}
+      </View>
       {content}
+      {notice ? <Text style={[styles.tipBody, { color: t.dim, marginTop: 6 }]}>{notice}</Text> : null}
     </>
   );
 }
@@ -540,6 +593,7 @@ const styles = StyleSheet.create({
 
   aiCard: { borderRadius: 20, padding: 18, marginBottom: 12, borderWidth: 0.5 },
   aiHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
+  aiHeaderLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   aiDot: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   aiLabel: { fontSize: 11, fontFamily: 'InterBold', letterSpacing: 0.6 },
   aiBody: { fontSize: 15, fontFamily: 'Inter', lineHeight: 22, letterSpacing: -0.2 },
@@ -581,17 +635,7 @@ const styles = StyleSheet.create({
   tipIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   tipTitle: { fontSize: 14, fontFamily: 'InterSemiBold', letterSpacing: -0.2, marginBottom: 2 },
   tipBody: { fontSize: 12, fontFamily: 'Inter', lineHeight: 17 },
-  genBtn: {
-    alignSelf: 'flex-start',
-    marginTop: 8,
-    paddingVertical: 6,
-    paddingHorizontal: 14,
-    borderRadius: 20,
-    borderWidth: 1,
-    minWidth: 110,
-    alignItems: 'center',
-  },
-  genBtnText: { fontSize: 12, fontFamily: 'InterSemiBold' },
+  insightHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
 
   recentHeader: {
     flexDirection: 'row',
