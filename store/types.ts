@@ -2,8 +2,6 @@ import type {
   Alert,
   AuthStatus,
   Balance,
-  Budget,
-  BudgetDraft,
   ChatMessage,
   Me,
   Transaction,
@@ -31,12 +29,6 @@ export interface TransactionsSlice {
   fetchMoreTransactions: () => Promise<void>;
   addTransaction: (draft: TransactionDraft) => Promise<void>;
   removeTransaction: (id: string) => Promise<void>;
-}
-
-export interface BudgetSlice {
-  budget: Budget | null;
-  fetchBudget: () => Promise<void>;
-  saveBudget: (draft: BudgetDraft) => Promise<Budget>;
 }
 
 export interface AlertsSlice {
@@ -70,7 +62,6 @@ export interface UiSlice {
 
 export type RootState = AuthSlice &
   TransactionsSlice &
-  BudgetSlice &
   AlertsSlice &
   DashboardSlice &
   ChatSlice &

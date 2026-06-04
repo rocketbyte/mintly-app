@@ -11,6 +11,8 @@ import {
 import type { StateCreator } from 'zustand';
 import { apiClient } from '@/lib/api-client';
 import { getAuthClient } from '@/lib/firebase';
+import { queryClient } from '@/lib/query-client';
+import { budgetKeys } from '@/hooks/useBudget';
 import * as ApiService from '@/services';
 import { AuthStatus } from '@/types';
 import type { AuthSlice, RootState } from '@/store/types';
@@ -56,13 +58,15 @@ export const createAuthSlice: StateCreator<RootState, [], [], AuthSlice> = (set,
 
       if (!firebaseUser) {
         apiClient.setTokenProvider(null);
+        // Budget lives in TanStack Query, not the store — drop it from the cache
+        // so a different user signing in next never sees stale budget data.
+        queryClient.removeQueries({ queryKey: budgetKeys.all });
         set({
           user: null,
           me: null,
           authStatus: AuthStatus.Unauthenticated,
           transactions: [],
           transactionTotal: 0,
-          budget: null,
           alerts: [],
           dashboardTransactions: [],
           balance: null,
@@ -83,7 +87,6 @@ export const createAuthSlice: StateCreator<RootState, [], [], AuthSlice> = (set,
         set({ user: profile, me, authStatus: AuthStatus.Authenticated });
         await Promise.all([
           get().fetchTransactions(),
-          get().fetchBudget(),
           get().fetchAlerts(),
           get().fetchDashboard(),
         ]);

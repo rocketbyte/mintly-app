@@ -88,7 +88,7 @@ function WebLayout() {
         <View style={{ gap: 2, marginBottom: 10 }}>
           <Pressable
             style={[webStyles.navItem]}
-            onPress={() => router.push('/budget-setup' as any)}
+            onPress={() => router.push('/(tabs)/budget' as any)}
           >
             <Icon name="settings" size={16} color={t.dim} strokeWidth={1.6} />
             <Text style={[webStyles.navLabel, { color: t.dim }]}>Budget & Settings</Text>
@@ -154,6 +154,7 @@ function MobileLayout() {
           </View>
         ),
       }} />
+      <Tabs.Screen name="budget"       options={{ title: 'Budget',   tabBarIcon: (p) => <TabIcon name="settings" {...p} /> }} />
     </Tabs>
   );
 }

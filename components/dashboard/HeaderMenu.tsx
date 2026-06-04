@@ -50,7 +50,7 @@ export function HeaderMenu({ visible, onClose, isDark }: HeaderMenuProps) {
 
   const handleBudgetSettings = () => {
     onClose();
-    router.push('/budget-setup');
+    router.push('/(tabs)/budget' as never);
   };
 
   return (

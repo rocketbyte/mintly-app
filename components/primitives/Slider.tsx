@@ -46,49 +46,68 @@ export function Slider({
 }: SliderProps) {
   const widthRef = useRef(0);
   const [, setMeasured] = useState(0);
-  // Keep the latest value/handlers reachable from the (once-created) responder.
+  // The PanResponder is created once, so anything it reads MUST come through a
+  // ref that we refresh every render. Otherwise it captures first-render props
+  // (e.g. max=0 / disabled=true while data is still loading) and never updates.
   const valueRef = useRef(value);
   valueRef.current = value;
   const startValueRef = useRef(value);
+  const minRef = useRef(min);
+  minRef.current = min;
+  const maxRef = useRef(max);
+  maxRef.current = max;
+  const stepRef = useRef(step);
+  stepRef.current = step;
+  const disabledRef = useRef(disabled);
+  disabledRef.current = disabled;
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  const onCompleteRef = useRef(onSlidingComplete);
+  onCompleteRef.current = onSlidingComplete;
 
-  const clampToStep = useCallback(
-    (raw: number) => {
-      const clamped = Math.max(min, Math.min(max, raw));
-      const stepped = Math.round((clamped - min) / step) * step + min;
-      return Math.max(min, Math.min(max, stepped));
+  // Stable (empty-deps) but reads live bounds via refs.
+  const clampToStep = useCallback((raw: number) => {
+    const lo = minRef.current;
+    const hi = maxRef.current;
+    const st = stepRef.current || 1;
+    const clamped = Math.max(lo, Math.min(hi, raw));
+    const stepped = Math.round((clamped - lo) / st) * st + lo;
+    return Math.max(lo, Math.min(hi, stepped));
+  }, []);
+
+  const valueFromLocationX = useCallback(
+    (x: number): number => {
+      const w = widthRef.current;
+      if (w <= 0) return valueRef.current;
+      const ratio = Math.max(0, Math.min(1, x / w));
+      return clampToStep(minRef.current + ratio * (maxRef.current - minRef.current));
     },
-    [min, max, step],
+    [clampToStep],
   );
-  const clampRef = useRef(clampToStep);
-  clampRef.current = clampToStep;
-
-  const valueFromLocationX = (x: number): number => {
-    const w = widthRef.current;
-    if (w <= 0) return valueRef.current;
-    const ratio = Math.max(0, Math.min(1, x / w));
-    return clampRef.current(min + ratio * (max - min));
-  };
+  const valueFromLocationXRef = useRef(valueFromLocationX);
+  valueFromLocationXRef.current = valueFromLocationX;
 
   const responder = useRef(
     PanResponder.create({
-      onStartShouldSetPanResponder: () => !disabled,
-      onMoveShouldSetPanResponder: () => !disabled,
+      onStartShouldSetPanResponder: () => !disabledRef.current,
+      onMoveShouldSetPanResponder: () => !disabledRef.current,
       onPanResponderGrant: (e: GestureResponderEvent) => {
-        const next = valueFromLocationX(e.nativeEvent.locationX);
+        const next = valueFromLocationXRef.current(e.nativeEvent.locationX);
         startValueRef.current = next;
-        onChange(next);
+        onChangeRef.current(next);
       },
       onPanResponderMove: (_e: GestureResponderEvent, gesture: PanResponderGestureState) => {
         const w = widthRef.current;
         if (w <= 0) return;
-        const delta = (gesture.dx / w) * (max - min);
-        onChange(clampRef.current(startValueRef.current + delta));
+        const span = maxRef.current - minRef.current;
+        const delta = (gesture.dx / w) * span;
+        onChangeRef.current(clampToStep(startValueRef.current + delta));
       },
       onPanResponderRelease: () => {
-        onSlidingComplete?.(valueRef.current);
+        onCompleteRef.current?.(valueRef.current);
       },
       onPanResponderTerminate: () => {
-        onSlidingComplete?.(valueRef.current);
+        onCompleteRef.current?.(valueRef.current);
       },
     }),
   ).current;
