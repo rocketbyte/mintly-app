@@ -8,8 +8,8 @@ import * as Haptics from 'expo-haptics';
 import { useThemeColors, type Theme } from '@/constants/theme';
 import { useAppStore } from '@/store';
 import { ChatAuthor, type ChatMessage } from '@/types';
-import { CATEGORIES, type CategoryKey } from '@/constants/categories';
-import { CategoryIcon } from '@/components/icons';
+import { resolveCategory } from '@/constants/categories';
+import { CategoryBadge } from '@/components/CategoryBadge';
 import { fmt } from '@/components/primitives';
 
 const SUGGESTIONS = [
@@ -201,17 +201,11 @@ const Bubble = ({ msg, t, isDark, isStreaming }: BubbleProps) => {
         </View>
         {msg.receipt && (
           <View style={[styles.receipt, { backgroundColor: isDark ? 'rgba(245,241,232,0.05)' : '#FAF7F2', borderColor: t.hair }]}>
-            <View style={[styles.receiptTile, { backgroundColor: CATEGORIES[msg.receipt.category!]?.tint ?? '#EEE' }]}>
-              <CategoryIcon
-                category={(msg.receipt.category as CategoryKey) ?? 'other'}
-                color={CATEGORIES[msg.receipt.category!]?.color ?? '#1A1815'}
-                size={18}
-              />
-            </View>
+            <CategoryBadge category={msg.receipt.category ?? 'other'} size={32} radius={8} />
             <View style={{ flex: 1 }}>
               <Text style={[styles.receiptMerchant, { color: t.ink }]}>{msg.receipt.merchant}</Text>
               <Text style={[styles.receiptCat, { color: t.dim, fontFamily: 'JetBrainsMono' }]}>
-                {CATEGORIES[msg.receipt.category!]?.label}
+                {resolveCategory(msg.receipt.category).label}
               </Text>
             </View>
             <Text style={[styles.receiptAmt, { color: t.ink, fontFamily: 'JetBrainsMonoMedium' }]}>
@@ -274,7 +268,6 @@ const styles = StyleSheet.create({
     marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 10,
     padding: 10, borderRadius: 10, borderWidth: 0.5,
   },
-  receiptTile: { width: 32, height: 32, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   receiptMerchant: { fontSize: 13, fontFamily: 'InterSemiBold' },
   receiptCat: { fontSize: 11, marginTop: 1 },
   receiptAmt: { fontSize: 14, fontFamily: 'InterBold' },

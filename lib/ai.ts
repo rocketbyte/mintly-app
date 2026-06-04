@@ -26,10 +26,12 @@ export function parseExpenseFromText(text: string): ParsedExpense | null {
   else if (/groceries|whole foods|trader|market/.test(lc)) category = 'groceries';
   else if (/lyft|uber|subway|mta|transit|bike|gas/.test(lc)) category = 'transport';
   else if (/doctor|pharmacy|gym|equinox|medical|hospital/.test(lc)) category = 'health';
-  else if (/netflix|spotify|movie|ticket|concert/.test(lc)) category = 'entertainment';
+  else if (/netflix|spotify|subscription|membership/.test(lc)) category = 'subscriptions';
+  else if (/movie|ticket|concert/.test(lc)) category = 'entertainment';
   else if (/amazon|store|shop|mall/.test(lc)) category = 'shopping';
-  else if (/bill|electric|water|phone|internet|subscription/.test(lc)) category = 'services';
-  else if (/rent|landlord|mortgage/.test(lc)) category = 'home';
+  else if (/flight|hotel|airbnb|airline|trip/.test(lc)) category = 'travel';
+  else if (/bill|electric|water|phone|internet|utility/.test(lc)) category = 'bills';
+  else if (/rent|landlord|mortgage/.test(lc)) category = 'housing';
 
   return { amount, merchant, category };
 }

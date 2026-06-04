@@ -2,10 +2,10 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { format } from 'date-fns';
-import { CATEGORIES, type CategoryKey } from '@/constants/categories';
+import { resolveCategory } from '@/constants/categories';
 import { useThemeColors } from '@/constants/theme';
 import { fmt } from '@/components/primitives';
-import { CategoryIcon } from '@/components/icons';
+import { CategoryBadge } from '@/components/CategoryBadge';
 import type { Transaction } from '@/types';
 
 interface RecentTransactionsCardProps {
@@ -32,7 +32,7 @@ export function RecentTransactionsCard({
       </View>
 
       {items.map((tx, index) => {
-        const category = CATEGORIES[tx.category as CategoryKey];
+        const category = resolveCategory(tx.category);
         const isLast = index === items.length - 1;
         return (
           <View
@@ -42,19 +42,13 @@ export function RecentTransactionsCard({
               !isLast && { borderBottomColor: t.hair, borderBottomWidth: 0.5 },
             ]}
           >
-            <View style={[styles.tile, { backgroundColor: category?.tint ?? '#EEE' }]}>
-              <CategoryIcon
-                category={(tx.category as CategoryKey) ?? 'other'}
-                color={category?.color ?? '#1A1815'}
-                size={16}
-              />
-            </View>
+            <CategoryBadge category={tx.category} size={30} radius={8} />
             <View style={styles.rowMain}>
               <Text style={[styles.merchant, { color: t.ink }]} numberOfLines={1}>
                 {tx.merchant}
               </Text>
               <Text style={[styles.meta, { color: t.dim }]}>
-                {format(new Date(tx.transactionDate), 'MMM d')} · {category?.label}
+                {format(new Date(tx.transactionDate), 'MMM d')} · {category.label}
               </Text>
             </View>
             <Text
@@ -84,7 +78,6 @@ const styles = StyleSheet.create({
   seeAll: { fontSize: 12, fontFamily: 'InterSemiBold' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
   rowMain: { flex: 1, minWidth: 0 },
-  tile: { width: 30, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   tileEmoji: { fontSize: 14 },
   merchant: { fontSize: 13, fontFamily: 'InterMedium' },
   meta: { fontSize: 11, fontFamily: 'Inter', marginTop: 1 },

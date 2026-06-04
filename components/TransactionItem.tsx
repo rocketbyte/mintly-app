@@ -1,12 +1,12 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Colors } from '@/constants/colors';
-import { CATEGORIES, type CategoryKey } from '@/constants/categories';
+import { resolveCategory } from '@/constants/categories';
 import { Transaction } from '@/types';
 import { fmt } from './primitives';
 import { format } from 'date-fns';
 import { localTimeOf } from '@/lib/period';
-import { CategoryIcon } from '@/components/icons';
+import { CategoryBadge } from '@/components/CategoryBadge';
 
 interface TransactionItemProps {
   transaction: Transaction;
@@ -16,7 +16,7 @@ interface TransactionItemProps {
 }
 
 const TransactionItem: React.FC<TransactionItemProps> = ({ transaction, dark, onPress, showDate = false }) => {
-  const cat = CATEGORIES[transaction.category as keyof typeof CATEGORIES] ?? CATEGORIES.other;
+  const cat = resolveCategory(transaction.category);
   const isIncome = transaction.amount > 0;
 
   return (
@@ -25,9 +25,7 @@ const TransactionItem: React.FC<TransactionItemProps> = ({ transaction, dark, on
       onPress={onPress}
       activeOpacity={0.75}
     >
-      <View style={[styles.tile, { backgroundColor: cat.tint }]}>
-        <CategoryIcon category={transaction.category as CategoryKey} color={cat.color} size={20} />
-      </View>
+      <CategoryBadge category={transaction.category} size={42} radius={12} style={styles.tileSpacing} />
 
       <View style={styles.info}>
         <Text style={[styles.merchant, { color: dark ? Colors.inkDark : Colors.ink }]} numberOfLines={1}>
@@ -63,12 +61,7 @@ const styles = StyleSheet.create({
     marginBottom: 2,
     borderRadius: 12,
   },
-  tile: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
+  tileSpacing: {
     marginRight: 12,
   },
   info: {

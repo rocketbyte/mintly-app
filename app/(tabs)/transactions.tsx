@@ -5,12 +5,13 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useThemeColors } from '@/constants/theme';
-import { CATEGORIES, CATEGORY_LIST } from '@/constants/categories';
+import { CATEGORY_LIST, resolveCategory, resolveCategoryKey } from '@/constants/categories';
 import { useAppStore, useIsAdmin } from '@/store';
 import { fmt } from '@/components/primitives';
 import { format, subDays, isAfter, startOfMonth } from 'date-fns';
 import { localDateOf, localTimeOf } from '@/lib/period';
-import { CategoryIcon, TrashIcon } from '@/components/icons';
+import { TrashIcon } from '@/components/icons';
+import { CategoryBadge } from '@/components/CategoryBadge';
 
 const DATE_CHIPS = [
   { id: 'all', label: 'All' },
@@ -67,7 +68,7 @@ export default function TransactionsScreen() {
       txs = txs.filter((t) => new Date(t.transactionDate) >= monthStart);
     }
 
-    if (catFilter !== 'all') txs = txs.filter((t) => t.category === catFilter);
+    if (catFilter !== 'all') txs = txs.filter((t) => resolveCategoryKey(t.category) === catFilter);
 
     if (query.trim()) {
       const q = query.toLowerCase();
@@ -188,7 +189,7 @@ export default function TransactionsScreen() {
             );
           }}
           renderItem={({ item, index, section }) => {
-            const cat = CATEGORIES[item.category];
+            const cat = resolveCategory(item.category);
             const isLast = index === section.data.length - 1;
             return (
               <View style={[
@@ -198,9 +199,7 @@ export default function TransactionsScreen() {
                 isLast && styles.txLast,
               ]}>
                 <View style={[styles.txInner, !isLast && { borderBottomWidth: 0.5, borderBottomColor: t.hair }]}>
-                  <View style={[styles.tile, { backgroundColor: cat?.tint ?? '#EEE' }]}>
-                    <CategoryIcon category={item.category} color={cat?.color ?? '#1A1815'} size={18} />
-                  </View>
+                  <CategoryBadge category={item.category} size={38} radius={10} />
 
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <View style={styles.txMerchantRow}>
@@ -214,7 +213,7 @@ export default function TransactionsScreen() {
                       )}
                     </View>
                     <Text style={[styles.catMeta, { color: t.dim }]}>
-                      {cat?.label ?? item.category} · {localTimeOf(item.transactionDate)}{item.note ? ` · ${item.note}` : ''}
+                      {cat.label} · {localTimeOf(item.transactionDate)}{item.note ? ` · ${item.note}` : ''}
                     </Text>
                   </View>
 
@@ -293,14 +292,6 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingHorizontal: 14,
     paddingVertical: 12,
-  },
-  tile: {
-    width: 38,
-    height: 38,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
   },
   txMerchantRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 2 },
   merchant: { fontSize: 15, fontFamily: 'InterMedium', letterSpacing: -0.2, flexShrink: 1 },

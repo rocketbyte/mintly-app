@@ -12,17 +12,18 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 import { Colors } from '@/constants/colors';
-import { CATEGORY_LIST, type CategoryKey } from '@/constants/categories';
+import { CATEGORIES, EXPENSE_CATEGORY_KEYS, type CategoryKey } from '@/constants/categories';
 import { useAppStore } from '@/store';
 import { useThemeColors } from '@/constants/theme';
 import { fmt } from '@/components/primitives';
 import { Slider } from '@/components/primitives/Slider';
+import { CategoryBadge } from '@/components/CategoryBadge';
 import { useCurrentBudget, useSaveBudget } from '@/hooks/useBudget';
 
 const CATEGORY_STEP = 25;
 const DAYS_IN_MONTH = 30;
 
-const EXPENSE_CATEGORIES = CATEGORY_LIST.filter((c) => c.key !== 'income' && c.key !== 'other');
+const EXPENSE_CATEGORIES = EXPENSE_CATEGORY_KEYS.map((k) => CATEGORIES[k]);
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -207,9 +208,7 @@ export default function BudgetScreen() {
               return (
                 <View key={cat.key} style={styles.catRow}>
                   <View style={styles.catHeader}>
-                    <View style={[styles.catTile, { backgroundColor: cat.tint }]}>
-                      <Text style={{ fontSize: 16 }}>{cat.emoji}</Text>
-                    </View>
+                    <CategoryBadge category={cat.key} size={36} radius={10} />
                     <Text style={[styles.catName, { color: ink }]}>{cat.label}</Text>
                     <Text style={[styles.catValue, { color: ink }]}>{fmt(value, { cents: false })}</Text>
                   </View>
@@ -334,13 +333,6 @@ const styles = StyleSheet.create({
     borderBottomColor: 'rgba(0,0,0,0.05)',
   },
   catHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 2 },
-  catTile: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   catName: { flex: 1, fontSize: 14, fontFamily: 'InterMedium' },
   catValue: { fontSize: 14, fontFamily: 'JetBrainsMonoMedium' },
   toggleRow: {
