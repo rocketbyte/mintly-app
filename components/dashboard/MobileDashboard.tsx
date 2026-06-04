@@ -197,7 +197,6 @@ function BudgetHero({ data }: DashboardCardProps) {
   const stats = [
     { label: 'REMAINING', value: fmt(data.remaining, { cents: false }), color: t.ink },
     { label: 'DAILY AVG', value: fmt(data.dailyAvg, { cents: false }), color: t.ink },
-    { label: 'PACE', value: '+4%', color: t.neg },
   ];
 
   return (

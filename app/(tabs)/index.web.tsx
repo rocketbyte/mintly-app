@@ -108,7 +108,7 @@ function KpiRow({ data }: KpiRowProps) {
       sub: `of ${fmt(data.budgetLimit, { cents: false })}`,
       color: t.neg,
     },
-    { label: 'Daily avg', value: fmt(data.dailyAvg, { cents: false }), sub: '+4% vs March', color: t.ink },
+    { label: 'Daily avg', value: fmt(data.dailyAvg, { cents: false }), sub: `${data.daysLeft}d left`, color: t.ink },
   ];
   return (
     <View style={styles.kpiRow}>

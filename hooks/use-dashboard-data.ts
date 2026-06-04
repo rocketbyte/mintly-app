@@ -4,9 +4,6 @@ import { useCurrentBudget } from '@/hooks/useBudget';
 import type { Balance, Budget, BudgetCategory, Transaction } from '@/types';
 import type { DatePeriod } from '@/lib/period';
 
-const DEFAULT_BUDGET_LIMIT = 3800;
-const DEFAULT_DAYS_ELAPSED = 18;
-const DEFAULT_DAYS_LEFT = 12;
 const TOP_CATEGORIES_COUNT = 6;
 
 export interface DashboardData {
@@ -52,10 +49,16 @@ export function useDashboardData(): DashboardData {
   );
 
   // Budget cap and remaining balance are server-computed (carry-forward aware).
-  // `balance = totalBudget − totalSpent`; fall back only when no budget is set.
-  const budgetLimit = budget?.totalBudget ?? DEFAULT_BUDGET_LIMIT;
+  // No budget set ⇒ 0, never a fabricated default.
+  const budgetLimit = budget?.totalBudget ?? 0;
   const remaining = budget ? budget.balance : budgetLimit - totalSpent;
-  const dailyAvg = totalSpent / DEFAULT_DAYS_ELAPSED;
+
+  // Day figures come from the real current-month calendar, not hardcoded values.
+  const now = new Date();
+  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const daysElapsed = now.getDate();
+  const daysLeft = Math.max(0, daysInMonth - daysElapsed);
+  const dailyAvg = daysElapsed > 0 ? totalSpent / daysElapsed : 0;
   const pct = budgetLimit > 0 ? (totalSpent / budgetLimit) * 100 : 0;
 
   return {
@@ -69,7 +72,7 @@ export function useDashboardData(): DashboardData {
     totalSpent,
     budgetLimit,
     remaining,
-    daysLeft: DEFAULT_DAYS_LEFT,
+    daysLeft,
     dailyAvg,
     pct,
   };
