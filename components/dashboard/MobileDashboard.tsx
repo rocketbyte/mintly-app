@@ -12,7 +12,7 @@ import { LinkGmailCard } from '@/components/LinkGmailCard';
 import { PeriodPicker } from '@/components/dashboard/PeriodPicker';
 import { HeaderMenu } from '@/components/dashboard/HeaderMenu';
 import { useDashboardData } from '@/hooks/use-dashboard-data';
-import { describePeriod, describePeriodLong } from '@/lib/period';
+import { describePeriod, describePeriodLong, utcYesterdayDate } from '@/lib/period';
 import { useIsAdmin, useMe } from '@/hooks/use-me';
 import type { BudgetCategory, Transaction } from '@/types';
 import type { AnalysisSuggestion, TransactionAnalysis } from '@/types/analysis.types';
@@ -387,13 +387,18 @@ function TipsList({ isDark }: ThemeProps) {
 
   const handleGenerate = async () => {
     setNotice(null);
-    // Regenerate the shown day when present; otherwise generate (server defaults
-    // to yesterday — the day the schedule targets).
+    // The dashboard insight always targets yesterday (the day the nightly
+    // schedule runs), independent of which day the shown report is for. A daily
+    // analysis is unique by date, so this produces or replaces yesterday's report
+    // and it becomes the latest shown. `prevGeneratedAt` guards staleness only
+    // when the shown report is already yesterday's (a true regenerate). The
+    // detail page's own refresh, by contrast, regenerates the viewed report's date.
+    const yesterday = utcYesterdayDate();
     const current =
       latest.status === 'ready' || latest.status === 'failed' ? latest.analysis : null;
     const res = await runner.run({
-      analysisDate: current?.analysisDate,
-      prevGeneratedAt: current?.generatedAt,
+      analysisDate: yesterday,
+      prevGeneratedAt: current?.analysisDate === yesterday ? current.generatedAt : undefined,
     });
     if (res.outcome === 'ready' || res.outcome === 'failed') {
       await latest.reload();

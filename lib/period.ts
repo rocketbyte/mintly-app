@@ -12,6 +12,17 @@ export function toIsoDate(date: Date): string {
 }
 
 /**
+ * UTC date string (YYYY-MM-DD) for yesterday. Mirrors the backend's run default
+ * (`/api/analyses/run`) so a daily-analysis run and its date-scoped poll target
+ * the same unique `(userId, analysisDate)` row.
+ */
+export function utcYesterdayDate(now: Date = new Date()): string {
+  const d = new Date(now);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
+
+/**
  * Local-TZ date string (YYYY-MM-DD) for a UTC ISO instant. Used to
  * group/filter transactions by "the user's calendar day" without ever
  * leaking server TZ into the UI.
