@@ -1,18 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import Animated, { FadeIn, FadeInRight } from 'react-native-reanimated';
 
 import { useThemeColors } from '@/constants/theme';
+import { BottomSheet } from '@/components/BottomSheet';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import { TrashIcon } from '@/components/icons';
 import { resolveCategoryKey } from '@/constants/categories';
@@ -86,16 +78,7 @@ export function TransactionActionsMenu({
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable
-          onPress={(e) => e.stopPropagation()}
-          style={[styles.sheet, { backgroundColor: t.card, borderColor: t.hair }]}
-        >
+    <BottomSheet visible={visible} onClose={onClose} isDark={isDark}>
           <View style={styles.headerRow}>
             {view !== 'main' && (
               <Pressable
@@ -121,7 +104,7 @@ export function TransactionActionsMenu({
           <View style={[styles.divider, { backgroundColor: t.hair }]} />
 
           {view === 'main' ? (
-            <View>
+            <Animated.View key="main" entering={FadeIn.duration(160)}>
               <MenuRow
                 color={t.ink}
                 label={isIncome ? 'Mark as expense' : 'Mark as income'}
@@ -154,9 +137,9 @@ export function TransactionActionsMenu({
                 }}
                 icon={<TrashIcon color="#9A5C5C" size={18} />}
               />
-            </View>
+            </Animated.View>
           ) : view === 'comment' ? (
-            <View style={styles.commentWrap}>
+            <Animated.View key="comment" entering={FadeInRight.duration(190)} style={styles.commentWrap}>
               <TextInput
                 style={[
                   styles.commentInput,
@@ -182,9 +165,14 @@ export function TransactionActionsMenu({
               >
                 <Text style={[styles.saveBtnText, { color: t.card }]}>Save</Text>
               </Pressable>
-            </View>
+            </Animated.View>
           ) : (
-            <ScrollView style={styles.catScroll} contentContainerStyle={styles.catContent}>
+            <Animated.ScrollView
+              key="category"
+              entering={FadeInRight.duration(190)}
+              style={styles.catScroll}
+              contentContainerStyle={styles.catContent}
+            >
               {supportedCategories.map((c) => {
                 const selected = c.key === currentKey;
                 return (
@@ -209,12 +197,9 @@ export function TransactionActionsMenu({
                   </Pressable>
                 );
               })}
-            </ScrollView>
+            </Animated.ScrollView>
           )}
-        </Pressable>
-      </Pressable>
-      </KeyboardAvoidingView>
-    </Modal>
+    </BottomSheet>
   );
 }
 
@@ -271,26 +256,6 @@ function CommentIcon({ color }: { color: string }) {
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.35)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 28,
-  },
-  sheet: {
-    width: '100%',
-    maxWidth: 360,
-    borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingVertical: 6,
-    elevation: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.18,
-    shadowRadius: 14,
-  },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
