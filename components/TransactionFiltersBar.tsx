@@ -1,0 +1,290 @@
+import React, { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+import Animated, { FadeIn } from 'react-native-reanimated';
+
+import { useThemeColors } from '@/constants/theme';
+import { BottomSheet } from '@/components/BottomSheet';
+import { CategoryBadge } from '@/components/CategoryBadge';
+import { resolveCategory } from '@/constants/categories';
+import type { CategoryKey } from '@/constants/categories';
+import type { SupportedCategory } from '@/types';
+
+/** Date-scope options. Ids match the screen's existing filter logic. */
+export const DATE_FILTER_OPTIONS = [
+  { id: 'all', label: 'All time' },
+  { id: '7d', label: 'Last 7 days' },
+  { id: '30d', label: 'Last 30 days' },
+  { id: 'mtd', label: 'This month' },
+] as const;
+
+export type DateFilterId = (typeof DATE_FILTER_OPTIONS)[number]['id'];
+
+interface TransactionFiltersBarProps {
+  isDark: boolean;
+  dateFilter: string;
+  catFilter: string;
+  supportedCategories: SupportedCategory[];
+  onChangeDate: (id: DateFilterId) => void;
+  onChangeCategory: (key: string) => void;
+}
+
+/**
+ * Mobile transaction filters: two compact dropdown pills (Date, Category) under
+ * the search bar, each opening the shared bottom sheet. Replaces the previous
+ * two stacked horizontal chip rows — the long category scroll in particular —
+ * with one tidy row that reflects the active selection and clears in a tap.
+ */
+export function TransactionFiltersBar({
+  isDark,
+  dateFilter,
+  catFilter,
+  supportedCategories,
+  onChangeDate,
+  onChangeCategory,
+}: TransactionFiltersBarProps) {
+  const t = useThemeColors(isDark);
+  const [dateOpen, setDateOpen] = useState(false);
+  const [catOpen, setCatOpen] = useState(false);
+
+  const dateOption = DATE_FILTER_OPTIONS.find((o) => o.id === dateFilter) ?? DATE_FILTER_OPTIONS[3];
+  const dateActive = dateFilter !== 'all';
+  const catActive = catFilter !== 'all';
+  const selectedCat = catActive ? resolveCategory(catFilter) : null;
+
+  return (
+    <View style={styles.row}>
+      {/* Date pill */}
+      <FilterPill
+        t={t}
+        active={dateActive}
+        onPress={() => setDateOpen(true)}
+        icon={
+          <Svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke={dateActive ? t.accent : t.dim} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+            <Path d="M3 4h18v18H3z" />
+            <Path d="M16 2v4M8 2v4M3 10h18" />
+          </Svg>
+        }
+        label={dateOption.label}
+      />
+
+      {/* Category pill */}
+      <FilterPill
+        t={t}
+        active={catActive}
+        onPress={() => setCatOpen(true)}
+        onClear={catActive ? () => onChangeCategory('all') : undefined}
+        icon={
+          selectedCat ? (
+            <CategoryBadge category={selectedCat.key} size={18} radius={6} />
+          ) : (
+            <Svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke={t.dim} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+              <Path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
+              <Path d="M7 7h.01" />
+            </Svg>
+          )
+        }
+        label={selectedCat ? selectedCat.label : 'Category'}
+      />
+
+      {/* Date sheet */}
+      <BottomSheet visible={dateOpen} onClose={() => setDateOpen(false)} isDark={isDark}>
+        <SheetHeader t={t} label="Date range" />
+        <Animated.View entering={FadeIn.duration(160)} style={styles.list}>
+          {DATE_FILTER_OPTIONS.map((o) => (
+            <OptionRow
+              key={o.id}
+              t={t}
+              isDark={isDark}
+              label={o.label}
+              selected={o.id === dateFilter}
+              onPress={() => {
+                onChangeDate(o.id);
+                setDateOpen(false);
+              }}
+            />
+          ))}
+        </Animated.View>
+      </BottomSheet>
+
+      {/* Category sheet */}
+      <BottomSheet visible={catOpen} onClose={() => setCatOpen(false)} isDark={isDark}>
+        <SheetHeader t={t} label="Category" />
+        <Animated.ScrollView
+          entering={FadeIn.duration(160)}
+          style={styles.catScroll}
+          contentContainerStyle={styles.list}
+        >
+          <OptionRow
+            t={t}
+            isDark={isDark}
+            label="All categories"
+            selected={!catActive}
+            onPress={() => {
+              onChangeCategory('all');
+              setCatOpen(false);
+            }}
+            leading={
+              <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={t.dim} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+                <Path d="M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z" />
+              </Svg>
+            }
+          />
+          {supportedCategories.map((c) => (
+            <OptionRow
+              key={c.key}
+              t={t}
+              isDark={isDark}
+              label={c.label}
+              selected={c.key === catFilter}
+              onPress={() => {
+                onChangeCategory(c.key);
+                setCatOpen(false);
+              }}
+              leading={<CategoryBadge category={c.key} size={28} radius={8} />}
+            />
+          ))}
+        </Animated.ScrollView>
+      </BottomSheet>
+    </View>
+  );
+}
+
+interface ThemeColors {
+  ink: string;
+  dim: string;
+  card: string;
+  hair: string;
+  accent: string;
+}
+
+interface FilterPillProps {
+  t: ThemeColors;
+  active: boolean;
+  label: string;
+  icon: React.ReactNode;
+  onPress: () => void;
+  onClear?: () => void;
+}
+
+function FilterPill({ t, active, label, icon, onPress, onClear }: FilterPillProps) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.pill,
+        {
+          borderColor: active ? t.accent : t.hair,
+          backgroundColor: active ? withAlpha(t.accent, 0.12) : t.card,
+        },
+        pressed && styles.pillPressed,
+      ]}
+      accessibilityRole="button"
+      accessibilityLabel={`Filter by ${label}`}
+    >
+      {icon}
+      <Text style={[styles.pillText, { color: active ? t.accent : t.ink }]} numberOfLines={1}>
+        {label}
+      </Text>
+      {onClear ? (
+        <Pressable onPress={onClear} hitSlop={8} accessibilityLabel="Clear category filter">
+          <Svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+            <Path d="M18 6L6 18M6 6l12 12" />
+          </Svg>
+        </Pressable>
+      ) : (
+        <Svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke={active ? t.accent : t.dim} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+          <Path d="m6 9 6 6 6-6" />
+        </Svg>
+      )}
+    </Pressable>
+  );
+}
+
+function SheetHeader({ t, label }: { t: ThemeColors; label: string }) {
+  return (
+    <>
+      <View style={styles.headerRow}>
+        <Text style={[styles.headerLabel, { color: t.dim }]}>{label}</Text>
+      </View>
+      <View style={[styles.divider, { backgroundColor: t.hair }]} />
+    </>
+  );
+}
+
+interface OptionRowProps {
+  t: ThemeColors;
+  isDark: boolean;
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+  leading?: React.ReactNode;
+}
+
+function OptionRow({ t, isDark, label, selected, onPress, leading }: OptionRowProps) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.optRow,
+        selected && { backgroundColor: isDark ? 'rgba(245,241,232,0.06)' : '#F2EDE4' },
+        pressed && styles.pillPressed,
+      ]}
+    >
+      {leading}
+      <Text
+        style={[
+          styles.optLabel,
+          { color: selected ? t.accent : t.ink, fontFamily: selected ? 'InterSemiBold' : 'Inter' },
+        ]}
+        numberOfLines={1}
+      >
+        {label}
+      </Text>
+      {selected && (
+        <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
+          <Path d="M20 6L9 17l-5-5" />
+        </Svg>
+      )}
+    </Pressable>
+  );
+}
+
+/** Hex (#RRGGBB) + alpha → rgba(). Used for the active pill tint. */
+function withAlpha(hex: string, alpha: number): string {
+  const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+  if (!m) return hex;
+  const [r, g, b] = [m[1], m[2], m[3]].map((h) => parseInt(h, 16));
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, marginBottom: 10 },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    paddingLeft: 12,
+    paddingRight: 10,
+    height: 38,
+    borderRadius: 100,
+    borderWidth: 0.5,
+    maxWidth: '60%',
+  },
+  pillPressed: { opacity: 0.6 },
+  pillText: { fontSize: 13, fontFamily: 'InterMedium', flexShrink: 1 },
+  headerRow: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 },
+  headerLabel: { fontSize: 11, fontFamily: 'InterBold', letterSpacing: 0.6 },
+  divider: { height: StyleSheet.hairlineWidth, marginHorizontal: 14, marginBottom: 2 },
+  catScroll: { maxHeight: 380 },
+  list: { paddingVertical: 4, paddingHorizontal: 6 },
+  optRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    borderRadius: 10,
+  },
+  optLabel: { flex: 1, fontSize: 15 },
+});

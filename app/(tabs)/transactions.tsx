@@ -1,11 +1,11 @@
 import React, { useState, useMemo } from 'react';
 import {
-  View, Text, ScrollView, StyleSheet, TextInput,
+  View, Text, StyleSheet, TextInput,
   TouchableOpacity, SectionList, ActivityIndicator, Alert, Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useThemeColors } from '@/constants/theme';
-import { CATEGORY_LIST, resolveCategory, resolveCategoryKey } from '@/constants/categories';
+import { resolveCategory, resolveCategoryKey } from '@/constants/categories';
 import { useAppStore } from '@/store';
 import { useIsAdmin } from '@/hooks/use-me';
 import {
@@ -22,20 +22,9 @@ import { MoreIcon, PlusIcon } from '@/components/icons';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import { TransactionActionsMenu } from '@/components/TransactionActionsMenu';
 import { AddTransactionSheet } from '@/components/AddTransactionSheet';
+import { TransactionFiltersBar } from '@/components/TransactionFiltersBar';
 import { useRefreshControl } from '@/components/AppRefreshControl';
 import type { Transaction } from '@/types';
-
-const DATE_CHIPS = [
-  { id: 'all', label: 'All' },
-  { id: '7d',  label: '7 days' },
-  { id: '30d', label: '30 days' },
-  { id: 'mtd', label: 'Apr' },
-];
-
-const CAT_CHIPS = [
-  { id: 'all', label: 'All' },
-  ...CATEGORY_LIST.filter((c) => c.key !== 'income').map((c) => ({ id: c.key, label: c.label.split(' ')[0] })),
-];
 
 function weekdayDate(iso: string) {
   return format(new Date(iso + 'T00:00:00'), 'EEEE, MMM d');
@@ -158,49 +147,14 @@ export default function TransactionsScreen() {
           )}
         </View>
 
-        <ScrollView
-          horizontal showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.chipRow}
-          style={styles.chipScroll}
-        >
-          {DATE_CHIPS.map((c) => {
-            const on = dateFilter === c.id;
-            return (
-              <TouchableOpacity
-                key={c.id}
-                onPress={() => setDateFilter(c.id)}
-                style={[styles.chip, {
-                  borderColor:       on ? t.accent : t.hair,
-                  backgroundColor:   on ? t.accent : 'transparent',
-                }]}
-              >
-                <Text style={[styles.chipText, { color: on ? '#FFF' : t.ink }]}>{c.label}</Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
-
-        <ScrollView
-          horizontal showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.chipRow}
-          style={[styles.chipScroll, { marginBottom: 10 }]}
-        >
-          {CAT_CHIPS.map((c) => {
-            const on = catFilter === c.id;
-            return (
-              <TouchableOpacity
-                key={c.id}
-                onPress={() => setCatFilter(on && c.id !== 'all' ? 'all' : c.id)}
-                style={[styles.chip, {
-                  borderColor:     on ? t.ink : t.hair,
-                  backgroundColor: on ? t.ink : 'transparent',
-                }]}
-              >
-                <Text style={[styles.chipText, { color: on ? t.bg : t.dim }]}>{c.label}</Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
+        <TransactionFiltersBar
+          isDark={isDark}
+          dateFilter={dateFilter}
+          catFilter={catFilter}
+          supportedCategories={supportedCategories}
+          onChangeDate={setDateFilter}
+          onChangeCategory={setCatFilter}
+        />
       </View>
 
       {sections.length === 0 ? (
@@ -334,15 +288,6 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   searchInput: { flex: 1, fontSize: 15, fontFamily: 'Inter' },
-  chipScroll: { height: 36, marginBottom: 6 },
-  chipRow: { paddingHorizontal: 16, gap: 6, alignItems: 'center' },
-  chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 100,
-    borderWidth: 0.5,
-  },
-  chipText: { fontSize: 13, fontFamily: 'InterMedium' },
   listContent: { paddingHorizontal: 16, paddingBottom: 40 },
   dayHeader: {
     flexDirection: 'row',
