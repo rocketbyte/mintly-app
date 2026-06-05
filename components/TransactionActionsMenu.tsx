@@ -1,5 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { useThemeColors } from '@/constants/theme';
@@ -17,6 +27,7 @@ interface TransactionActionsMenuProps {
   onClose: () => void;
   onChangeType: (id: string, type: TransactionType) => void;
   onChangeCategory: (id: string, category: CategoryKey) => void;
+  onChangeNote: (id: string, note: string) => void;
   onDelete: (id: string, merchant: string) => void;
 }
 
@@ -33,10 +44,12 @@ export function TransactionActionsMenu({
   onClose,
   onChangeType,
   onChangeCategory,
+  onChangeNote,
   onDelete,
 }: TransactionActionsMenuProps) {
   const t = useThemeColors(isDark);
-  const [view, setView] = useState<'main' | 'category'>('main');
+  const [view, setView] = useState<'main' | 'category' | 'comment'>('main');
+  const [noteDraft, setNoteDraft] = useState('');
 
   const visible = transaction !== null;
 
@@ -49,6 +62,7 @@ export function TransactionActionsMenu({
 
   const isIncome = transaction.amount > 0;
   const currentKey = resolveCategoryKey(transaction.category);
+  const hasNote = !!transaction.note?.trim();
 
   const handleToggleType = () => {
     onChangeType(transaction.id, isIncome ? 'debit' : 'credit');
@@ -60,15 +74,30 @@ export function TransactionActionsMenu({
     onClose();
   };
 
+  const handleOpenComment = () => {
+    setNoteDraft(transaction.note ?? '');
+    setView('comment');
+  };
+
+  const handleSaveComment = () => {
+    const next = noteDraft.trim();
+    if (next !== (transaction.note ?? '').trim()) onChangeNote(transaction.id, next);
+    onClose();
+  };
+
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
       <Pressable style={styles.backdrop} onPress={onClose}>
         <Pressable
           onPress={(e) => e.stopPropagation()}
           style={[styles.sheet, { backgroundColor: t.card, borderColor: t.hair }]}
         >
           <View style={styles.headerRow}>
-            {view === 'category' && (
+            {view !== 'main' && (
               <Pressable
                 onPress={() => setView('main')}
                 hitSlop={8}
@@ -81,7 +110,11 @@ export function TransactionActionsMenu({
               </Pressable>
             )}
             <Text style={[styles.headerLabel, { color: t.dim }]} numberOfLines={1}>
-              {view === 'category' ? 'Change category' : transaction.merchant}
+              {view === 'category'
+                ? 'Change category'
+                : view === 'comment'
+                  ? hasNote ? 'Edit comment' : 'Add comment'
+                  : transaction.merchant}
             </Text>
           </View>
 
@@ -104,6 +137,14 @@ export function TransactionActionsMenu({
                 chevronColor={t.dim}
               />
               <MenuRow
+                color={t.ink}
+                label={hasNote ? 'Edit comment' : 'Add comment'}
+                onPress={handleOpenComment}
+                icon={<CommentIcon color={t.ink} />}
+                trailingChevron
+                chevronColor={t.dim}
+              />
+              <MenuRow
                 color="#9A5C5C"
                 label="Delete"
                 destructive
@@ -113,6 +154,34 @@ export function TransactionActionsMenu({
                 }}
                 icon={<TrashIcon color="#9A5C5C" size={18} />}
               />
+            </View>
+          ) : view === 'comment' ? (
+            <View style={styles.commentWrap}>
+              <TextInput
+                style={[
+                  styles.commentInput,
+                  { color: t.ink, backgroundColor: isDark ? 'rgba(245,241,232,0.06)' : '#F2EDE4' },
+                ]}
+                value={noteDraft}
+                onChangeText={setNoteDraft}
+                placeholder="Add a comment for this transaction…"
+                placeholderTextColor={t.dim}
+                multiline
+                autoFocus
+                textAlignVertical="top"
+              />
+              <Pressable
+                onPress={handleSaveComment}
+                style={({ pressed }) => [
+                  styles.saveBtn,
+                  { backgroundColor: t.ink },
+                  pressed && styles.rowPressed,
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel="Save comment"
+              >
+                <Text style={[styles.saveBtnText, { color: t.card }]}>Save</Text>
+              </Pressable>
             </View>
           ) : (
             <ScrollView style={styles.catScroll} contentContainerStyle={styles.catContent}>
@@ -144,6 +213,7 @@ export function TransactionActionsMenu({
           )}
         </Pressable>
       </Pressable>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -192,7 +262,16 @@ function TagIcon({ color }: { color: string }) {
   );
 }
 
+function CommentIcon({ color }: { color: string }) {
+  return (
+    <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+    </Svg>
+  );
+}
+
 const styles = StyleSheet.create({
+  flex: { flex: 1 },
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.35)',
@@ -244,4 +323,22 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   catLabel: { flex: 1, fontSize: 15, fontFamily: 'Inter' },
+  commentWrap: { paddingHorizontal: 14, paddingTop: 8, paddingBottom: 14, gap: 12 },
+  commentInput: {
+    minHeight: 96,
+    maxHeight: 180,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 15,
+    fontFamily: 'Inter',
+    lineHeight: 21,
+  },
+  saveBtn: {
+    height: 44,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  saveBtnText: { fontSize: 15, fontFamily: 'InterSemiBold', letterSpacing: -0.2 },
 });
