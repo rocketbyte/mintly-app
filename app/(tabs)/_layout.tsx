@@ -128,6 +128,12 @@ function MobileLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
+        // Native tab transition: screens shift toward the tapped tab. ('fade' is the
+        // softer cross-fade alternative; 'none' disables it.)
+        animation: 'shift',
+        // Paint the scene container with the theme bg so the transition doesn't
+        // flash the navigator's default white background between screens.
+        sceneStyle: { backgroundColor: t.bg },
         tabBarStyle: {
           backgroundColor: isDark ? 'rgba(14,14,14,0.92)' : 'rgba(250,247,242,0.92)',
           borderTopColor: t.hair,

@@ -4,8 +4,10 @@ import { useColorScheme, View, ActivityIndicator, Text } from 'react-native';
 import { SplashScreen } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { ThemeProvider, DefaultTheme, DarkTheme, type Theme } from '@react-navigation/native';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from '@/lib/query-client';
+import { useThemeColors } from '@/constants/theme';
 import {
   useFonts,
   Inter_400Regular,
@@ -26,7 +28,16 @@ export default function RootLayout() {
   const colorScheme = useColorScheme();
   const router = useRouter();
   const segments = useSegments();
-  const { setDark, bootstrapAuth, authStatus } = useAppStore();
+  const { setDark, bootstrapAuth, authStatus, isDark } = useAppStore();
+  const t = useThemeColors(isDark);
+
+  // Theme the navigation container so transitions/mounts never flash the
+  // navigator's default white background (especially noticeable in dark mode).
+  const base = isDark ? DarkTheme : DefaultTheme;
+  const navTheme: Theme = {
+    ...base,
+    colors: { ...base.colors, background: t.bg, card: t.bg },
+  };
 
   const [fontsLoaded] = useFonts({
     Inter: Inter_400Regular,
@@ -62,9 +73,9 @@ export default function RootLayout() {
 
   if (!fontsLoaded || authStatus === AuthStatus.Unknown) {
     return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FAF7F2' }}>
-        <ActivityIndicator size="large" color="#8B6F47" />
-        <Text style={{ marginTop: 12, color: '#8A8275', fontSize: 12 }}>
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: t.bg }}>
+        <ActivityIndicator size="large" color={t.accent} />
+        <Text style={{ marginTop: 12, color: t.dim, fontSize: 12 }}>
           {!fontsLoaded ? 'Loading fonts…' : 'Connecting…'}
         </Text>
       </View>
@@ -72,14 +83,16 @@ export default function RootLayout() {
   }
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: t.bg }}>
       <QueryClientProvider client={queryClient}>
-        <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="(auth)" />
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="onboarding" options={{ presentation: 'fullScreenModal' }} />
-        </Stack>
-        <StatusBar style="auto" />
+        <ThemeProvider value={navTheme}>
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.bg } }}>
+            <Stack.Screen name="(auth)" />
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="onboarding" options={{ presentation: 'fullScreenModal' }} />
+          </Stack>
+          <StatusBar style="auto" />
+        </ThemeProvider>
       </QueryClientProvider>
     </GestureHandlerRootView>
   );
