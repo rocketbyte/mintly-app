@@ -66,6 +66,12 @@ export const AppleIcon = ({ size = 18 }: FillIconProps) => (
   </Svg>
 );
 
+export const PlusIcon = ({ color = '#fff', size = 22 }: StrokeIconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+    <Path d="M12 5v14M5 12h14" />
+  </Svg>
+);
+
 export const MoreIcon = ({ color = '#8A8275', size = 18 }: StrokeIconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
     <Circle cx="12" cy="5" r="1.4" fill={color} stroke="none" />

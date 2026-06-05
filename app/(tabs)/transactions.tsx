@@ -11,15 +11,17 @@ import { useIsAdmin } from '@/hooks/use-me';
 import {
   useTransactions,
   useSupportedCategories,
+  useCreateTransaction,
   useUpdateTransaction,
   useDeleteTransaction,
 } from '@/hooks/use-transactions';
 import { fmt } from '@/components/primitives';
 import { format, subDays, isAfter, startOfMonth } from 'date-fns';
 import { localDateOf, localTimeOf } from '@/lib/period';
-import { MoreIcon } from '@/components/icons';
+import { MoreIcon, PlusIcon } from '@/components/icons';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import { TransactionActionsMenu } from '@/components/TransactionActionsMenu';
+import { AddTransactionSheet } from '@/components/AddTransactionSheet';
 import { useRefreshControl } from '@/components/AppRefreshControl';
 import type { Transaction } from '@/types';
 
@@ -46,12 +48,14 @@ export default function TransactionsScreen() {
 
   const { transactions, fetchNextPage, hasNextPage, isFetchingNextPage } = useTransactions();
   const supportedCategories = useSupportedCategories();
+  const createTx = useCreateTransaction();
   const updateTx = useUpdateTransaction();
   const deleteTx = useDeleteTransaction();
   // Hoisted above the empty/list conditional so the hook is called unconditionally.
   const refreshControl = useRefreshControl();
 
   const [menuTx, setMenuTx] = useState<Transaction | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
 
   const confirmRemove = (id: string, merchant: string) => {
     const title = 'Delete transaction';
@@ -70,6 +74,20 @@ export default function TransactionsScreen() {
 
   const loadMore = () => {
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
+  };
+
+  const handleCreate = (draft: Parameters<typeof createTx.mutate>[0]) => {
+    createTx.mutate(draft, {
+      onSuccess: () => setAddOpen(false),
+      onError: () => {
+        const msg = "We couldn't save that transaction. Please try again.";
+        if (Platform.OS === 'web') {
+          if (typeof window !== 'undefined') window.alert(msg);
+        } else {
+          Alert.alert('Could not add transaction', msg);
+        }
+      },
+    });
   };
 
   const [dateFilter, setDateFilter] = useState('mtd');
@@ -265,6 +283,27 @@ export default function TransactionsScreen() {
         />
       )}
 
+      {/* Add-transaction FAB — available to every user so cash / manual records
+          can be logged without connecting email. */}
+      <TouchableOpacity
+        onPress={() => setAddOpen(true)}
+        activeOpacity={0.85}
+        style={[styles.fab, { backgroundColor: t.accent }]}
+        accessibilityRole="button"
+        accessibilityLabel="Add transaction"
+      >
+        <PlusIcon color="#FFF" size={24} />
+      </TouchableOpacity>
+
+      <AddTransactionSheet
+        visible={addOpen}
+        isDark={isDark}
+        supportedCategories={supportedCategories}
+        submitting={createTx.isPending}
+        onClose={() => setAddOpen(false)}
+        onSubmit={handleCreate}
+      />
+
       <TransactionActionsMenu
         transaction={menuTx}
         supportedCategories={supportedCategories}
@@ -344,4 +383,19 @@ const styles = StyleSheet.create({
   },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 60 },
   emptyText: { fontSize: 14, fontFamily: 'Inter' },
+  fab: {
+    position: 'absolute',
+    right: 20,
+    bottom: Platform.OS === 'web' ? 24 : Platform.OS === 'ios' ? 100 : 80,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.22,
+    shadowRadius: 10,
+    elevation: 6,
+  },
 });
