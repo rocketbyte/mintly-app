@@ -12,7 +12,7 @@ import { LinkGmailCard } from '@/components/LinkGmailCard';
 import { PeriodPicker } from '@/components/dashboard/PeriodPicker';
 import { HeaderMenu } from '@/components/dashboard/HeaderMenu';
 import { useDashboardData } from '@/hooks/use-dashboard-data';
-import { describePeriod, describePeriodLong, utcYesterdayDate } from '@/lib/period';
+import { describePeriod, utcYesterdayDate } from '@/lib/period';
 import { useIsAdmin, useMe } from '@/hooks/use-me';
 import type { BudgetCategory, Transaction } from '@/types';
 import type { AnalysisSuggestion, TransactionAnalysis } from '@/types/analysis.types';
@@ -122,9 +122,13 @@ function Header({ data }: HeaderProps) {
       <View style={styles.header}>
         <View style={{ flexShrink: 1 }}>
           <Text style={[styles.headerSub, { color: t.dim }]}>{greeting}</Text>
-          <Text style={[styles.headerTitle, { color: t.ink }]} numberOfLines={1}>
-            {describePeriodLong(data.period)}
-          </Text>
+          {/* The period's long label IS the picker trigger (tap to change). */}
+          <PeriodPicker
+            variant="inline"
+            isDark={data.isDark}
+            period={data.period}
+            onChange={data.setPeriod}
+          />
         </View>
         <Pressable
           accessibilityRole="button"
@@ -137,9 +141,6 @@ function Header({ data }: HeaderProps) {
         >
           <Text style={styles.avatarText}>{initials}</Text>
         </Pressable>
-      </View>
-      <View style={styles.headerPickerRow}>
-        <PeriodPicker isDark={data.isDark} period={data.period} onChange={data.setPeriod} />
       </View>
       <HeaderMenu
         visible={menuVisible}
@@ -556,9 +557,7 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
     gap: 12,
   },
-  headerPickerRow: { flexDirection: 'row' },
   headerSub: { fontSize: 12, fontFamily: 'InterMedium', letterSpacing: 0.5, marginBottom: 2 },
-  headerTitle: { fontSize: 26, fontFamily: 'InterBold', letterSpacing: -0.8 },
   avatar: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   avatarText: { color: '#FFF', fontSize: 13, fontFamily: 'InterBold', letterSpacing: 0.3 },
 

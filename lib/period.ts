@@ -1,3 +1,5 @@
+import { startOfWeek, startOfQuarter, startOfYear } from 'date-fns';
+
 export interface DatePeriod {
   startDate: string;
   endDate: string;
@@ -57,24 +59,35 @@ export function getLastNDaysPeriod(days: number, now: Date = new Date()): DatePe
   return { startDate: toIsoDate(start), endDate: toIsoDate(now) };
 }
 
-/** Jan 1 of the current year → today. */
-export function getYearToDatePeriod(now: Date = new Date()): DatePeriod {
-  const start = new Date(now.getFullYear(), 0, 1);
-  return { startDate: toIsoDate(start), endDate: toIsoDate(now) };
+/** Start of the current week (Monday) → today, both inclusive. */
+export function getThisWeekPeriod(now: Date = new Date()): DatePeriod {
+  return { startDate: toIsoDate(startOfWeek(now, { weekStartsOn: 1 })), endDate: toIsoDate(now) };
+}
+
+/** First day of the current calendar quarter → today, both inclusive. */
+export function getThisQuarterPeriod(now: Date = new Date()): DatePeriod {
+  return { startDate: toIsoDate(startOfQuarter(now)), endDate: toIsoDate(now) };
+}
+
+/** Jan 1 of the current year → today, both inclusive. */
+export function getThisYearPeriod(now: Date = new Date()): DatePeriod {
+  return { startDate: toIsoDate(startOfYear(now)), endDate: toIsoDate(now) };
 }
 
 export interface PeriodPreset {
-  key: 'thisMonth' | 'lastMonth' | 'last30' | 'last90' | 'ytd';
+  key: 'thisWeek' | 'thisMonth' | 'lastMonth' | 'thisQuarter' | 'thisYear' | 'last30' | 'last90';
   label: string;
   build: (now?: Date) => DatePeriod;
 }
 
 export const PERIOD_PRESETS: PeriodPreset[] = [
-  { key: 'thisMonth', label: 'This month',  build: getCurrentMonthPeriod },
-  { key: 'lastMonth', label: 'Last month',  build: getLastMonthPeriod },
-  { key: 'last30',    label: 'Last 30 days', build: (now) => getLastNDaysPeriod(30, now) },
-  { key: 'last90',    label: 'Last 90 days', build: (now) => getLastNDaysPeriod(90, now) },
-  { key: 'ytd',       label: 'Year to date', build: getYearToDatePeriod },
+  { key: 'thisWeek',    label: 'This week',    build: getThisWeekPeriod },
+  { key: 'thisMonth',   label: 'This month',   build: getCurrentMonthPeriod },
+  { key: 'lastMonth',   label: 'Last month',   build: getLastMonthPeriod },
+  { key: 'thisQuarter', label: 'This quarter', build: getThisQuarterPeriod },
+  { key: 'thisYear',    label: 'This year',    build: getThisYearPeriod },
+  { key: 'last30',      label: 'Last 30 days', build: (now) => getLastNDaysPeriod(30, now) },
+  { key: 'last90',      label: 'Last 90 days', build: (now) => getLastNDaysPeriod(90, now) },
 ];
 
 const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

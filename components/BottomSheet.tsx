@@ -19,6 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 
 import { useThemeColors } from '@/constants/theme';
+import { useBreakpoint } from '@/hooks/use-breakpoint';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -46,7 +47,12 @@ interface BottomSheetProps {
 export function BottomSheet({ visible, onClose, isDark, children }: BottomSheetProps) {
   const t = useThemeColors(isDark);
   const insets = useSafeAreaInsets();
+  const { isDesktop } = useBreakpoint();
   const isWeb = Platform.OS === 'web';
+  // Centered dialog only on desktop-width web; at mobile width (native OR a
+  // narrow browser) we rise as a real bottom sheet so the experience matches the
+  // mobile app rather than showing a desktop card on a phone-sized screen.
+  const useDialog = isWeb && isDesktop;
 
   // Keep the Modal mounted through the exit animation.
   const [mounted, setMounted] = useState(visible);
@@ -61,7 +67,11 @@ export function BottomSheet({ visible, onClose, isDark, children }: BottomSheetP
       setMounted(true);
       if (!isWeb) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
       progress.value = withTiming(1, { duration: 200 });
-      translateY.value = isWeb ? withTiming(0, { duration: 160 }) : withSpring(0, SPRING);
+      translateY.value = useDialog
+        ? withTiming(0, { duration: 160 })
+        : isWeb
+          ? withTiming(0, { duration: 240 })
+          : withSpring(0, SPRING);
     } else if (mounted) {
       progress.value = withTiming(0, { duration: 180 });
       translateY.value = withTiming(sheetHeight.current, { duration: 200 }, (finished) => {
@@ -72,6 +82,7 @@ export function BottomSheet({ visible, onClose, isDark, children }: BottomSheetP
   }, [visible]);
 
   const pan = Gesture.Pan()
+    // Drag-to-dismiss only on native; mobile-web dismisses via the backdrop.
     .enabled(!isWeb)
     .onUpdate((e) => {
       translateY.value = Math.max(0, e.translationY);
@@ -98,10 +109,10 @@ export function BottomSheet({ visible, onClose, isDark, children }: BottomSheetP
         style={styles.fill}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <View style={[styles.fill, isWeb && styles.webCenter]}>
+        <View style={[styles.fill, useDialog && styles.webCenter]}>
           <AnimatedPressable style={[styles.backdrop, backdropStyle]} onPress={onClose} />
 
-          {isWeb ? (
+          {useDialog ? (
             <View style={[styles.webCard, { backgroundColor: t.card, borderColor: t.hair }]}>
               {children}
             </View>
