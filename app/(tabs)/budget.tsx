@@ -2,12 +2,12 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
-  ScrollView,
   StyleSheet,
   TouchableOpacity,
   TextInput,
   Switch,
 } from 'react-native';
+import { RefreshableScrollView } from '@/components/AppRefreshControl';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
@@ -138,7 +138,7 @@ export default function BudgetScreen() {
         <View style={styles.navSpacer} />
       </View>
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <RefreshableScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.inner}>
           {budget?.isCarriedForward && (
             <View style={[styles.banner, { backgroundColor: isDark ? '#23211B' : '#F4EEDF' }]}>
@@ -274,7 +274,7 @@ export default function BudgetScreen() {
 
           <View style={{ height: 40 }} />
         </View>
-      </ScrollView>
+      </RefreshableScrollView>
     </SafeAreaView>
   );
 }

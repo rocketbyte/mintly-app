@@ -30,11 +30,13 @@ export default function AuthScreen() {
   const form = useAuthForm();
   const isSignUp = form.mode === 'signup';
 
-  const onSSO = (provider: string) =>
+  const onSSO = (provider: string) => {
+    if (provider === 'google') return form.signInWithProvider('google');
     RNAlert.alert(
       'Coming soon',
       `Sign in with ${provider[0].toUpperCase()}${provider.slice(1)} is not yet enabled.`,
     );
+  };
 
   const submitLabel = form.step === 'verifying'
     ? (isSignUp ? 'Creating account…' : 'Signing in…')

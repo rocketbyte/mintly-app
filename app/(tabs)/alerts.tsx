@@ -1,9 +1,10 @@
 import React from 'react';
-import { View, Text, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useThemeColors } from '@/constants/theme';
 import { useAppStore } from '@/store';
 import { useAlerts, useMarkAlertRead } from '@/hooks/use-alerts';
+import { RefreshableScrollView } from '@/components/AppRefreshControl';
 
 const ALERT_ICONS: Record<string, string> = { over: '⚠️', large: '⚡', low: '📉', tip: '💡' };
 const ALERT_COLORS: Record<string, string> = {
@@ -18,7 +19,7 @@ export default function AlertsScreen() {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: t.bg }]} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <RefreshableScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={[styles.headerSub, { color: t.dim }]}>INBOX</Text>
         <Text style={[styles.headerTitle, { color: t.ink }]}>Alerts</Text>
 
@@ -64,7 +65,7 @@ export default function AlertsScreen() {
         )}
 
         <View style={{ height: 32 }} />
-      </ScrollView>
+      </RefreshableScrollView>
     </SafeAreaView>
   );
 }

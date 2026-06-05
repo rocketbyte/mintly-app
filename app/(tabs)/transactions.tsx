@@ -20,6 +20,7 @@ import { localDateOf, localTimeOf } from '@/lib/period';
 import { MoreIcon } from '@/components/icons';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import { TransactionActionsMenu } from '@/components/TransactionActionsMenu';
+import { useRefreshControl } from '@/components/AppRefreshControl';
 import type { Transaction } from '@/types';
 
 const DATE_CHIPS = [
@@ -47,6 +48,8 @@ export default function TransactionsScreen() {
   const supportedCategories = useSupportedCategories();
   const updateTx = useUpdateTransaction();
   const deleteTx = useDeleteTransaction();
+  // Hoisted above the empty/list conditional so the hook is called unconditionally.
+  const refreshControl = useRefreshControl();
 
   const [menuTx, setMenuTx] = useState<Transaction | null>(null);
 
@@ -192,6 +195,7 @@ export default function TransactionsScreen() {
           keyExtractor={(item) => item.id}
           stickySectionHeadersEnabled={false}
           contentContainerStyle={styles.listContent}
+          refreshControl={refreshControl}
           onEndReached={loadMore}
           onEndReachedThreshold={0.3}
           ListFooterComponent={isFetchingNextPage ? (

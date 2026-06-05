@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { RefreshableScrollView } from '@/components/AppRefreshControl';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
@@ -165,7 +166,7 @@ function Body({ analysis, isDark }: { analysis: TransactionAnalysis; isDark: boo
   const { inputs } = analysis;
 
   return (
-    <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.scroll}>
+    <RefreshableScrollView style={{ flex: 1 }} contentContainerStyle={styles.scroll}>
       <Text style={[styles.headerDate, { color: t.dim }]}>{analysis.analysisDate}</Text>
       <Text style={[styles.headerStatus, { color: isFailed ? '#E5484D' : t.ink }]}>
         {isFailed ? 'Analysis did not complete' : "Yesterday's analysis"}
@@ -221,7 +222,7 @@ function Body({ analysis, isDark }: { analysis: TransactionAnalysis; isDark: boo
           ))}
         </View>
       )}
-    </ScrollView>
+    </RefreshableScrollView>
   );
 }
 

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { RefreshableScrollView } from '@/components/AppRefreshControl';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { CATEGORIES, type CategoryKey } from '@/constants/categories';
@@ -57,7 +58,7 @@ export function MobileDashboard({ withSafeArea = true }: MobileDashboardProps) {
   const recent = data.transactions.slice(0, RECENT_LIMIT);
 
   const content = (
-    <ScrollView
+    <RefreshableScrollView
       style={{ flex: 1 }}
       contentContainerStyle={styles.scroll}
       showsVerticalScrollIndicator={false}
@@ -76,7 +77,7 @@ export function MobileDashboard({ withSafeArea = true }: MobileDashboardProps) {
       <TipsList isDark={data.isDark} />
       <RecentTransactionsList isDark={data.isDark} transactions={recent} />
       <View style={{ height: 32 }} />
-    </ScrollView>
+    </RefreshableScrollView>
   );
 
   if (!withSafeArea) {

@@ -8,9 +8,17 @@ const FRIENDLY_MESSAGES: Record<string, string> = {
   'auth/user-not-found': 'Email or password is incorrect.',
   'auth/too-many-requests': 'Too many attempts. Try again in a few minutes.',
   'auth/network-request-failed': 'Network error. Check your connection.',
+  // Native Google sign-in (@react-native-google-signin) status codes.
+  DEVELOPER_ERROR: "Google sign-in isn't configured correctly for this build.",
+  PLAY_SERVICES_NOT_AVAILABLE: 'Google Play Services is required for Google sign-in.',
 };
 
-const SILENT_CODES = new Set(['auth/popup-closed-by-user', 'auth/cancelled-popup-request']);
+const SILENT_CODES = new Set([
+  'auth/popup-closed-by-user',
+  'auth/cancelled-popup-request',
+  // Native Google picker dismissal (in case it reaches here un-normalized).
+  'SIGN_IN_CANCELLED',
+]);
 
 export function isUserCancelledAuthError(error: unknown): boolean {
   const code = (error as { code?: string } | null | undefined)?.code;

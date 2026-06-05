@@ -3,6 +3,7 @@ import {
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
   onAuthStateChanged,
+  signInWithCredential,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut as firebaseSignOut,
@@ -25,6 +26,14 @@ async function getCurrentIdToken(forceRefresh = false): Promise<string | null> {
   const user = getAuthClient().currentUser;
   if (!user) return null;
   return user.getIdToken(forceRefresh);
+}
+
+// Normalize a cancelled native Google picker to the same code the web popup
+// uses, so `isUserCancelledAuthError` swallows it instead of showing an error.
+function makeCancelledError(): Error & { code: string } {
+  const err = new Error('Google sign-in cancelled') as Error & { code: string };
+  err.code = 'auth/popup-closed-by-user';
+  return err;
 }
 
 export const createAuthSlice: StateCreator<RootState, [], [], AuthSlice> = (set, get) => ({
@@ -88,12 +97,50 @@ export const createAuthSlice: StateCreator<RootState, [], [], AuthSlice> = (set,
   },
 
   signInWithGoogle: async () => {
-    if (Platform.OS !== 'web') {
-      throw new Error('Google sign-in on native is not yet configured. Use email/password for now.');
+    if (Platform.OS === 'web') {
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      await signInWithPopup(getAuthClient(), provider);
+      return;
     }
-    const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: 'select_account' });
-    await signInWithPopup(getAuthClient(), provider);
+
+    // Native: obtain a Google ID token via the native account picker, then
+    // exchange it for a Firebase credential. The package is required lazily so
+    // the web bundle never pulls in this native-only module (mirrors the
+    // dynamic `getReactNativePersistence` require in lib/firebase.ts).
+    const webClientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
+    if (!webClientId) {
+      throw new Error(
+        'Google sign-in is not configured: set EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID in your env.',
+      );
+    }
+
+    const { GoogleSignin, statusCodes } = require('@react-native-google-signin/google-signin');
+    GoogleSignin.configure({
+      webClientId,
+      iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
+    });
+
+    let idToken: string | null | undefined;
+    try {
+      await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+      const result = await GoogleSignin.signIn();
+      // v13+ returns a discriminated union { type, data }; older flows returned
+      // the user object directly. Support both, and treat an explicit
+      // "cancelled" result as a silent dismissal.
+      if (result?.type === 'cancelled') throw makeCancelledError();
+      idToken = result?.data?.idToken ?? result?.idToken;
+    } catch (err) {
+      if ((err as { code?: string })?.code === statusCodes.SIGN_IN_CANCELLED) {
+        throw makeCancelledError();
+      }
+      throw err;
+    }
+
+    if (!idToken) throw makeCancelledError();
+
+    const credential = GoogleAuthProvider.credential(idToken);
+    await signInWithCredential(getAuthClient(), credential);
   },
 
   signOut: async () => {
