@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useThemeColors } from '@/constants/theme';
-import { resolveCategory, resolveCategoryKey } from '@/constants/categories';
+import { resolveCategory } from '@/constants/categories';
 import { useAppStore } from '@/store';
 import { useIsAdmin } from '@/hooks/use-me';
 import {
@@ -16,8 +16,10 @@ import {
   useDeleteTransaction,
 } from '@/hooks/use-transactions';
 import { fmt } from '@/components/primitives';
-import { format, subDays, isAfter, startOfMonth } from 'date-fns';
-import { localDateOf, localTimeOf } from '@/lib/period';
+import { format, subDays, startOfMonth } from 'date-fns';
+import { localDateOf, localTimeOf, toIsoDate } from '@/lib/period';
+import { useDebouncedValue } from '@/hooks/use-debounced-value';
+import type { TransactionQuery } from '@/services';
 import { MoreIcon, PlusIcon } from '@/components/icons';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import { TransactionActionsMenu } from '@/components/TransactionActionsMenu';
@@ -30,12 +32,54 @@ function weekdayDate(iso: string) {
   return format(new Date(iso + 'T00:00:00'), 'EEEE, MMM d');
 }
 
+/**
+ * Maps the screen's filter UI state to the server query params. Date ids map to
+ * an inclusive [startDate, endDate] (YYYY-MM-DD); `all` omits the date bounds.
+ */
+function buildTransactionFilters(
+  dateFilter: string,
+  catFilter: string,
+  search: string,
+): TransactionQuery {
+  const now = new Date();
+  let startDate: string | undefined;
+  let endDate: string | undefined;
+  if (dateFilter === '7d') {
+    startDate = toIsoDate(subDays(now, 7));
+    endDate = toIsoDate(now);
+  } else if (dateFilter === '30d') {
+    startDate = toIsoDate(subDays(now, 30));
+    endDate = toIsoDate(now);
+  } else if (dateFilter === 'mtd') {
+    startDate = toIsoDate(startOfMonth(now));
+    endDate = toIsoDate(now);
+  }
+  return {
+    category: catFilter !== 'all' ? catFilter : undefined,
+    search: search.trim() || undefined,
+    startDate,
+    endDate,
+  };
+}
+
 export default function TransactionsScreen() {
   const isDark = useAppStore((s) => s.isDark);
   const isAdmin = useIsAdmin();
   const t = useThemeColors(isDark);
 
-  const { transactions, fetchNextPage, hasNextPage, isFetchingNextPage } = useTransactions();
+  const [dateFilter, setDateFilter] = useState('mtd');
+  const [catFilter,  setCatFilter]  = useState('all');
+  const [query,      setQuery]      = useState('');
+  const debouncedQuery = useDebouncedValue(query, 250);
+
+  // Server-side filter params; changing any starts a fresh paginated query that
+  // fetches only matching rows (no client-side over-fetch + in-memory filtering).
+  const filters = useMemo(
+    () => buildTransactionFilters(dateFilter, catFilter, debouncedQuery),
+    [dateFilter, catFilter, debouncedQuery],
+  );
+
+  const { transactions, fetchNextPage, hasNextPage, isFetchingNextPage } = useTransactions(filters);
   const supportedCategories = useSupportedCategories();
   const createTx = useCreateTransaction();
   const updateTx = useUpdateTransaction();
@@ -79,41 +123,11 @@ export default function TransactionsScreen() {
     });
   };
 
-  const [dateFilter, setDateFilter] = useState('mtd');
-  const [catFilter,  setCatFilter]  = useState('all');
-  const [query,      setQuery]      = useState('');
-
-  const filtered = useMemo(() => {
-    let txs = [...transactions];
-    const now = new Date();
-
-    if (dateFilter === '7d') {
-      const cutoff = subDays(now, 7);
-      txs = txs.filter((t) => isAfter(new Date(t.transactionDate), cutoff));
-    } else if (dateFilter === '30d') {
-      const cutoff = subDays(now, 30);
-      txs = txs.filter((t) => isAfter(new Date(t.transactionDate), cutoff));
-    } else if (dateFilter === 'mtd') {
-      const monthStart = startOfMonth(now);
-      txs = txs.filter((t) => new Date(t.transactionDate) >= monthStart);
-    }
-
-    if (catFilter !== 'all') txs = txs.filter((t) => resolveCategoryKey(t.category) === catFilter);
-
-    if (query.trim()) {
-      const q = query.toLowerCase();
-      txs = txs.filter((t) =>
-        t.merchant.toLowerCase().includes(q) ||
-        (t.note?.toLowerCase().includes(q) ?? false)
-      );
-    }
-
-    return txs;
-  }, [transactions, dateFilter, catFilter, query]);
-
+  // Rows arrive already filtered from the server; we only group them by day for
+  // the section list. Grouping and per-day totals are unchanged.
   const sections = useMemo(() => {
-    const groups: Record<string, typeof filtered> = {};
-    filtered.forEach((tx) => {
+    const groups: Record<string, Transaction[]> = {};
+    transactions.forEach((tx) => {
       const localDay = localDateOf(tx.transactionDate);
       if (!groups[localDay]) groups[localDay] = [];
       groups[localDay].push(tx);
@@ -121,7 +135,7 @@ export default function TransactionsScreen() {
     return Object.entries(groups)
       .sort(([a], [b]) => b.localeCompare(a))
       .map(([date, data]) => ({ title: date, data }));
-  }, [filtered]);
+  }, [transactions]);
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: t.bg }]} edges={['top']}>

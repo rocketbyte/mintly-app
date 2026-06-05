@@ -3,6 +3,7 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
+  keepPreviousData,
   type InfiniteData,
   type QueryClient,
 } from '@tanstack/react-query';
@@ -13,6 +14,7 @@ import {
   getTransactions,
   updateTransaction,
   type TransactionPage,
+  type TransactionQuery,
 } from '@/services';
 import { CATEGORY_LIST } from '@/constants/categories';
 import { balanceKeys, budgetKeys, dashboardKeys, txKeys } from '@/lib/query-keys';
@@ -33,16 +35,17 @@ const FALLBACK_CATEGORIES: SupportedCategory[] = CATEGORY_LIST.map((c) => ({
 }));
 
 /**
- * The full transactions list as an infinite query. Pages accumulate in the
- * cache; `transactions` flattens them. Client-side filtering (date/category/
- * search) stays in the screen, matching prior behavior.
+ * The transactions list as an infinite query, filtered server-side. The active
+ * filters (category, search, startDate, endDate) are part of the query key, so
+ * changing a filter starts a fresh paginated query that fetches only matching
+ * rows — the client no longer over-fetches pages to filter them in memory.
  */
-export function useTransactions() {
+export function useTransactions(filters: TransactionQuery = {}) {
   const ready = useSessionReady();
   const query = useInfiniteQuery<TransactionPage>({
-    queryKey: txKeys.list({}),
+    queryKey: txKeys.list(filters),
     queryFn: ({ pageParam }) =>
-      getTransactions({ limit: PAGE_SIZE, offset: pageParam as number }),
+      getTransactions({ ...filters, limit: PAGE_SIZE, offset: pageParam as number }),
     initialPageParam: 0,
     getNextPageParam: (lastPage, allPages) => {
       const loaded = allPages.reduce((n, p) => n + p.transactions.length, 0);
@@ -50,6 +53,9 @@ export function useTransactions() {
     },
     enabled: ready,
     staleTime: 30_000,
+    // Keep showing the prior results while a changed filter / debounced search
+    // refetches, so the list doesn't flash empty between filter changes.
+    placeholderData: keepPreviousData,
   });
 
   const transactions = query.data?.pages.flatMap((p) => p.transactions) ?? [];
