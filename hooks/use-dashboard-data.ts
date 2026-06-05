@@ -2,10 +2,17 @@ import { useMemo } from 'react';
 import { selectTotalSpent, useAppStore } from '@/store';
 import { useCurrentBudget } from '@/hooks/useBudget';
 import { useBalance, useDashboardTransactions } from '@/hooks/use-balance';
+import { resolveCategoryKey, type CategoryKey } from '@/constants/categories';
 import type { Balance, Budget, BudgetCategory, Transaction } from '@/types';
 import type { DatePeriod } from '@/lib/period';
 
 const TOP_CATEGORIES_COUNT = 6;
+
+/** Spending in one category over the selected period. */
+export interface CategorySpend {
+  category: CategoryKey;
+  spent: number;
+}
 
 export interface DashboardData {
   isDark: boolean;
@@ -15,6 +22,8 @@ export interface DashboardData {
   balance: Balance | null;
   budget: Budget | null;
   topCategories: BudgetCategory[];
+  /** Per-category expense totals for the selected period, sorted desc. */
+  categoryBreakdown: CategorySpend[];
   totalSpent: number;
   budgetLimit: number;
   remaining: number;
@@ -48,6 +57,30 @@ export function useDashboardData(): DashboardData {
     [budget],
   );
 
+  // Category breakdown comes from the server balance aggregation (`byCategory`),
+  // the same source as the period totals — so the donut matches the "spent" card
+  // exactly and isn't capped by the client's page size. While the balance loads,
+  // fall back to summing the period transactions so the card and donut stay
+  // consistent in that transient state too. Synonyms fold to canonical keys.
+  const categoryBreakdown = useMemo<CategorySpend[]>(() => {
+    const sums = new Map<CategoryKey, number>();
+    if (balance?.byCategory && balance.byCategory.length > 0) {
+      for (const row of balance.byCategory) {
+        const key = resolveCategoryKey(row.category);
+        sums.set(key, (sums.get(key) ?? 0) + row.spent);
+      }
+    } else {
+      for (const tx of dashboardTransactions) {
+        if (tx.amount >= 0) continue;
+        const key = resolveCategoryKey(tx.category);
+        sums.set(key, (sums.get(key) ?? 0) + Math.abs(tx.amount));
+      }
+    }
+    return [...sums.entries()]
+      .map(([category, spent]) => ({ category, spent }))
+      .sort((a, b) => b.spent - a.spent);
+  }, [balance, dashboardTransactions]);
+
   // Budget cap and remaining balance are server-computed (carry-forward aware).
   // No budget set ⇒ 0, never a fabricated default.
   const budgetLimit = budget?.totalBudget ?? 0;
@@ -69,6 +102,7 @@ export function useDashboardData(): DashboardData {
     balance,
     budget,
     topCategories,
+    categoryBreakdown,
     totalSpent,
     budgetLimit,
     remaining,

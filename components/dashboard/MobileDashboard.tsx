@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { RefreshableScrollView } from '@/components/AppRefreshControl';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -11,10 +11,10 @@ import TransactionItem from '@/components/TransactionItem';
 import { LinkGmailCard } from '@/components/LinkGmailCard';
 import { PeriodPicker } from '@/components/dashboard/PeriodPicker';
 import { HeaderMenu } from '@/components/dashboard/HeaderMenu';
-import { useDashboardData } from '@/hooks/use-dashboard-data';
+import { useDashboardData, type CategorySpend } from '@/hooks/use-dashboard-data';
 import { describePeriod, utcYesterdayDate } from '@/lib/period';
 import { useIsAdmin, useMe } from '@/hooks/use-me';
-import type { BudgetCategory, Transaction } from '@/types';
+import type { Transaction } from '@/types';
 import type { AnalysisSuggestion, TransactionAnalysis } from '@/types/analysis.types';
 import { useLatestAnalysis } from '@/hooks/use-latest-analysis';
 import { useAnalysisRunner } from '@/hooks/use-analysis-runner';
@@ -70,9 +70,8 @@ export function MobileDashboard({ withSafeArea = true }: MobileDashboardProps) {
       <AiNote isDark={data.isDark} />
       <CategoriesDonut
         isDark={data.isDark}
-        categories={data.topCategories}
-        budgetLimit={data.budgetLimit}
-        pct={data.pct}
+        categories={data.categoryBreakdown}
+        periodLabel={describePeriod(data.period)}
       />
       <TipsList isDark={data.isDark} />
       <RecentTransactionsList isDark={data.isDark} transactions={recent} />
@@ -327,54 +326,73 @@ function AiNote({ isDark }: ThemeProps) {
 }
 
 interface CategoriesDonutProps extends ThemeProps {
-  categories: BudgetCategory[];
-  budgetLimit: number;
-  pct: number;
+  categories: CategorySpend[];
+  periodLabel: string;
 }
 
-function CategoriesDonut({ isDark, categories, budgetLimit, pct }: CategoriesDonutProps) {
+function CategoriesDonut({ isDark, categories, periodLabel }: CategoriesDonutProps) {
   const t = useThemeColors(isDark);
+  const total = categories.reduce((s, c) => s + c.spent, 0);
+
   return (
     <View style={[styles.card, { backgroundColor: t.card, borderColor: t.hair }]}>
       <View style={styles.sectionRow}>
         <Text style={[styles.sectionTitle, { color: t.ink }]}>Categories</Text>
-        <Text style={{ color: t.dim, fontSize: 12 }}>April ›</Text>
+        <Text style={{ color: t.dim, fontSize: 12, fontFamily: 'InterMedium' }}>{periodLabel}</Text>
       </View>
-      <View style={styles.chartRow}>
-        <DonutChart
-          segments={categories.map((category) => ({
-            value: category.spent,
-            color: CATEGORIES[category.category as CategoryKey]?.color ?? '#888',
-            label: category.category,
-          }))}
-          size={130}
-          thickness={18}
-          center={
-            <View style={{ alignItems: 'center' }}>
-              <Text style={[styles.donutSub, { color: t.dim }]}>
-                of {fmt(budgetLimit, { cents: false })}
-              </Text>
-              <Text style={[styles.donutPct, { color: t.ink }]}>{Math.round(pct)}%</Text>
-            </View>
-          }
-        />
-        <View style={{ flex: 1, gap: 8, minWidth: 0 }}>
-          {categories.slice(0, 5).map((category) => {
-            const cat = CATEGORIES[category.category as CategoryKey];
-            return (
-              <View key={category.category} style={styles.legendRow}>
-                <View style={[styles.legendDot, { backgroundColor: cat?.color ?? '#888' }]} />
-                <Text style={[styles.legendLabel, { color: t.ink }]} numberOfLines={1}>
-                  {cat?.label}
-                </Text>
-                <Text style={[styles.legendAmt, { color: t.dim, fontFamily: 'JetBrainsMono' }]}>
-                  {fmt(category.spent, { cents: false })}
+
+      {categories.length === 0 ? (
+        <Text style={[styles.donutEmpty, { color: t.dim }]}>No spending in this period.</Text>
+      ) : (
+        <View style={styles.chartRow}>
+          <DonutChart
+            segments={categories.map((category) => ({
+              value: category.spent,
+              color: CATEGORIES[category.category]?.color ?? '#888',
+              label: category.category,
+            }))}
+            size={130}
+            thickness={18}
+            center={
+              <View style={{ alignItems: 'center' }}>
+                <Text style={[styles.donutSub, { color: t.dim }]}>SPENT</Text>
+                <Text
+                  style={[styles.donutTotal, { color: t.ink }]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                >
+                  {fmt(total, { cents: false })}
                 </Text>
               </View>
-            );
-          })}
+            }
+          />
+          {/* Scrollable so every category's amount is reachable, not just the top
+              few. Nested inside the page scroll; the inner list scrolls on touch. */}
+          <ScrollView
+            style={styles.legendScroll}
+            contentContainerStyle={{ gap: 10 }}
+            nestedScrollEnabled
+            showsVerticalScrollIndicator
+          >
+            {categories.map((category) => {
+              const cat = CATEGORIES[category.category];
+              const share = total > 0 ? Math.round((category.spent / total) * 100) : 0;
+              return (
+                <View key={category.category} style={styles.legendRow}>
+                  <View style={[styles.legendDot, { backgroundColor: cat?.color ?? '#888' }]} />
+                  <Text style={[styles.legendLabel, { color: t.ink }]} numberOfLines={1}>
+                    {cat?.label ?? category.category}
+                  </Text>
+                  <Text style={[styles.legendShare, { color: t.dim }]}>{share}%</Text>
+                  <Text style={[styles.legendAmt, { color: t.ink, fontFamily: 'JetBrainsMono' }]}>
+                    {fmt(category.spent, { cents: false })}
+                  </Text>
+                </View>
+              );
+            })}
+          </ScrollView>
         </View>
-      </View>
+      )}
     </View>
   );
 }
@@ -611,12 +629,15 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: 15, fontFamily: 'InterSemiBold', letterSpacing: -0.3 },
 
   chartRow: { flexDirection: 'row', alignItems: 'center', gap: 18 },
+  legendScroll: { flex: 1, maxHeight: 150, minWidth: 0 },
   legendRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   legendDot: { width: 8, height: 8, borderRadius: 2 },
   legendLabel: { flex: 1, fontSize: 13, fontFamily: 'Inter' },
-  legendAmt: { fontSize: 13 },
+  legendShare: { fontSize: 11, fontFamily: 'InterMedium', width: 32, textAlign: 'right' },
+  legendAmt: { fontSize: 13, minWidth: 52, textAlign: 'right' },
   donutSub: { fontSize: 10, fontFamily: 'InterBold', letterSpacing: 0.5, textTransform: 'uppercase' },
-  donutPct: { fontSize: 22, fontFamily: 'InterBold', letterSpacing: -0.5, lineHeight: 26 },
+  donutTotal: { fontSize: 20, fontFamily: 'InterBold', letterSpacing: -0.5, lineHeight: 24, maxWidth: 86 },
+  donutEmpty: { fontSize: 13, fontFamily: 'Inter', paddingVertical: 8 },
 
   tipHeader: {
     fontSize: 12,

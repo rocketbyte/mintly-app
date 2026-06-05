@@ -52,11 +52,19 @@ export interface SupportedCategory {
   label: string;
 }
 
+/** Per-category expense (debit) total for the balance's range. */
+export interface CategorySpendDTO {
+  category: string;
+  spent: number;
+}
+
 export interface Balance {
   credits: number;
   debits: number;
   balance: number;
   count: number;
+  /** Debit totals grouped by category over the range; sums to `debits`. */
+  byCategory: CategorySpendDTO[];
   startDate?: string;
   endDate?: string;
 }
