@@ -345,7 +345,9 @@ const styles = StyleSheet.create({
   fab: {
     position: 'absolute',
     right: 20,
-    bottom: Platform.OS === 'web' ? 24 : Platform.OS === 'ios' ? 100 : 80,
+    // Sits just clear of the tab bar icons — about as low as it goes without
+    // overlapping them.
+    bottom: Platform.OS === 'web' ? 10 : Platform.OS === 'ios' ? 80 : 60,
     width: 56,
     height: 56,
     borderRadius: 28,
