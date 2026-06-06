@@ -280,6 +280,7 @@ export default function TransactionsScreen() {
         onChangeType={(id, transactionType) => updateTx.mutate({ id, patch: { transactionType } })}
         onChangeCategory={(id, category) => updateTx.mutate({ id, patch: { category } })}
         onChangeNote={(id, note) => updateTx.mutate({ id, patch: { note } })}
+        onConvert={(id, amount) => updateTx.mutate({ id, patch: { amount } })}
         onDelete={confirmRemove}
       />
     </SafeAreaView>

@@ -7,9 +7,12 @@ import { useThemeColors } from '@/constants/theme';
 import { BottomSheet } from '@/components/BottomSheet';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import { TrashIcon } from '@/components/icons';
+import { fmt } from '@/components/primitives';
 import { resolveCategoryKey } from '@/constants/categories';
 import type { CategoryKey } from '@/constants/categories';
 import type { SupportedCategory, Transaction, TransactionType } from '@/types';
+
+type ConvertOp = 'multiply' | 'divide';
 
 interface TransactionActionsMenuProps {
   /** The row the menu acts on, or `null` when closed. */
@@ -20,7 +23,16 @@ interface TransactionActionsMenuProps {
   onChangeType: (id: string, type: TransactionType) => void;
   onChangeCategory: (id: string, category: CategoryKey) => void;
   onChangeNote: (id: string, note: string) => void;
+  /** Sets a new (positive) magnitude for the amount; sign/direction is preserved. */
+  onConvert: (id: string, amount: number) => void;
   onDelete: (id: string, merchant: string) => void;
+}
+
+/** Keeps only digits and a single decimal point for the conversion rate. */
+function sanitizeRate(raw: string): string {
+  const cleaned = raw.replace(/[^0-9.]/g, '');
+  const parts = cleaned.split('.');
+  return parts.length === 1 ? parts[0] : `${parts[0]}.${parts.slice(1).join('')}`;
 }
 
 /**
@@ -37,13 +49,17 @@ export function TransactionActionsMenu({
   onChangeType,
   onChangeCategory,
   onChangeNote,
+  onConvert,
   onDelete,
 }: TransactionActionsMenuProps) {
   const t = useThemeColors(isDark);
-  const [view, setView] = useState<'main' | 'category' | 'comment'>('main');
+  const [view, setView] = useState<'main' | 'category' | 'comment' | 'convert'>('main');
   const [noteDraft, setNoteDraft] = useState('');
+  const [convertRate, setConvertRate] = useState('');
+  const [convertOp, setConvertOp] = useState<ConvertOp>('multiply');
 
   const visible = transaction !== null;
+  const fieldBg = isDark ? 'rgba(245,241,232,0.06)' : '#F2EDE4';
 
   // Always reopen on the main step; never leak the previous row's category view.
   useEffect(() => {
@@ -77,6 +93,29 @@ export function TransactionActionsMenu({
     onClose();
   };
 
+  const handleOpenConvert = () => {
+    setConvertRate('');
+    setConvertOp('multiply');
+    setView('convert');
+  };
+
+  // Conversion works on the magnitude; the sign (income/expense) is preserved.
+  const currentMagnitude = Math.abs(transaction.amount);
+  const rateNum = parseFloat(convertRate);
+  const convertValid = rateNum > 0 && Number.isFinite(rateNum);
+  const convertedMagnitude = convertValid
+    ? convertOp === 'multiply'
+      ? currentMagnitude * rateNum
+      : currentMagnitude / rateNum
+    : currentMagnitude;
+  const previewAmount = (isIncome ? 1 : -1) * convertedMagnitude;
+
+  const handleApplyConvert = () => {
+    if (!convertValid) return;
+    onConvert(transaction.id, Math.round(convertedMagnitude * 100) / 100);
+    onClose();
+  };
+
   return (
     <BottomSheet visible={visible} onClose={onClose} isDark={isDark}>
           <View style={styles.headerRow}>
@@ -97,7 +136,9 @@ export function TransactionActionsMenu({
                 ? 'Change category'
                 : view === 'comment'
                   ? hasNote ? 'Edit comment' : 'Add comment'
-                  : transaction.merchant}
+                  : view === 'convert'
+                    ? 'Convert amount'
+                    : transaction.merchant}
             </Text>
           </View>
 
@@ -124,6 +165,14 @@ export function TransactionActionsMenu({
                 label={hasNote ? 'Edit comment' : 'Add comment'}
                 onPress={handleOpenComment}
                 icon={<CommentIcon color={t.ink} />}
+                trailingChevron
+                chevronColor={t.dim}
+              />
+              <MenuRow
+                color={t.ink}
+                label="Convert amount"
+                onPress={handleOpenConvert}
+                icon={<ConvertIcon color={t.ink} />}
                 trailingChevron
                 chevronColor={t.dim}
               />
@@ -164,6 +213,62 @@ export function TransactionActionsMenu({
                 accessibilityLabel="Save comment"
               >
                 <Text style={[styles.saveBtnText, { color: t.card }]}>Save</Text>
+              </Pressable>
+            </Animated.View>
+          ) : view === 'convert' ? (
+            <Animated.View key="convert" entering={FadeInRight.duration(190)} style={styles.convertWrap}>
+              <View style={styles.convertCurrentRow}>
+                <Text style={[styles.convertMetaLabel, { color: t.dim }]}>CURRENT</Text>
+                <Text style={[styles.convertCurrentAmt, { color: t.ink }]} numberOfLines={1}>
+                  {fmt(transaction.amount, { sign: isIncome })}
+                </Text>
+              </View>
+
+              <View style={[styles.opSegment, { backgroundColor: fieldBg }]}>
+                {(['multiply', 'divide'] as const).map((op) => {
+                  const on = convertOp === op;
+                  return (
+                    <Pressable
+                      key={op}
+                      onPress={() => setConvertOp(op)}
+                      style={[styles.opBtn, on && { backgroundColor: t.card }]}
+                    >
+                      <Text style={[styles.opText, { color: on ? t.ink : t.dim }]}>
+                        {op === 'multiply' ? '× Multiply' : '÷ Divide'}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              <TextInput
+                style={[styles.rateInput, { color: t.ink, backgroundColor: fieldBg }]}
+                value={convertRate}
+                onChangeText={(v) => setConvertRate(sanitizeRate(v))}
+                placeholder="Conversion rate (e.g. 58.5)"
+                placeholderTextColor={t.dim}
+                keyboardType="decimal-pad"
+                autoFocus
+              />
+
+              <View style={styles.convertPreviewRow}>
+                <Text style={[styles.convertMetaLabel, { color: t.dim }]}>RESULT</Text>
+                <Text style={[styles.convertResultAmt, { color: convertValid ? t.accent : t.dim }]} numberOfLines={1}>
+                  {convertValid ? fmt(previewAmount, { sign: isIncome }) : '—'}
+                </Text>
+              </View>
+
+              <Pressable
+                onPress={handleApplyConvert}
+                disabled={!convertValid}
+                style={({ pressed }) => [
+                  styles.saveBtn,
+                  { backgroundColor: t.ink, opacity: !convertValid ? 0.4 : pressed ? 0.8 : 1 },
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel="Convert amount"
+              >
+                <Text style={[styles.saveBtnText, { color: t.card }]}>Convert</Text>
               </Pressable>
             </Animated.View>
           ) : (
@@ -255,6 +360,15 @@ function CommentIcon({ color }: { color: string }) {
   );
 }
 
+function ConvertIcon({ color }: { color: string }) {
+  return (
+    <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M4 8h13l-3.5-3.5" />
+      <Path d="M20 16H7l3.5 3.5" />
+    </Svg>
+  );
+}
+
 const styles = StyleSheet.create({
   headerRow: {
     flexDirection: 'row',
@@ -289,6 +403,27 @@ const styles = StyleSheet.create({
   },
   catLabel: { flex: 1, fontSize: 15, fontFamily: 'Inter' },
   commentWrap: { paddingHorizontal: 14, paddingTop: 8, paddingBottom: 14, gap: 12 },
+  convertWrap: { paddingHorizontal: 14, paddingTop: 10, paddingBottom: 14, gap: 12 },
+  convertCurrentRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+  convertPreviewRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    paddingTop: 2,
+  },
+  convertMetaLabel: { fontSize: 11, fontFamily: 'InterBold', letterSpacing: 0.6 },
+  convertCurrentAmt: { fontSize: 20, fontFamily: 'JetBrainsMonoMedium', letterSpacing: -0.5, flexShrink: 1, textAlign: 'right' },
+  convertResultAmt: { fontSize: 24, fontFamily: 'JetBrainsMonoMedium', letterSpacing: -0.5, flexShrink: 1, textAlign: 'right' },
+  opSegment: { flexDirection: 'row', borderRadius: 12, padding: 3 },
+  opBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 9, borderRadius: 10 },
+  opText: { fontSize: 14, fontFamily: 'InterSemiBold', letterSpacing: -0.2 },
+  rateInput: {
+    height: 48,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    fontSize: 16,
+    fontFamily: 'Inter',
+  },
   commentInput: {
     minHeight: 96,
     maxHeight: 180,
