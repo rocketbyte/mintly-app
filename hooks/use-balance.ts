@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import { getBalance, getTransactions } from '@/services';
-import { balanceKeys, dashboardKeys } from '@/lib/query-keys';
+import { getBalance, getFixedExpensesSummary, getTransactions } from '@/services';
+import { balanceKeys, dashboardKeys, fixedExpenseKeys } from '@/lib/query-keys';
 import { useSessionReady } from '@/hooks/use-me';
-import type { Balance, Transaction } from '@/types';
+import type { Balance, FixedExpensesSummary, Transaction } from '@/types';
 import type { DatePeriod } from '@/lib/period';
 
 const DASHBOARD_PAGE_SIZE = 200;
@@ -16,6 +16,22 @@ export function useBalance(period?: Partial<DatePeriod>) {
     enabled: ready,
     staleTime: 30_000,
     // The dashboard must revalidate when refocused if its data has gone stale.
+    refetchOnWindowFocus: true,
+  });
+}
+
+/**
+ * Recurring fixed-expense summary — its own cache entry, independent of the
+ * dashboard period (the figure is a rolling previous+current month total, not a
+ * per-period number). Invalidated alongside other transaction-derived data.
+ */
+export function useFixedExpensesSummary() {
+  const ready = useSessionReady();
+  return useQuery<FixedExpensesSummary>({
+    queryKey: fixedExpenseKeys.summary(),
+    queryFn: getFixedExpensesSummary,
+    enabled: ready,
+    staleTime: 30_000,
     refetchOnWindowFocus: true,
   });
 }

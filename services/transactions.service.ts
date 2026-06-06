@@ -1,6 +1,7 @@
 import { apiClient } from '@/lib/api-client';
 import type {
   Balance,
+  FixedExpensesSummary,
   SupportedCategory,
   Transaction,
   TransactionDraft,
@@ -65,6 +66,11 @@ export async function getSupportedCategories(): Promise<SupportedCategory[]> {
     '/transactions/categories'
   );
   return categories;
+}
+
+/** Recurring fixed-expense summary — rolling previous+current month total. */
+export async function getFixedExpensesSummary(): Promise<FixedExpensesSummary> {
+  return apiClient.get<FixedExpensesSummary>('/transactions/fixed-expenses');
 }
 
 export async function getBalance(period?: Partial<DatePeriod>): Promise<Balance> {

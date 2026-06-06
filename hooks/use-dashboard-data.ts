@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { selectTotalSpent, useAppStore } from '@/store';
 import { useCurrentBudget } from '@/hooks/useBudget';
-import { useBalance, useDashboardTransactions } from '@/hooks/use-balance';
+import { useBalance, useDashboardTransactions, useFixedExpensesSummary } from '@/hooks/use-balance';
 import { resolveCategoryKey, type CategoryKey } from '@/constants/categories';
 import type { Balance, Budget, BudgetCategory, Transaction } from '@/types';
 import type { DatePeriod } from '@/lib/period';
@@ -45,6 +45,8 @@ export function useDashboardData(): DashboardData {
   const balance = useBalance(period).data ?? null;
   const dashboardTransactions = useDashboardTransactions(period).data ?? [];
   const budget = useCurrentBudget().data ?? null;
+  // Rolling recurring-cost figure from its own endpoint (period-independent).
+  const fixedExpenses = useFixedExpensesSummary().data?.total ?? 0;
 
   const totalSpent = useMemo(
     () => (balance ? balance.debits : selectTotalSpent(dashboardTransactions)),
@@ -94,8 +96,6 @@ export function useDashboardData(): DashboardData {
   const daysElapsed = now.getDate();
   const daysLeft = Math.max(0, daysInMonth - daysElapsed);
   const dailyAvg = daysElapsed > 0 ? totalSpent / daysElapsed : 0;
-  // Server-authoritative (same balance aggregation as the period totals); 0 while loading.
-  const fixedExpenses = balance?.fixedExpenses ?? 0;
   const pct = budgetLimit > 0 ? (totalSpent / budgetLimit) * 100 : 0;
 
   return {

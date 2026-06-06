@@ -72,8 +72,15 @@ export interface Balance {
   count: number;
   /** Debit totals grouped by category over the range; sums to `debits`. */
   byCategory: CategorySpendDTO[];
-  /** Sum of expense transactions in the range flagged as fixed expenses; 0 when none. */
-  fixedExpenses: number;
   startDate?: string;
   endDate?: string;
+}
+
+/**
+ * Recurring fixed-expense summary (`GET /transactions/fixed-expenses`). A rolling
+ * view of committed costs, separate from the range-scoped balance.
+ */
+export interface FixedExpensesSummary {
+  /** Distinct fixed-expense total across the previous + current month; 0 when none. */
+  total: number;
 }

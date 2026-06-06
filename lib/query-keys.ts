@@ -30,6 +30,11 @@ export const balanceKeys = {
     [...balanceKeys.all, period?.startDate ?? null, period?.endDate ?? null] as const,
 };
 
+export const fixedExpenseKeys = {
+  all: ['fixed-expenses'] as const,
+  summary: () => [...fixedExpenseKeys.all, 'summary'] as const,
+};
+
 export const dashboardKeys = {
   all: ['dashboard'] as const,
   transactions: (period: DatePeriod) =>
