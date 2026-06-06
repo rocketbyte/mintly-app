@@ -10,7 +10,7 @@ import {
 import { RefreshableScrollView } from '@/components/AppRefreshControl';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Path, Rect } from 'react-native-svg';
 import { Colors } from '@/constants/colors';
 import { CATEGORIES, EXPENSE_CATEGORY_KEYS, type CategoryKey } from '@/constants/categories';
 import { useAppStore } from '@/store';
@@ -33,6 +33,15 @@ const MONTH_NAMES = [
 
 const clamp = (value: number, max: number) => Math.max(0, Math.min(max, value));
 
+function LockIcon({ locked, color }: { locked: boolean; color: string }) {
+  return (
+    <Svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+      <Rect x={4} y={11} width={16} height={10} rx={2} />
+      {locked ? <Path d="M8 11V7a4 4 0 0 1 8 0v4" /> : <Path d="M8 11V7a4 4 0 0 1 7.5-1.5" />}
+    </Svg>
+  );
+}
+
 export default function BudgetScreen() {
   const isDark = useAppStore((s) => s.isDark);
   const signOut = useAppStore((s) => s.signOut);
@@ -49,6 +58,8 @@ export default function BudgetScreen() {
   const [catBudgets, setCatBudgets] = useState<Record<string, number>>(
     () => Object.fromEntries((budget?.categories ?? []).map((bc) => [bc.category, bc.budget])),
   );
+  // When locked, the total field and every category slider are read-only.
+  const [locked, setLocked] = useState<boolean>(budget?.locked ?? false);
 
   // Once the user touches a control we own local state and stop re-hydrating
   // from the server (autosave keeps the cache in sync from here on).
@@ -76,11 +87,12 @@ export default function BudgetScreen() {
     setTotal(budget.totalBudget);
     setTotalInput(String(budget.totalBudget));
     setCatBudgets(Object.fromEntries(budget.categories.map((bc) => [bc.category, bc.budget])));
+    setLocked(budget.locked);
   }, [budget]);
 
   // Persist the current draft. Called on each committed change (instant autosave).
   const persist = useCallback(
-    (limit: number, cats: Record<string, number>) => {
+    (limit: number, cats: Record<string, number>, lockedFlag: boolean) => {
       const categories = EXPENSE_CATEGORIES.map((c) => ({
         category: c.key as CategoryKey,
         budget: Math.round(clamp(cats[c.key] ?? 0, limit)),
@@ -90,6 +102,7 @@ export default function BudgetScreen() {
         year: now.getFullYear(),
         month: now.getMonth() + 1,
         limitAmount: Math.round(limit),
+        locked: lockedFlag,
         categories,
       });
     },
@@ -99,6 +112,7 @@ export default function BudgetScreen() {
 
   // Commit the manually-entered total: clamp categories down to the new cap and save.
   const commitTotal = () => {
+    if (locked) return;
     const parsed = Math.max(0, Math.round(Number(totalInput) || 0));
     dirtyRef.current = true;
     setTotal(parsed);
@@ -107,15 +121,23 @@ export default function BudgetScreen() {
       Object.entries(catBudgets).map(([k, v]) => [k, clamp(v, parsed)]),
     );
     setCatBudgets(clamped);
-    persist(parsed, clamped);
+    persist(parsed, clamped, locked);
   };
 
   const commitCat = (key: string, value: number) => {
+    if (locked) return;
     dirtyRef.current = true;
     // Clamp to the headroom so the combined allocation never exceeds the total.
     const next = { ...catBudgets, [key]: clamp(value, headroomFor(key)) };
     setCatBudgets(next);
-    persist(total, next);
+    persist(total, next, locked);
+  };
+
+  // Lock/unlock persists immediately so the setting survives reloads and devices.
+  const toggleLock = (next: boolean) => {
+    dirtyRef.current = true;
+    setLocked(next);
+    persist(total, catBudgets, next);
   };
 
   return (
@@ -162,6 +184,7 @@ export default function BudgetScreen() {
               <Text style={[styles.dollarSign, { color: Colors.accent }]}>$</Text>
               <TextInput
                 value={totalInput}
+                editable={!locked}
                 // Mark dirty on first keystroke so a background budget refetch
                 // can't hydrate over what the user is typing.
                 onChangeText={(text) => {
@@ -177,9 +200,19 @@ export default function BudgetScreen() {
                 returnKeyType="done"
                 placeholder="0"
                 placeholderTextColor={Colors.muted}
-                style={[styles.limitValue, { color: ink }]}
+                style={[styles.limitValue, { color: ink }, locked && styles.lockedValue]}
                 maxLength={9}
               />
+              <View style={styles.lockControl}>
+                <LockIcon locked={locked} color={locked ? Colors.accent : Colors.muted} />
+                <Switch
+                  value={locked}
+                  onValueChange={toggleLock}
+                  trackColor={{ false: '#CCC', true: Colors.accentLight }}
+                  thumbColor={Colors.accent}
+                  accessibilityLabel={locked ? 'Unlock budget' : 'Lock budget'}
+                />
+              </View>
             </View>
             <View style={styles.limitMeta}>
               <Text style={[styles.limitHint, { color: Colors.muted }]}>
@@ -220,7 +253,7 @@ export default function BudgetScreen() {
                     min={0}
                     max={catMax}
                     step={CATEGORY_STEP}
-                    disabled={total <= 0}
+                    disabled={total <= 0 || locked}
                     onChange={(v) => setCatBudgets((prev) => ({ ...prev, [cat.key]: v }))}
                     onSlidingComplete={(v) => commitCat(cat.key, v)}
                     fillColor={cat.color}
@@ -327,7 +360,11 @@ const styles = StyleSheet.create({
   allocHint: { fontSize: 12, fontFamily: 'InterMedium' },
   limitRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
   dollarSign: { fontSize: 28, fontFamily: 'InterBold', marginRight: 4 },
-  limitValue: { fontSize: 44, fontFamily: 'InterBold', letterSpacing: -1, flex: 1, padding: 0 },
+  // minWidth:0 lets the flex input shrink on web so the lock control isn't
+  // pushed off the row (otherwise the <input>'s intrinsic min-width overflows).
+  limitValue: { fontSize: 44, fontFamily: 'InterBold', letterSpacing: -1, flex: 1, minWidth: 0, padding: 0 },
+  lockedValue: { opacity: 0.55 },
+  lockControl: { flexDirection: 'row', alignItems: 'center', gap: 8, marginLeft: 8, flexShrink: 0 },
   limitMeta: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
   limitHint: { fontSize: 13, fontFamily: 'Inter' },
   catRow: {

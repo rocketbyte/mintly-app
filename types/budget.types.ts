@@ -23,6 +23,8 @@ export interface Budget {
   balance: number;
   /** @deprecated Alias of totalBudget kept for back-compat. */
   limitAmount: number;
+  /** When true, the cap and category limits are locked from edits. */
+  locked: boolean;
   categories: BudgetCategory[];
 }
 
@@ -31,5 +33,7 @@ export interface BudgetDraft {
   year: number;
   month: number;
   limitAmount: number;
+  /** Lock state for the cap and category limits. */
+  locked?: boolean;
   categories: { category: CategoryKey; budget: number }[];
 }

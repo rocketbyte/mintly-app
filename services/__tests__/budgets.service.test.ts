@@ -29,6 +29,7 @@ const sampleBudget = (): Budget => ({
   totalSpent: 1240.5,
   balance: 2559.5,
   limitAmount: 3800,
+  locked: false,
   categories: [{ category: 'food', budget: 500, spent: 220, transactionCount: 7 }],
 });
 
