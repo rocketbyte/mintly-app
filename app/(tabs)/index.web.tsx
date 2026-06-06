@@ -109,6 +109,7 @@ function KpiRow({ data }: KpiRowProps) {
       color: t.neg,
     },
     { label: 'Daily avg', value: fmt(data.dailyAvg, { cents: false }), sub: `${data.daysLeft}d left`, color: t.ink },
+    { label: 'Fixed', value: fmt(data.fixedExpenses, { cents: false }), sub: `${periodLabel}`, color: t.ink },
   ];
   return (
     <View style={styles.kpiRow}>

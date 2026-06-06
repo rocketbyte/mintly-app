@@ -178,6 +178,7 @@ function applyPatch(tx: Transaction, patch: TransactionUpdate): Transaction {
   if (patch.category !== undefined) next.category = patch.category;
   if (patch.note !== undefined) next.note = patch.note;
   if (patch.merchant !== undefined) next.merchant = patch.merchant;
+  if (patch.isFixedExpense !== undefined) next.isFixedExpense = patch.isFixedExpense;
   if (patch.transactionType !== undefined) {
     const isIncome = patch.transactionType === 'credit';
     next.isIncome = isIncome;

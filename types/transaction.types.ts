@@ -24,6 +24,8 @@ export interface Transaction {
   account?: string;
   note?: string;
   isIncome: boolean;
+  /** User-marked recurring fixed expense (e.g. rent, a subscription). */
+  isFixedExpense: boolean;
   aiConfidence?: number;
   createdAt: string;
 }
@@ -44,6 +46,11 @@ export interface TransactionUpdate {
   transactionType?: TransactionType;
   note?: string;
   transactionDate?: string;
+  /**
+   * Marks the transaction as a recurring fixed expense. The backend propagates
+   * the value to every transaction sharing the same category/amount/merchant.
+   */
+  isFixedExpense?: boolean;
 }
 
 /** One supported category as served by `GET /transactions/categories`. */
@@ -65,6 +72,8 @@ export interface Balance {
   count: number;
   /** Debit totals grouped by category over the range; sums to `debits`. */
   byCategory: CategorySpendDTO[];
+  /** Sum of expense transactions in the range flagged as fixed expenses; 0 when none. */
+  fixedExpenses: number;
   startDate?: string;
   endDate?: string;
 }

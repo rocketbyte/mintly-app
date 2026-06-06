@@ -6,8 +6,9 @@ import {
   TouchableOpacity,
   TextInput,
   Switch,
+  ScrollView,
+  RefreshControl,
 } from 'react-native';
-import { RefreshableScrollView } from '@/components/AppRefreshControl';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import Svg, { Path, Rect } from 'react-native-svg';
@@ -20,6 +21,9 @@ import { Slider } from '@/components/primitives/Slider';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import { useCurrentBudget, useSaveBudget } from '@/hooks/useBudget';
 import { useTenant } from '@/hooks/use-me';
+import { queryClient } from '@/lib/query-client';
+import { budgetKeys } from '@/lib/query-keys';
+import type { Budget } from '@/types';
 
 const CATEGORY_STEP = 25;
 const DAYS_IN_MONTH = 30;
@@ -81,14 +85,35 @@ export default function BudgetScreen() {
   const unallocated = Math.max(0, total - allocated);
   const headroomFor = (key: string) => Math.max(0, total - (allocated - (catBudgets[key] ?? 0)));
 
+  // Load all editable controls from a budget snapshot.
+  const hydrateFrom = useCallback((b: Budget) => {
+    setTotal(b.totalBudget);
+    setTotalInput(String(b.totalBudget));
+    setCatBudgets(Object.fromEntries(b.categories.map((bc) => [bc.category, bc.budget])));
+    setLocked(b.locked);
+  }, []);
+
   // Hydrate controls from the fetched budget — but never clobber in-progress edits.
   useEffect(() => {
     if (!budget || dirtyRef.current) return;
-    setTotal(budget.totalBudget);
-    setTotalInput(String(budget.totalBudget));
-    setCatBudgets(Object.fromEntries(budget.categories.map((bc) => [bc.category, bc.budget])));
-    setLocked(budget.locked);
-  }, [budget]);
+    hydrateFrom(budget);
+  }, [budget, hydrateFrom]);
+
+  // Explicit pull-to-refresh: refetch the screen's queries and re-sync the
+  // editable controls to the server, overriding the in-edit guard (the user
+  // asked for fresh data, so the draft is intentionally reset).
+  const [refreshing, setRefreshing] = useState(false);
+  const handleRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await queryClient.refetchQueries({ type: 'active' });
+      dirtyRef.current = false;
+      const fresh = queryClient.getQueryData<Budget>(budgetKeys.current());
+      if (fresh) hydrateFrom(fresh);
+    } finally {
+      setRefreshing(false);
+    }
+  }, [hydrateFrom]);
 
   // Persist the current draft. Called on each committed change (instant autosave).
   const persist = useCallback(
@@ -160,7 +185,21 @@ export default function BudgetScreen() {
         <View style={styles.navSpacer} />
       </View>
 
-      <RefreshableScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={t.accent}
+            colors={[t.accent]}
+            progressBackgroundColor={t.card}
+            title={refreshing ? 'Refreshing…' : 'Pull to refresh'}
+            titleColor={t.dim}
+          />
+        }
+      >
         <View style={styles.inner}>
           {budget?.isCarriedForward && (
             <View style={[styles.banner, { backgroundColor: isDark ? '#23211B' : '#F4EEDF' }]}>
@@ -307,7 +346,7 @@ export default function BudgetScreen() {
 
           <View style={{ height: 40 }} />
         </View>
-      </RefreshableScrollView>
+      </ScrollView>
     </SafeAreaView>
   );
 }

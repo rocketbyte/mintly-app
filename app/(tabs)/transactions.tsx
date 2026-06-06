@@ -20,7 +20,7 @@ import { format, subDays, startOfMonth } from 'date-fns';
 import { localDateOf, localTimeOf, toIsoDate } from '@/lib/period';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import type { TransactionQuery } from '@/services';
-import { MoreIcon, PlusIcon } from '@/components/icons';
+import { MoreIcon, PinIcon, PlusIcon } from '@/components/icons';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import { TransactionActionsMenu } from '@/components/TransactionActionsMenu';
 import { AddTransactionSheet } from '@/components/AddTransactionSheet';
@@ -221,6 +221,9 @@ export default function TransactionsScreen() {
                           {item.source === 'email' ? '✉' : '💬'}
                         </Text>
                       )}
+                      {item.isFixedExpense && (
+                        <PinIcon color={t.accent} size={13} />
+                      )}
                     </View>
                     <Text style={[styles.catMeta, { color: t.dim }]}>
                       {cat.label} · {localTimeOf(item.transactionDate)}{item.note ? ` · ${item.note}` : ''}
@@ -281,6 +284,7 @@ export default function TransactionsScreen() {
         onChangeCategory={(id, category) => updateTx.mutate({ id, patch: { category } })}
         onChangeNote={(id, note) => updateTx.mutate({ id, patch: { note } })}
         onConvert={(id, amount) => updateTx.mutate({ id, patch: { amount } })}
+        onToggleFixedExpense={(id, isFixedExpense) => updateTx.mutate({ id, patch: { isFixedExpense } })}
         onDelete={confirmRemove}
       />
     </SafeAreaView>

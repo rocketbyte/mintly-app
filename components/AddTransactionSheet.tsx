@@ -90,6 +90,7 @@ export function AddTransactionSheet({
       source: 'manual',
       note: note.trim() || undefined,
       isIncome,
+      isFixedExpense: false,
     });
   };
 

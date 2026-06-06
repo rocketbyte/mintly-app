@@ -80,6 +80,14 @@ export const MoreIcon = ({ color = '#8A8275', size = 18 }: StrokeIconProps) => (
   </Svg>
 );
 
+/** Pin / thumbtack — marks a transaction as a recurring fixed expense. */
+export const PinIcon = ({ color = '#8A8275', size = 16 }: StrokeIconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
+    <Path d="M9 4h6l-1 5 3 3v2H7v-2l3-3-1-5z" />
+    <Path d="M12 14v6" />
+  </Svg>
+);
+
 export const GoogleIcon = ({ size = 18 }: FillIconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24">
     <Path fill="#4285F4" d="M22 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.6c-.2 1.3-1 2.4-2 3.1v2.6h3.3c1.9-1.8 3-4.4 3-7.5z" />

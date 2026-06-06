@@ -95,6 +95,7 @@ export const createChatSlice: StateCreator<RootState, [], [], ChatSlice> = (set,
                   category: intent.category,
                   source: TransactionSource.Chat,
                   isIncome: intent.amount > 0,
+                  isFixedExpense: false,
                 })
                   .then(() => {
                     queryClient.invalidateQueries({ queryKey: txKeys.all });

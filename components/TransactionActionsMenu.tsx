@@ -6,7 +6,7 @@ import Animated, { FadeIn, FadeInRight } from 'react-native-reanimated';
 import { useThemeColors } from '@/constants/theme';
 import { BottomSheet } from '@/components/BottomSheet';
 import { CategoryBadge } from '@/components/CategoryBadge';
-import { TrashIcon } from '@/components/icons';
+import { PinIcon, TrashIcon } from '@/components/icons';
 import { fmt } from '@/components/primitives';
 import { resolveCategoryKey } from '@/constants/categories';
 import type { CategoryKey } from '@/constants/categories';
@@ -25,6 +25,8 @@ interface TransactionActionsMenuProps {
   onChangeNote: (id: string, note: string) => void;
   /** Sets a new (positive) magnitude for the amount; sign/direction is preserved. */
   onConvert: (id: string, amount: number) => void;
+  /** Toggles the recurring fixed-expense flag; the backend propagates it to the group. */
+  onToggleFixedExpense: (id: string, next: boolean) => void;
   onDelete: (id: string, merchant: string) => void;
 }
 
@@ -50,6 +52,7 @@ export function TransactionActionsMenu({
   onChangeCategory,
   onChangeNote,
   onConvert,
+  onToggleFixedExpense,
   onDelete,
 }: TransactionActionsMenuProps) {
   const t = useThemeColors(isDark);
@@ -71,9 +74,15 @@ export function TransactionActionsMenu({
   const isIncome = transaction.amount > 0;
   const currentKey = resolveCategoryKey(transaction.category);
   const hasNote = !!transaction.note?.trim();
+  const isFixed = !!transaction.isFixedExpense;
 
   const handleToggleType = () => {
     onChangeType(transaction.id, isIncome ? 'debit' : 'credit');
+    onClose();
+  };
+
+  const handleToggleFixedExpense = () => {
+    onToggleFixedExpense(transaction.id, !isFixed);
     onClose();
   };
 
@@ -175,6 +184,12 @@ export function TransactionActionsMenu({
                 icon={<ConvertIcon color={t.ink} />}
                 trailingChevron
                 chevronColor={t.dim}
+              />
+              <MenuRow
+                color={t.ink}
+                label={isFixed ? 'Unmark fixed expense' : 'Mark as fixed expense'}
+                onPress={handleToggleFixedExpense}
+                icon={<PinIcon color={isFixed ? t.accent : t.ink} size={18} />}
               />
               <MenuRow
                 color="#9A5C5C"

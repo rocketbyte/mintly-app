@@ -29,6 +29,8 @@ export interface DashboardData {
   remaining: number;
   daysLeft: number;
   dailyAvg: number;
+  /** Server-computed sum of the period's fixed (recurring) expenses. */
+  fixedExpenses: number;
   pct: number;
 }
 
@@ -92,6 +94,8 @@ export function useDashboardData(): DashboardData {
   const daysElapsed = now.getDate();
   const daysLeft = Math.max(0, daysInMonth - daysElapsed);
   const dailyAvg = daysElapsed > 0 ? totalSpent / daysElapsed : 0;
+  // Server-authoritative (same balance aggregation as the period totals); 0 while loading.
+  const fixedExpenses = balance?.fixedExpenses ?? 0;
   const pct = budgetLimit > 0 ? (totalSpent / budgetLimit) * 100 : 0;
 
   return {
@@ -108,6 +112,7 @@ export function useDashboardData(): DashboardData {
     remaining,
     daysLeft,
     dailyAvg,
+    fixedExpenses,
     pct,
   };
 }
