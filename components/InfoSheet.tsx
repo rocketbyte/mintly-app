@@ -8,6 +8,8 @@ import { InfoIcon } from '@/components/icons';
 export interface InfoContent {
   title: string;
   body: string;
+  /** Optional highlighted line shown below the body (e.g. a dynamic target). */
+  footer?: string;
 }
 
 interface InfoSheetProps {
@@ -38,6 +40,12 @@ export function InfoSheet({ content, isDark, onClose }: InfoSheetProps) {
 
           <Text style={[styles.body, { color: t.dim }]}>{content.body}</Text>
 
+          {content.footer && (
+            <View style={[styles.footer, { backgroundColor: isDark ? 'rgba(184,150,107,0.14)' : 'rgba(139,111,71,0.10)' }]}>
+              <Text style={[styles.footerText, { color: t.ink }]}>{content.footer}</Text>
+            </View>
+          )}
+
           <Pressable
             onPress={onClose}
             style={({ pressed }) => [styles.button, { backgroundColor: t.ink, opacity: pressed ? 0.85 : 1 }]}
@@ -58,6 +66,8 @@ const styles = StyleSheet.create({
   iconCircle: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   title: { flex: 1, fontSize: 18, fontFamily: 'InterBold', letterSpacing: -0.4 },
   body: { fontSize: 15, fontFamily: 'Inter', lineHeight: 22 },
+  footer: { borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12 },
+  footerText: { fontSize: 15, fontFamily: 'InterSemiBold', lineHeight: 21, letterSpacing: -0.1 },
   button: {
     height: 46,
     borderRadius: 12,

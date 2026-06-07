@@ -215,6 +215,18 @@ function BudgetHero({ data }: DashboardCardProps) {
   ];
   const [statInfo, setStatInfo] = useState<DashboardStatKey | null>(null);
 
+  // The Daily-avg explanation ends with a dynamic target: the max daily average
+  // that keeps the pace "green" (the backend expectedDailyAverage). Omitted when
+  // there's no budget to measure against.
+  const statContent = !statInfo
+    ? null
+    : statInfo === 'dailyAvg' && data.paceStatus !== 'none'
+      ? {
+          ...DASHBOARD_STAT_EXPLANATIONS.dailyAvg,
+          footer: `Stay in the green: keep your daily average at or below ${fmt(data.maxDailyAverage, { cents: false })} per day this month.`,
+        }
+      : DASHBOARD_STAT_EXPLANATIONS[statInfo];
+
   return (
     <>
     <View style={[styles.card, { backgroundColor: t.card, borderColor: t.hair }]}>
@@ -266,7 +278,7 @@ function BudgetHero({ data }: DashboardCardProps) {
     </View>
 
       <InfoSheet
-        content={statInfo ? DASHBOARD_STAT_EXPLANATIONS[statInfo] : null}
+        content={statContent}
         isDark={data.isDark}
         onClose={() => setStatInfo(null)}
       />

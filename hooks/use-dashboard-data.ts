@@ -30,6 +30,8 @@ export interface DashboardData {
   remaining: number;
   daysLeft: number;
   dailyAvg: number;
+  /** Max daily average to stay "green" (server `expectedDailyAverage`); 0 when no budget. */
+  maxDailyAverage: number;
   /** Projected period spend at the current daily rate (server-computed). */
   projectedExpenses: number;
   /** Pace status for colouring the daily average (server-computed). */
@@ -105,6 +107,7 @@ export function useDashboardData(): DashboardData {
   // Daily average, projection, and pace status are all server-computed (variable
   // spend ÷ days elapsed, projected to month end, vs the variable budget).
   const dailyAvg = pace?.dailyAverage ?? 0;
+  const maxDailyAverage = pace?.expectedDailyAverage ?? 0;
   const projectedExpenses = pace?.projectedExpenses ?? 0;
   const paceStatus: SpendingPaceStatus = pace?.status ?? 'none';
   const pct = budgetLimit > 0 ? (totalSpent / budgetLimit) * 100 : 0;
@@ -123,6 +126,7 @@ export function useDashboardData(): DashboardData {
     remaining,
     daysLeft,
     dailyAvg,
+    maxDailyAverage,
     projectedExpenses,
     paceStatus,
     fixedExpenses,
