@@ -232,9 +232,16 @@ function BudgetHero({ data }: DashboardCardProps) {
     <View style={[styles.card, { backgroundColor: t.card, borderColor: t.hair }]}>
       <View style={styles.heroTop}>
         <Text style={[styles.label, { color: t.dim }]}>SPENT THIS PERIOD</Text>
-        <Text style={[styles.daysLeft, { color: t.dim, fontFamily: 'JetBrainsMono' }]}>
-          {data.daysLeft}d left
-        </Text>
+        <View style={styles.heroTopRight}>
+          <Text style={[styles.daysLeft, { color: t.dim, fontFamily: 'JetBrainsMono' }]}>
+            {data.daysLeft}d left
+          </Text>
+          {data.paceVariancePct != null && (
+            <Text style={[styles.variance, { color: paceColor }]}>
+              {data.paceVariancePct > 0 ? '+' : ''}{data.paceVariancePct}%
+            </Text>
+          )}
+        </View>
       </View>
       <View style={styles.heroAmountRow}>
         <Text style={[styles.heroAmount, { color: t.ink }]} numberOfLines={1} adjustsFontSizeToFit>
@@ -637,11 +644,13 @@ const styles = StyleSheet.create({
   heroTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     marginBottom: 8,
   },
+  heroTopRight: { alignItems: 'flex-end', gap: 2 },
   label: { fontSize: 11, fontFamily: 'InterBold', letterSpacing: 0.8, textTransform: 'uppercase' },
   daysLeft: { fontSize: 11 },
+  variance: { fontSize: 12, fontFamily: 'JetBrainsMonoMedium', letterSpacing: -0.2 },
   heroAmountRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginBottom: 16 },
   heroAmount: { fontSize: 44, fontFamily: 'InterBold', letterSpacing: -1.6, lineHeight: 48, flexShrink: 1 },
   heroLimit: { fontSize: 16, fontFamily: 'Inter', paddingBottom: 6 },

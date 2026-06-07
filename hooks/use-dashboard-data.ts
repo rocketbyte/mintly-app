@@ -36,6 +36,8 @@ export interface DashboardData {
   projectedExpenses: number;
   /** Pace status for colouring the daily average (server-computed). */
   paceStatus: SpendingPaceStatus;
+  /** Signed budget-variance % vs expected daily average; null when no budget. */
+  paceVariancePct: number | null;
   /** Server-computed sum of the period's fixed (recurring) expenses. */
   fixedExpenses: number;
   pct: number;
@@ -110,6 +112,7 @@ export function useDashboardData(): DashboardData {
   const maxDailyAverage = pace?.expectedDailyAverage ?? 0;
   const projectedExpenses = pace?.projectedExpenses ?? 0;
   const paceStatus: SpendingPaceStatus = pace?.status ?? 'none';
+  const paceVariancePct = pace?.variancePct ?? null;
   const pct = budgetLimit > 0 ? (totalSpent / budgetLimit) * 100 : 0;
 
   return {
@@ -129,6 +132,7 @@ export function useDashboardData(): DashboardData {
     maxDailyAverage,
     projectedExpenses,
     paceStatus,
+    paceVariancePct,
     fixedExpenses,
     pct,
   };

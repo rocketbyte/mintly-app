@@ -73,6 +73,8 @@ export interface SpendingPace {
   expectedDailyAverage: number;
   projectedExpenses: number;
   variableBudget: number;
+  /** Signed % the daily average is over (+) / under (−) the expected; null when no budget. */
+  variancePct: number | null;
   status: SpendingPaceStatus;
   daysElapsed: number;
   daysInMonth: number;
