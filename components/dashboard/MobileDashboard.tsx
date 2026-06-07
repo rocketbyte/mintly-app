@@ -21,6 +21,9 @@ import { useAnalysisRunner } from '@/hooks/use-analysis-runner';
 import { useMonthlyAnalysisRunner } from '@/hooks/use-monthly-analysis-runner';
 import { useLatestMonthlyAnalysis } from '@/hooks/use-latest-monthly-analysis';
 import { RefreshIcon } from '@/components/icons/RefreshIcon';
+import { InfoIcon } from '@/components/icons';
+import { InfoSheet } from '@/components/InfoSheet';
+import { DASHBOARD_STAT_EXPLANATIONS, type DashboardStatKey } from '@/constants/dashboard-stat-explanations';
 
 const RECENT_LIMIT = 4;
 
@@ -205,13 +208,15 @@ function BudgetHero({ data }: DashboardCardProps) {
     : data.paceStatus === 'near' ? PACE_AMBER
     : data.paceStatus === 'over' ? t.neg
     : t.ink;
-  const stats = [
-    { label: 'PROJECTED', value: fmt(data.projectedExpenses, { cents: false }), color: t.ink },
-    { label: 'DAILY AVG', value: fmt(data.dailyAvg, { cents: false }), color: paceColor },
-    { label: 'FIXED', value: fmt(data.fixedExpenses, { cents: false }), color: t.ink },
+  const stats: { key: DashboardStatKey; label: string; value: string; color: string }[] = [
+    { key: 'projected', label: 'PROJECTED', value: fmt(data.projectedExpenses, { cents: false }), color: t.ink },
+    { key: 'dailyAvg', label: 'DAILY AVG', value: fmt(data.dailyAvg, { cents: false }), color: paceColor },
+    { key: 'fixed', label: 'FIXED', value: fmt(data.fixedExpenses, { cents: false }), color: t.ink },
   ];
+  const [statInfo, setStatInfo] = useState<DashboardStatKey | null>(null);
 
   return (
+    <>
     <View style={[styles.card, { backgroundColor: t.card, borderColor: t.hair }]}>
       <View style={styles.heroTop}>
         <Text style={[styles.label, { color: t.dim }]}>SPENT THIS PERIOD</Text>
@@ -241,15 +246,31 @@ function BudgetHero({ data }: DashboardCardProps) {
       </View>
       <View style={styles.statsRow}>
         {stats.map((stat) => (
-          <View key={stat.label}>
-            <Text style={[styles.statLabel, { color: t.dim }]}>{stat.label}</Text>
+          <Pressable
+            key={stat.label}
+            onPress={() => setStatInfo(stat.key)}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={`What is ${stat.label}?`}
+          >
+            <View style={styles.statLabelRow}>
+              <Text style={[styles.statLabel, { color: t.dim }]}>{stat.label}</Text>
+              <InfoIcon color={t.dim} size={11} />
+            </View>
             <Text style={[styles.statValue, { color: stat.color, fontFamily: 'JetBrainsMonoMedium' }]}>
               {stat.value}
             </Text>
-          </View>
+          </Pressable>
         ))}
       </View>
     </View>
+
+      <InfoSheet
+        content={statInfo ? DASHBOARD_STAT_EXPLANATIONS[statInfo] : null}
+        isDark={data.isDark}
+        onClose={() => setStatInfo(null)}
+      />
+    </>
   );
 }
 
@@ -614,6 +635,7 @@ const styles = StyleSheet.create({
   heroLimit: { fontSize: 16, fontFamily: 'Inter', paddingBottom: 6 },
   stackedBar: { height: 10, borderRadius: 5, overflow: 'hidden', flexDirection: 'row', marginBottom: 14 },
   statsRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  statLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   balanceSplit: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
   statLabel: {
     fontSize: 10,
