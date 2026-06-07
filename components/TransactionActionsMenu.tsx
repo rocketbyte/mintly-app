@@ -6,7 +6,7 @@ import Animated, { FadeIn, FadeInRight } from 'react-native-reanimated';
 import { useThemeColors } from '@/constants/theme';
 import { BottomSheet } from '@/components/BottomSheet';
 import { CategoryBadge } from '@/components/CategoryBadge';
-import { PinIcon, TrashIcon } from '@/components/icons';
+import { PinIcon, RepeatIcon, TrashIcon } from '@/components/icons';
 import { fmt } from '@/components/primitives';
 import { resolveCategoryKey } from '@/constants/categories';
 import type { CategoryKey } from '@/constants/categories';
@@ -27,6 +27,8 @@ interface TransactionActionsMenuProps {
   onConvert: (id: string, amount: number) => void;
   /** Toggles the recurring fixed-expense flag; the backend propagates it to the group. */
   onToggleFixedExpense: (id: string, next: boolean) => void;
+  /** Toggles the recurrent flag; the backend re-creates recurrent rows monthly. */
+  onToggleRecurrent: (id: string, next: boolean) => void;
   onDelete: (id: string, merchant: string) => void;
 }
 
@@ -53,6 +55,7 @@ export function TransactionActionsMenu({
   onChangeNote,
   onConvert,
   onToggleFixedExpense,
+  onToggleRecurrent,
   onDelete,
 }: TransactionActionsMenuProps) {
   const t = useThemeColors(isDark);
@@ -75,6 +78,7 @@ export function TransactionActionsMenu({
   const currentKey = resolveCategoryKey(transaction.category);
   const hasNote = !!transaction.note?.trim();
   const isFixed = !!transaction.isFixedExpense;
+  const isRecurrent = !!transaction.isRecurrent;
 
   const handleToggleType = () => {
     onChangeType(transaction.id, isIncome ? 'debit' : 'credit');
@@ -83,6 +87,11 @@ export function TransactionActionsMenu({
 
   const handleToggleFixedExpense = () => {
     onToggleFixedExpense(transaction.id, !isFixed);
+    onClose();
+  };
+
+  const handleToggleRecurrent = () => {
+    onToggleRecurrent(transaction.id, !isRecurrent);
     onClose();
   };
 
@@ -190,6 +199,12 @@ export function TransactionActionsMenu({
                 label={isFixed ? 'Unmark fixed expense' : 'Mark as fixed expense'}
                 onPress={handleToggleFixedExpense}
                 icon={<PinIcon color={isFixed ? t.accent : t.ink} size={18} />}
+              />
+              <MenuRow
+                color={t.ink}
+                label={isRecurrent ? 'Unmark recurrent' : 'Mark as recurrent'}
+                onPress={handleToggleRecurrent}
+                icon={<RepeatIcon color={isRecurrent ? t.accent : t.ink} size={18} />}
               />
               <MenuRow
                 color="#9A5C5C"

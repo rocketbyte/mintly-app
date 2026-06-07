@@ -5,6 +5,7 @@ export const TransactionSource = {
   Sms: 'sms',
   Manual: 'manual',
   Chat: 'chat',
+  Recurring: 'recurring',
 } as const;
 
 export type TransactionSource = (typeof TransactionSource)[keyof typeof TransactionSource];
@@ -26,6 +27,8 @@ export interface Transaction {
   isIncome: boolean;
   /** User-marked recurring fixed expense (e.g. rent, a subscription). */
   isFixedExpense: boolean;
+  /** User-marked recurrent transaction, re-created monthly by the backend job. */
+  isRecurrent: boolean;
   aiConfidence?: number;
   createdAt: string;
 }
@@ -51,6 +54,8 @@ export interface TransactionUpdate {
    * the value to every transaction sharing the same category/amount/merchant.
    */
   isFixedExpense?: boolean;
+  /** Marks the transaction recurrent (re-created monthly by the backend job). */
+  isRecurrent?: boolean;
 }
 
 /** One supported category as served by `GET /transactions/categories`. */

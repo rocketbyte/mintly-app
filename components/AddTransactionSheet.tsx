@@ -91,6 +91,7 @@ export function AddTransactionSheet({
       note: note.trim() || undefined,
       isIncome,
       isFixedExpense: false,
+      isRecurrent: false,
     });
   };
 

@@ -88,6 +88,16 @@ export const PinIcon = ({ color = '#8A8275', size = 16 }: StrokeIconProps) => (
   </Svg>
 );
 
+/** Repeat / loop — marks a transaction as recurrent (re-created monthly). */
+export const RepeatIcon = ({ color = '#8A8275', size = 16 }: StrokeIconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
+    <Path d="M17 1l4 4-4 4" />
+    <Path d="M3 11V9a4 4 0 0 1 4-4h14" />
+    <Path d="M7 23l-4-4 4-4" />
+    <Path d="M21 13v2a4 4 0 0 1-4 4H3" />
+  </Svg>
+);
+
 export const GoogleIcon = ({ size = 18 }: FillIconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24">
     <Path fill="#4285F4" d="M22 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.6c-.2 1.3-1 2.4-2 3.1v2.6h3.3c1.9-1.8 3-4.4 3-7.5z" />

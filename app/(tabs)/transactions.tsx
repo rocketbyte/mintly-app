@@ -20,7 +20,7 @@ import { format, subDays, startOfMonth } from 'date-fns';
 import { localDateOf, localTimeOf, toIsoDate } from '@/lib/period';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import type { TransactionQuery } from '@/services';
-import { MoreIcon, PinIcon, PlusIcon } from '@/components/icons';
+import { MoreIcon, PinIcon, PlusIcon, RepeatIcon } from '@/components/icons';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import { TransactionActionsMenu } from '@/components/TransactionActionsMenu';
 import { AddTransactionSheet } from '@/components/AddTransactionSheet';
@@ -224,6 +224,9 @@ export default function TransactionsScreen() {
                       {item.isFixedExpense && (
                         <PinIcon color={t.accent} size={13} />
                       )}
+                      {item.isRecurrent && (
+                        <RepeatIcon color={t.accent} size={13} />
+                      )}
                     </View>
                     <Text style={[styles.catMeta, { color: t.dim }]}>
                       {cat.label} · {localTimeOf(item.transactionDate)}{item.note ? ` · ${item.note}` : ''}
@@ -285,6 +288,7 @@ export default function TransactionsScreen() {
         onChangeNote={(id, note) => updateTx.mutate({ id, patch: { note } })}
         onConvert={(id, amount) => updateTx.mutate({ id, patch: { amount } })}
         onToggleFixedExpense={(id, isFixedExpense) => updateTx.mutate({ id, patch: { isFixedExpense } })}
+        onToggleRecurrent={(id, isRecurrent) => updateTx.mutate({ id, patch: { isRecurrent } })}
         onDelete={confirmRemove}
       />
     </SafeAreaView>
