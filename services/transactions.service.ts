@@ -2,6 +2,7 @@ import { apiClient } from '@/lib/api-client';
 import type {
   Balance,
   FixedExpensesSummary,
+  SpendingPace,
   SupportedCategory,
   Transaction,
   TransactionDraft,
@@ -71,6 +72,15 @@ export async function getSupportedCategories(): Promise<SupportedCategory[]> {
 /** Recurring fixed-expense summary — rolling previous+current month total. */
 export async function getFixedExpensesSummary(): Promise<FixedExpensesSummary> {
   return apiClient.get<FixedExpensesSummary>('/transactions/fixed-expenses');
+}
+
+/** Spending pace (projected spend + status) for a period. */
+export async function getSpendingPace(period?: Partial<DatePeriod>): Promise<SpendingPace> {
+  const search = new URLSearchParams();
+  if (period?.startDate) search.set('startDate', period.startDate);
+  if (period?.endDate) search.set('endDate', period.endDate);
+  const qs = search.toString();
+  return apiClient.get<SpendingPace>(`/transactions/spending-pace${qs ? `?${qs}` : ''}`);
 }
 
 export async function getBalance(period?: Partial<DatePeriod>): Promise<Balance> {

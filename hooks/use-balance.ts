@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import { getBalance, getFixedExpensesSummary, getTransactions } from '@/services';
-import { balanceKeys, dashboardKeys, fixedExpenseKeys } from '@/lib/query-keys';
+import { getBalance, getFixedExpensesSummary, getSpendingPace, getTransactions } from '@/services';
+import { balanceKeys, dashboardKeys, fixedExpenseKeys, spendingPaceKeys } from '@/lib/query-keys';
 import { useSessionReady } from '@/hooks/use-me';
-import type { Balance, FixedExpensesSummary, Transaction } from '@/types';
+import type { Balance, FixedExpensesSummary, SpendingPace, Transaction } from '@/types';
 import type { DatePeriod } from '@/lib/period';
 
 const DASHBOARD_PAGE_SIZE = 200;
@@ -16,6 +16,18 @@ export function useBalance(period?: Partial<DatePeriod>) {
     enabled: ready,
     staleTime: 30_000,
     // The dashboard must revalidate when refocused if its data has gone stale.
+    refetchOnWindowFocus: true,
+  });
+}
+
+/** Spending pace (projected spend + status) for a period — drives the dashboard's projected stat and daily-avg colour. */
+export function useSpendingPace(period?: Partial<DatePeriod>) {
+  const ready = useSessionReady();
+  return useQuery<SpendingPace>({
+    queryKey: spendingPaceKeys.range(period),
+    queryFn: () => getSpendingPace(period),
+    enabled: ready,
+    staleTime: 30_000,
     refetchOnWindowFocus: true,
   });
 }

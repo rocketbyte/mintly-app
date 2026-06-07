@@ -24,6 +24,9 @@ import { RefreshIcon } from '@/components/icons/RefreshIcon';
 
 const RECENT_LIMIT = 4;
 
+/** Amber for the "near" spending-pace band (theme has only pos/neg). */
+const PACE_AMBER = '#D99A00';
+
 const URGENCY_ICON: Record<AnalysisSuggestion['urgency'], string> = {
   urgent: '🚨',
   warn: '⚠️',
@@ -195,9 +198,16 @@ function BalanceCard({ data }: DashboardCardProps) {
 function BudgetHero({ data }: DashboardCardProps) {
   const t = useThemeColors(data.isDark);
   const stackedBg = data.isDark ? 'rgba(245,241,232,0.06)' : '#EEE8DF';
+  // Colour the daily average by how the projected month-end spend tracks the
+  // budget: green under, amber slightly over, red well over, neutral if no budget.
+  const paceColor =
+    data.paceStatus === 'under' ? t.pos
+    : data.paceStatus === 'near' ? PACE_AMBER
+    : data.paceStatus === 'over' ? t.neg
+    : t.ink;
   const stats = [
-    { label: 'REMAINING', value: fmt(data.remaining, { cents: false }), color: t.ink },
-    { label: 'DAILY AVG', value: fmt(data.dailyAvg, { cents: false }), color: t.ink },
+    { label: 'PROJECTED', value: fmt(data.projectedExpenses, { cents: false }), color: t.ink },
+    { label: 'DAILY AVG', value: fmt(data.dailyAvg, { cents: false }), color: paceColor },
     { label: 'FIXED', value: fmt(data.fixedExpenses, { cents: false }), color: t.ink },
   ];
 

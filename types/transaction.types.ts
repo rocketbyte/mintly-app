@@ -64,6 +64,20 @@ export interface SupportedCategory {
   label: string;
 }
 
+/** Whether projected variable spend is under / slightly over / well over budget. */
+export type SpendingPaceStatus = 'under' | 'near' | 'over' | 'none';
+
+/** Backend-computed spending pace (`GET /transactions/spending-pace`). */
+export interface SpendingPace {
+  dailyAverage: number;
+  expectedDailyAverage: number;
+  projectedExpenses: number;
+  variableBudget: number;
+  status: SpendingPaceStatus;
+  daysElapsed: number;
+  daysInMonth: number;
+}
+
 /** Per-category expense (debit) total for the balance's range. */
 export interface CategorySpendDTO {
   category: string;

@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { selectTotalSpent, useAppStore } from '@/store';
 import { useCurrentBudget } from '@/hooks/useBudget';
-import { useBalance, useDashboardTransactions, useFixedExpensesSummary } from '@/hooks/use-balance';
+import { useBalance, useDashboardTransactions, useFixedExpensesSummary, useSpendingPace } from '@/hooks/use-balance';
+import type { SpendingPaceStatus } from '@/types';
 import { resolveCategoryKey, type CategoryKey } from '@/constants/categories';
 import type { Balance, Budget, BudgetCategory, Transaction } from '@/types';
 import type { DatePeriod } from '@/lib/period';
@@ -29,6 +30,10 @@ export interface DashboardData {
   remaining: number;
   daysLeft: number;
   dailyAvg: number;
+  /** Projected period spend at the current daily rate (server-computed). */
+  projectedExpenses: number;
+  /** Pace status for colouring the daily average (server-computed). */
+  paceStatus: SpendingPaceStatus;
   /** Server-computed sum of the period's fixed (recurring) expenses. */
   fixedExpenses: number;
   pct: number;
@@ -47,6 +52,8 @@ export function useDashboardData(): DashboardData {
   const budget = useCurrentBudget().data ?? null;
   // Rolling recurring-cost figure from its own endpoint (period-independent).
   const fixedExpenses = useFixedExpensesSummary().data?.total ?? 0;
+  // Spending pace (daily avg, projection, status) — backend-computed for the period.
+  const pace = useSpendingPace(period).data;
 
   const totalSpent = useMemo(
     () => (balance ? balance.debits : selectTotalSpent(dashboardTransactions)),
@@ -95,11 +102,11 @@ export function useDashboardData(): DashboardData {
   const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
   const daysElapsed = now.getDate();
   const daysLeft = Math.max(0, daysInMonth - daysElapsed);
-  // Daily average is the period's VARIABLE (non-fixed) spend per elapsed day, so
-  // committed fixed costs don't distort the real discretionary burn rate. The
-  // variable total is server-computed over the selected period's filter.
-  const variableExpenses = balance?.variableExpenses ?? 0;
-  const dailyAvg = daysElapsed > 0 ? variableExpenses / daysElapsed : 0;
+  // Daily average, projection, and pace status are all server-computed (variable
+  // spend ÷ days elapsed, projected to month end, vs the variable budget).
+  const dailyAvg = pace?.dailyAverage ?? 0;
+  const projectedExpenses = pace?.projectedExpenses ?? 0;
+  const paceStatus: SpendingPaceStatus = pace?.status ?? 'none';
   const pct = budgetLimit > 0 ? (totalSpent / budgetLimit) * 100 : 0;
 
   return {
@@ -116,6 +123,8 @@ export function useDashboardData(): DashboardData {
     remaining,
     daysLeft,
     dailyAvg,
+    projectedExpenses,
+    paceStatus,
     fixedExpenses,
     pct,
   };

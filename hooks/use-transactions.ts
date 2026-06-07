@@ -17,7 +17,7 @@ import {
   type TransactionQuery,
 } from '@/services';
 import { CATEGORY_LIST } from '@/constants/categories';
-import { balanceKeys, budgetKeys, dashboardKeys, fixedExpenseKeys, txKeys } from '@/lib/query-keys';
+import { balanceKeys, budgetKeys, dashboardKeys, fixedExpenseKeys, spendingPaceKeys, txKeys } from '@/lib/query-keys';
 import { useSessionReady } from '@/hooks/use-me';
 import type {
   SupportedCategory,
@@ -203,4 +203,6 @@ export function invalidateTransactionDependents(qc: QueryClient) {
   qc.invalidateQueries({ queryKey: budgetKeys.current() });
   // Marking a transaction fixed/unfixed changes the recurring-cost summary.
   qc.invalidateQueries({ queryKey: fixedExpenseKeys.all });
+  // Any expense change shifts the spending pace / projection.
+  qc.invalidateQueries({ queryKey: spendingPaceKeys.all });
 }

@@ -35,6 +35,12 @@ export const fixedExpenseKeys = {
   summary: () => [...fixedExpenseKeys.all, 'summary'] as const,
 };
 
+export const spendingPaceKeys = {
+  all: ['spending-pace'] as const,
+  range: (period?: Partial<DatePeriod>) =>
+    [...spendingPaceKeys.all, period?.startDate ?? null, period?.endDate ?? null] as const,
+};
+
 export const dashboardKeys = {
   all: ['dashboard'] as const,
   transactions: (period: DatePeriod) =>
