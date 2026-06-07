@@ -79,8 +79,8 @@ export interface SpendingPace {
   safeToSpendRemaining: number | null;
   /** Variable budget still available ÷ days remaining; 0 when spent, null when no budget. */
   safeToSpendPerDay: number | null;
-  /** Fixed costs still due this month, reserved before discretionary; 0 when none, null when no budget. */
-  reservedForFixed: number | null;
+  /** Fixed costs still pending to pay this month; budget-independent, 0 when none. */
+  reservedForFixed: number;
   status: SpendingPaceStatus;
   daysElapsed: number;
   daysInMonth: number;

@@ -236,11 +236,27 @@ function BudgetHero({ data }: DashboardCardProps) {
       rest: ` for the rest of the month.${reserve}`,
     };
   })();
-  const statContent = !statInfo
-    ? null
-    : statInfo === 'dailyAvg' && dailyAvgFooter
-      ? { ...DASHBOARD_STAT_EXPLANATIONS.dailyAvg, footer: dailyAvgFooter }
-      : DASHBOARD_STAT_EXPLANATIONS[statInfo];
+  // The Fixed explanation ends with how much of the fixed bills is still pending
+  // to pay this month (reservedForFixed). Omitted while the value is loading.
+  const fixedFooter: InfoFooter | undefined = (() => {
+    const pending = data.reservedForFixed;
+    if (pending == null) return undefined;
+    if (pending <= 0) return { lead: "You've paid all your fixed bills for this month." };
+    return {
+      lead: 'Still due: ',
+      value: fmt(pending, { cents: false }),
+      valueColor: t.accent,
+      rest: ' in fixed bills left to pay this month.',
+    };
+  })();
+
+  const statContent = (() => {
+    if (!statInfo) return null;
+    const base = DASHBOARD_STAT_EXPLANATIONS[statInfo];
+    if (statInfo === 'dailyAvg' && dailyAvgFooter) return { ...base, footer: dailyAvgFooter };
+    if (statInfo === 'fixed' && fixedFooter) return { ...base, footer: fixedFooter };
+    return base;
+  })();
 
   return (
     <>
