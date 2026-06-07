@@ -194,12 +194,15 @@ export function TransactionActionsMenu({
                 trailingChevron
                 chevronColor={t.dim}
               />
-              <MenuRow
-                color={t.ink}
-                label={isFixed ? 'Unmark fixed expense' : 'Mark as fixed expense'}
-                onPress={handleToggleFixedExpense}
-                icon={<PinIcon color={isFixed ? t.accent : t.ink} size={18} />}
-              />
+              {/* A fixed expense is by definition an expense — not offered on income. */}
+              {!isIncome && (
+                <MenuRow
+                  color={t.ink}
+                  label={isFixed ? 'Unmark fixed expense' : 'Mark as fixed expense'}
+                  onPress={handleToggleFixedExpense}
+                  icon={<PinIcon color={isFixed ? t.accent : t.ink} size={18} />}
+                />
+              )}
               <MenuRow
                 color={t.ink}
                 label={isRecurrent ? 'Unmark recurrent' : 'Mark as recurrent'}
