@@ -95,7 +95,11 @@ export function useDashboardData(): DashboardData {
   const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
   const daysElapsed = now.getDate();
   const daysLeft = Math.max(0, daysInMonth - daysElapsed);
-  const dailyAvg = daysElapsed > 0 ? totalSpent / daysElapsed : 0;
+  // Daily average is the period's VARIABLE (non-fixed) spend per elapsed day, so
+  // committed fixed costs don't distort the real discretionary burn rate. The
+  // variable total is server-computed over the selected period's filter.
+  const variableExpenses = balance?.variableExpenses ?? 0;
+  const dailyAvg = daysElapsed > 0 ? variableExpenses / daysElapsed : 0;
   const pct = budgetLimit > 0 ? (totalSpent / budgetLimit) * 100 : 0;
 
   return {

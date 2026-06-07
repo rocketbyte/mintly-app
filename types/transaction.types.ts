@@ -77,6 +77,8 @@ export interface Balance {
   count: number;
   /** Debit totals grouped by category over the range; sums to `debits`. */
   byCategory: CategorySpendDTO[];
+  /** Variable (non-fixed) expense total in range; powers the daily average. */
+  variableExpenses: number;
   startDate?: string;
   endDate?: string;
 }
