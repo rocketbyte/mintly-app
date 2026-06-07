@@ -32,6 +32,12 @@ export interface DashboardData {
   dailyAvg: number;
   /** Max daily average to stay "green" (server `expectedDailyAverage`); 0 when no budget. */
   maxDailyAverage: number;
+  /** Discretionary money still available this month; null when no budget. */
+  safeToSpendRemaining: number | null;
+  /** Go-forward guidance: amount safe to spend per remaining day; null when no budget. */
+  safeToSpendPerDay: number | null;
+  /** Fixed costs still due this month, reserved before discretionary; null when no budget. */
+  reservedForFixed: number | null;
   /** Projected period spend at the current daily rate (server-computed). */
   projectedExpenses: number;
   /** Pace status for colouring the daily average (server-computed). */
@@ -110,6 +116,9 @@ export function useDashboardData(): DashboardData {
   // spend ÷ days elapsed, projected to month end, vs the variable budget).
   const dailyAvg = pace?.dailyAverage ?? 0;
   const maxDailyAverage = pace?.expectedDailyAverage ?? 0;
+  const safeToSpendRemaining = pace?.safeToSpendRemaining ?? null;
+  const safeToSpendPerDay = pace?.safeToSpendPerDay ?? null;
+  const reservedForFixed = pace?.reservedForFixed ?? null;
   const projectedExpenses = pace?.projectedExpenses ?? 0;
   const paceStatus: SpendingPaceStatus = pace?.status ?? 'none';
   const paceVariancePct = pace?.variancePct ?? null;
@@ -130,6 +139,9 @@ export function useDashboardData(): DashboardData {
     daysLeft,
     dailyAvg,
     maxDailyAverage,
+    safeToSpendRemaining,
+    safeToSpendPerDay,
+    reservedForFixed,
     projectedExpenses,
     paceStatus,
     paceVariancePct,

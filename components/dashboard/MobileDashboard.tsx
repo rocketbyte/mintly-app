@@ -22,7 +22,7 @@ import { useMonthlyAnalysisRunner } from '@/hooks/use-monthly-analysis-runner';
 import { useLatestMonthlyAnalysis } from '@/hooks/use-latest-monthly-analysis';
 import { RefreshIcon } from '@/components/icons/RefreshIcon';
 import { InfoIcon } from '@/components/icons';
-import { InfoSheet } from '@/components/InfoSheet';
+import { InfoSheet, type InfoFooter } from '@/components/InfoSheet';
 import { DASHBOARD_STAT_EXPLANATIONS, type DashboardStatKey } from '@/constants/dashboard-stat-explanations';
 
 const RECENT_LIMIT = 4;
@@ -215,16 +215,31 @@ function BudgetHero({ data }: DashboardCardProps) {
   ];
   const [statInfo, setStatInfo] = useState<DashboardStatKey | null>(null);
 
-  // The Daily-avg explanation ends with a dynamic target: the max daily average
-  // that keeps the pace "green" (the backend expectedDailyAverage). Omitted when
-  // there's no budget to measure against.
+  // The Daily-avg explanation ends with forward-looking guidance: how much the
+  // user can still spend this month (and per remaining day), with the fixed-bill
+  // reserve explained. Omitted when there's no budget; "used up" when nothing left.
+  const dailyAvgFooter: InfoFooter | undefined = (() => {
+    const remaining = data.safeToSpendRemaining;
+    if (remaining == null) return undefined; // no budget
+    if (remaining <= 0) {
+      return { lead: "You've used up this month's discretionary budget — anything more dips into your fixed bills or savings." };
+    }
+    const perDay = fmt(data.safeToSpendPerDay ?? 0, { cents: false });
+    const reserve =
+      data.reservedForFixed && data.reservedForFixed > 0
+        ? ` (${fmt(data.reservedForFixed, { cents: false })} is held back for fixed bills still due.)`
+        : '';
+    return {
+      lead: 'Safe to spend: ',
+      value: `${perDay}/day`,
+      valueColor: t.pos,
+      rest: ` for the rest of the month.${reserve}`,
+    };
+  })();
   const statContent = !statInfo
     ? null
-    : statInfo === 'dailyAvg' && data.paceStatus !== 'none'
-      ? {
-          ...DASHBOARD_STAT_EXPLANATIONS.dailyAvg,
-          footer: `Stay in the green: keep your daily average at or below ${fmt(data.maxDailyAverage, { cents: false })} per day this month.`,
-        }
+    : statInfo === 'dailyAvg' && dailyAvgFooter
+      ? { ...DASHBOARD_STAT_EXPLANATIONS.dailyAvg, footer: dailyAvgFooter }
       : DASHBOARD_STAT_EXPLANATIONS[statInfo];
 
   return (

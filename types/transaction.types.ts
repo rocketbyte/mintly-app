@@ -75,6 +75,12 @@ export interface SpendingPace {
   variableBudget: number;
   /** Signed % the daily average is over (+) / under (−) the expected; null when no budget. */
   variancePct: number | null;
+  /** Variable budget still available this month; null when no budget. */
+  safeToSpendRemaining: number | null;
+  /** Variable budget still available ÷ days remaining; 0 when spent, null when no budget. */
+  safeToSpendPerDay: number | null;
+  /** Fixed costs still due this month, reserved before discretionary; 0 when none, null when no budget. */
+  reservedForFixed: number | null;
   status: SpendingPaceStatus;
   daysElapsed: number;
   daysInMonth: number;

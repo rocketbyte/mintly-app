@@ -5,11 +5,21 @@ import { useThemeColors } from '@/constants/theme';
 import { BottomSheet } from '@/components/BottomSheet';
 import { InfoIcon } from '@/components/icons';
 
+/**
+ * Optional callout below the body. `value` (e.g. a dynamic figure) is rendered
+ * inline between `lead` and `rest`, emphasised in `valueColor`.
+ */
+export interface InfoFooter {
+  lead: string;
+  value?: string;
+  valueColor?: string;
+  rest?: string;
+}
+
 export interface InfoContent {
   title: string;
   body: string;
-  /** Optional highlighted line shown below the body (e.g. a dynamic target). */
-  footer?: string;
+  footer?: InfoFooter;
 }
 
 interface InfoSheetProps {
@@ -42,7 +52,13 @@ export function InfoSheet({ content, isDark, onClose }: InfoSheetProps) {
 
           {content.footer && (
             <View style={[styles.footer, { backgroundColor: isDark ? 'rgba(184,150,107,0.14)' : 'rgba(139,111,71,0.10)' }]}>
-              <Text style={[styles.footerText, { color: t.ink }]}>{content.footer}</Text>
+              <Text style={[styles.footerText, { color: t.ink }]}>
+                {content.footer.lead}
+                {content.footer.value != null && (
+                  <Text style={{ color: content.footer.valueColor ?? t.ink }}>{content.footer.value}</Text>
+                )}
+                {content.footer.rest}
+              </Text>
             </View>
           )}
 
