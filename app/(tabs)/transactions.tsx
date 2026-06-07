@@ -23,6 +23,8 @@ import type { TransactionQuery } from '@/services';
 import { MoreIcon, PinIcon, PlusIcon, RepeatIcon } from '@/components/icons';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import { TransactionActionsMenu } from '@/components/TransactionActionsMenu';
+import { TransactionOptionInfoSheet } from '@/components/TransactionOptionInfoSheet';
+import type { ExplanationKey } from '@/constants/transaction-explanations';
 import { AddTransactionSheet } from '@/components/AddTransactionSheet';
 import { TransactionFiltersBar } from '@/components/TransactionFiltersBar';
 import { useRefreshControl } from '@/components/AppRefreshControl';
@@ -89,6 +91,17 @@ export default function TransactionsScreen() {
 
   const [menuTx, setMenuTx] = useState<Transaction | null>(null);
   const [addOpen, setAddOpen] = useState(false);
+
+  // One-time, plain-language explanation after applying a transaction option.
+  const seenExplanations = useAppStore((s) => s.seenExplanations);
+  const markExplanationSeen = useAppStore((s) => s.markExplanationSeen);
+  const [explanationKey, setExplanationKey] = useState<ExplanationKey | null>(null);
+  const explain = (key: ExplanationKey) => {
+    if (seenExplanations[key]) return;
+    markExplanationSeen(key);
+    // Open after the options menu's close animation so the two sheets don't overlap.
+    setTimeout(() => setExplanationKey(key), 280);
+  };
 
   const confirmRemove = (id: string, merchant: string) => {
     const title = 'Delete transaction';
@@ -283,13 +296,19 @@ export default function TransactionsScreen() {
         supportedCategories={supportedCategories}
         isDark={isDark}
         onClose={() => setMenuTx(null)}
-        onChangeType={(id, transactionType) => updateTx.mutate({ id, patch: { transactionType } })}
-        onChangeCategory={(id, category) => updateTx.mutate({ id, patch: { category } })}
+        onChangeType={(id, transactionType) => { updateTx.mutate({ id, patch: { transactionType } }); explain('transactionType'); }}
+        onChangeCategory={(id, category) => { updateTx.mutate({ id, patch: { category } }); explain('category'); }}
         onChangeNote={(id, note) => updateTx.mutate({ id, patch: { note } })}
-        onConvert={(id, amount) => updateTx.mutate({ id, patch: { amount } })}
-        onToggleFixedExpense={(id, isFixedExpense) => updateTx.mutate({ id, patch: { isFixedExpense } })}
-        onToggleRecurrent={(id, isRecurrent) => updateTx.mutate({ id, patch: { isRecurrent } })}
+        onConvert={(id, amount) => { updateTx.mutate({ id, patch: { amount } }); explain('convert'); }}
+        onToggleFixedExpense={(id, isFixedExpense) => { updateTx.mutate({ id, patch: { isFixedExpense } }); if (isFixedExpense) explain('fixedExpense'); }}
+        onToggleRecurrent={(id, isRecurrent) => { updateTx.mutate({ id, patch: { isRecurrent } }); if (isRecurrent) explain('recurrent'); }}
         onDelete={confirmRemove}
+      />
+
+      <TransactionOptionInfoSheet
+        optionKey={explanationKey}
+        isDark={isDark}
+        onClose={() => setExplanationKey(null)}
       />
     </SafeAreaView>
   );

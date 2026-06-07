@@ -32,6 +32,13 @@ export interface UiSlice {
   /** Selected dashboard window; drives the dashboard/balance query keys. */
   dashboardPeriod: DatePeriod;
   setDashboardPeriod: (period: DatePeriod) => void;
+  /**
+   * Transaction-option explanations the user has already seen this session.
+   * Session-only (not persisted) — clears on app close so it informs once,
+   * then stays out of the way. Keyed by option type.
+   */
+  seenExplanations: Record<string, boolean>;
+  markExplanationSeen: (key: string) => void;
 }
 
 export type RootState = AuthSlice & ChatSlice & UiSlice;

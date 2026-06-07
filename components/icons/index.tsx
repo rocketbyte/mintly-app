@@ -88,6 +88,15 @@ export const PinIcon = ({ color = '#8A8275', size = 16 }: StrokeIconProps) => (
   </Svg>
 );
 
+/** Info — circled "i", used in the option explanation sheet. */
+export const InfoIcon = ({ color = '#8A8275', size = 20 }: StrokeIconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
+    <Circle cx="12" cy="12" r="9" />
+    <Path d="M12 11v5" />
+    <Circle cx="12" cy="7.6" r="0.9" fill={color} stroke="none" />
+  </Svg>
+);
+
 /** Repeat / loop — marks a transaction as recurrent (re-created monthly). */
 export const RepeatIcon = ({ color = '#8A8275', size = 16 }: StrokeIconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">

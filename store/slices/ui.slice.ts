@@ -11,4 +11,10 @@ export const createUiSlice: StateCreator<RootState, [], [], UiSlice> = (set) => 
   // balance/dashboard-transactions queries, so changing it auto-refetches.
   dashboardPeriod: getCurrentMonthPeriod(),
   setDashboardPeriod: (period: DatePeriod) => set({ dashboardPeriod: period }),
+
+  // One-time, session-only "you've seen this" set for transaction-option
+  // explanations. Plain object so it resets with the store on app close.
+  seenExplanations: {},
+  markExplanationSeen: (key: string) =>
+    set((state) => ({ seenExplanations: { ...state.seenExplanations, [key]: true } })),
 });
