@@ -14,9 +14,33 @@ export interface StreamHandle {
 
 class ApiClient {
   private tokenProvider: TokenProvider | null = null;
+  private walletId: string | null = null;
+  private walletNotFoundHandler: (() => void) | null = null;
 
   setTokenProvider(provider: TokenProvider | null) {
     this.tokenProvider = provider;
+  }
+
+  /**
+   * Acting wallet for all subsequent requests. When set, every call carries
+   * `X-Wallet-Id` so the backend scopes data to that wallet (read-only for
+   * members). `null` means the user's own wallet (no header).
+   */
+  setWalletId(walletId: string | null) {
+    this.walletId = walletId;
+  }
+
+  getWalletId(): string | null {
+    return this.walletId;
+  }
+
+  /**
+   * Called when the backend reports the acting wallet no longer exists for
+   * this user (membership revoked mid-session). The wallet hook registers a
+   * fallback that switches back to the own wallet.
+   */
+  setWalletNotFoundHandler(handler: (() => void) | null) {
+    this.walletNotFoundHandler = handler;
   }
 
   hasAuth(): boolean {
@@ -29,6 +53,7 @@ class ApiClient {
       const token = await this.tokenProvider(forceRefresh);
       if (token) headers['Authorization'] = `Bearer ${token}`;
     }
+    if (this.walletId) headers['X-Wallet-Id'] = this.walletId;
     return fetch(`${BASE_URL}${path}`, {
       ...options,
       headers: { ...headers, ...(options?.headers as Record<string, string> | undefined) },
@@ -48,6 +73,9 @@ class ApiClient {
 
     if (!response.ok) {
       const body = await response.json().catch(() => ({}));
+      if (response.status === 404 && body.error === 'WALLET_NOT_FOUND' && this.walletNotFoundHandler) {
+        this.walletNotFoundHandler();
+      }
       const err = new Error(body.error ?? body.message ?? `HTTP ${response.status}`) as Error & { status?: number };
       err.status = response.status;
       throw err;
@@ -109,6 +137,7 @@ class ApiClient {
     xhr.setRequestHeader('Content-Type', 'application/json');
     xhr.setRequestHeader('Accept', 'text/event-stream');
     if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    if (this.walletId) xhr.setRequestHeader('X-Wallet-Id', this.walletId);
 
     let readPos = 0;
     let buffer = '';

@@ -9,6 +9,8 @@ import { fmt } from '@/components/primitives';
 import { DonutChart } from '@/components/charts/DonutChart';
 import TransactionItem from '@/components/TransactionItem';
 import { LinkGmailCard } from '@/components/LinkGmailCard';
+import { WalletSwitcher } from '@/components/WalletSwitcher';
+import { useWalletContext } from '@/hooks/use-wallets';
 import { PeriodPicker } from '@/components/dashboard/PeriodPicker';
 import { HeaderMenu } from '@/components/dashboard/HeaderMenu';
 import { useDashboardData, type CategorySpend } from '@/hooks/use-dashboard-data';
@@ -62,6 +64,7 @@ export function MobileDashboard({ withSafeArea = true }: MobileDashboardProps) {
   const data = useDashboardData();
   const t = useThemeColors(data.isDark);
   const recent = data.transactions.slice(0, RECENT_LIMIT);
+  const { isReadOnly } = useWalletContext();
 
   const content = (
     <RefreshableScrollView
@@ -70,7 +73,7 @@ export function MobileDashboard({ withSafeArea = true }: MobileDashboardProps) {
       showsVerticalScrollIndicator={false}
     >
       <Header data={data} />
-      <LinkGmailCard isDark={data.isDark} />
+      {!isReadOnly && <LinkGmailCard isDark={data.isDark} />}
       <BalanceCard data={data} />
       <BudgetHero data={data} />
       <AiNote isDark={data.isDark} />
@@ -124,6 +127,7 @@ function Header({ data }: HeaderProps) {
     : `GOOD ${timeOfDay}`;
   return (
     <View style={styles.headerColumn}>
+      <WalletSwitcher isDark={data.isDark} />
       <View style={styles.header}>
         <View style={{ flexShrink: 1 }}>
           <Text style={[styles.headerSub, { color: t.dim }]}>{greeting}</Text>
@@ -279,7 +283,7 @@ function BudgetHero({ data }: DashboardCardProps) {
           {fmt(data.totalSpent, { cents: false })}
         </Text>
         <Text style={[styles.heroLimit, { color: t.dim }]}>
-          / {fmt(data.budgetLimit, { cents: false })}
+          / {data.budgetHidden ? '•••' : fmt(data.budgetLimit, { cents: false })}
         </Text>
       </View>
       <View style={[styles.stackedBar, { backgroundColor: stackedBg }]}>
@@ -287,7 +291,11 @@ function BudgetHero({ data }: DashboardCardProps) {
           <View
             key={category.category}
             style={{
-              width: `${(category.spent / data.budgetLimit) * 100}%` as any,
+              // With a hidden budget the limit is unknown client-side; scale the
+              // stacked segments by the server-sent overall fill instead.
+              width: `${data.budgetHidden
+                ? (data.totalSpent > 0 ? (category.spent / data.totalSpent) * data.pct : 0)
+                : (category.spent / data.budgetLimit) * 100}%` as any,
               backgroundColor: CATEGORIES[category.category as CategoryKey]?.color ?? '#888',
               height: '100%',
             }}
@@ -327,7 +335,8 @@ function BudgetHero({ data }: DashboardCardProps) {
 function AiNote({ isDark }: ThemeProps) {
   const t = useThemeColors(isDark);
   const latest = useLatestMonthlyAnalysis();
-  const isAdmin = useIsAdmin();
+  const { isReadOnly } = useWalletContext();
+  const isAdmin = useIsAdmin() && !isReadOnly;
   const runner = useMonthlyAnalysisRunner();
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -482,7 +491,8 @@ function CategoriesDonut({ isDark, categories, periodLabel }: CategoriesDonutPro
 function TipsList({ isDark }: ThemeProps) {
   const t = useThemeColors(isDark);
   const latest = useLatestAnalysis();
-  const isAdmin = useIsAdmin();
+  const { isReadOnly } = useWalletContext();
+  const isAdmin = useIsAdmin() && !isReadOnly;
   const runner = useAnalysisRunner();
   const [notice, setNotice] = useState<string | null>(null);
 

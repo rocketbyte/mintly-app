@@ -6,6 +6,7 @@ import { useThemeColors } from '@/constants/theme';
 import { useAppStore, selectUnreadAlerts } from '@/store';
 import { useAlerts } from '@/hooks/use-alerts';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
+import { ReadOnlyBanner, WalletSwitcher } from '@/components/WalletSwitcher';
 
 const Icon = ({ name, size = 18, color = 'currentColor', strokeWidth = 1.6 }: { name: string; size?: number; color?: string; strokeWidth?: number }) => {
   const paths: Record<string, React.ReactNode> = {
@@ -57,6 +58,10 @@ function WebLayout() {
           <Text style={[webStyles.logoText, { color: t.ink }]}>Mintly</Text>
         </View>
 
+        <View style={{ paddingHorizontal: 10, paddingBottom: 14 }}>
+          <WalletSwitcher isDark={isDark} />
+        </View>
+
         <View style={{ gap: 2, flex: 1 }}>
           {WEB_NAV.map((item) => {
             const on = isActive(item.route);
@@ -94,7 +99,7 @@ function WebLayout() {
             onPress={() => router.push('/(tabs)/budget' as any)}
           >
             <Icon name="settings" size={16} color={t.dim} strokeWidth={1.6} />
-            <Text style={[webStyles.navLabel, { color: t.dim }]}>Budget & Settings</Text>
+            <Text style={[webStyles.navLabel, { color: t.dim }]}>Plan</Text>
           </Pressable>
           <Pressable style={[webStyles.navItem]} onPress={toggleDark}>
             <Icon name={isDark ? 'sun' : 'moon'} size={16} color={t.dim} strokeWidth={1.6} />
@@ -109,6 +114,7 @@ function WebLayout() {
       </View>
 
       <View style={{ flex: 1, overflow: 'hidden' }}>
+        <ReadOnlyBanner isDark={isDark} />
         <Slot />
       </View>
     </View>
@@ -125,6 +131,8 @@ function MobileLayout() {
   );
 
   return (
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+    <ReadOnlyBanner isDark={isDark} />
     <Tabs
       screenOptions={{
         headerShown: false,
@@ -163,8 +171,9 @@ function MobileLayout() {
           </View>
         ),
       }} />
-      <Tabs.Screen name="budget"       options={{ title: 'Budget',   tabBarIcon: (p) => <TabIcon name="settings" {...p} /> }} />
+      <Tabs.Screen name="budget"       options={{ title: 'Plan',     tabBarIcon: (p) => <TabIcon name="settings" {...p} /> }} />
     </Tabs>
+    </View>
   );
 }
 

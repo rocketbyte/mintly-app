@@ -20,6 +20,8 @@ import { fmt } from '@/components/primitives';
 import { Slider } from '@/components/primitives/Slider';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import { useCurrentBudget, useSaveBudget } from '@/hooks/useBudget';
+import { useWalletContext } from '@/hooks/use-wallets';
+import { MembersSection } from '@/components/MembersSection';
 import { useTenant } from '@/hooks/use-me';
 import { queryClient } from '@/lib/query-client';
 import { budgetKeys } from '@/lib/query-keys';
@@ -54,13 +56,15 @@ export default function BudgetScreen() {
 
   const { data: budget } = useCurrentBudget();
   const save = useSaveBudget();
+  // Member context: every control is read-only; budget numbers may be masked.
+  const { isReadOnly, budgetHidden } = useWalletContext();
 
   // The manually-entered total is the cap; it is the max for every category
   // slider (min 0). `totalInput` mirrors the text field while editing.
   const [total, setTotal] = useState<number>(budget?.totalBudget ?? 0);
   const [totalInput, setTotalInput] = useState<string>(String(budget?.totalBudget ?? ''));
   const [catBudgets, setCatBudgets] = useState<Record<string, number>>(
-    () => Object.fromEntries((budget?.categories ?? []).map((bc) => [bc.category, bc.budget])),
+    () => Object.fromEntries((budget?.categories ?? []).map((bc) => [bc.category, bc.budget ?? 0])),
   );
   // When locked, the total field and every category slider are read-only.
   const [locked, setLocked] = useState<boolean>(budget?.locked ?? false);
@@ -87,9 +91,9 @@ export default function BudgetScreen() {
 
   // Load all editable controls from a budget snapshot.
   const hydrateFrom = useCallback((b: Budget) => {
-    setTotal(b.totalBudget);
-    setTotalInput(String(b.totalBudget));
-    setCatBudgets(Object.fromEntries(b.categories.map((bc) => [bc.category, bc.budget])));
+    setTotal(b.totalBudget ?? 0);
+    setTotalInput(String(b.totalBudget ?? ''));
+    setCatBudgets(Object.fromEntries(b.categories.map((bc) => [bc.category, bc.budget ?? 0])));
     setLocked(b.locked);
   }, []);
 
@@ -180,7 +184,7 @@ export default function BudgetScreen() {
           </Svg>
           <Text style={[styles.backText, { color: Colors.accent }]}>Back</Text>
         </TouchableOpacity>
-        <Text style={[styles.navTitle, { color: ink }]}>Budget</Text>
+        <Text style={[styles.navTitle, { color: ink }]}>Plan</Text>
         {/* Right spacer keeps the title centered; no Done action by design. */}
         <View style={styles.navSpacer} />
       </View>
@@ -221,9 +225,12 @@ export default function BudgetScreen() {
             <Text style={[styles.sectionLabel, { color: Colors.muted }]}>TOTAL BUDGET</Text>
             <View style={styles.limitRow}>
               <Text style={[styles.dollarSign, { color: Colors.accent }]}>$</Text>
+              {budgetHidden ? (
+                <Text style={[styles.limitValue, { color: ink }]}>•••</Text>
+              ) : (
               <TextInput
                 value={totalInput}
-                editable={!locked}
+                editable={!locked && !isReadOnly}
                 // Mark dirty on first keystroke so a background budget refetch
                 // can't hydrate over what the user is typing.
                 onChangeText={(text) => {
@@ -242,6 +249,8 @@ export default function BudgetScreen() {
                 style={[styles.limitValue, { color: ink }, locked && styles.lockedValue]}
                 maxLength={9}
               />
+              )}
+              {!isReadOnly && (
               <View style={styles.lockControl}>
                 <LockIcon locked={locked} color={locked ? Colors.accent : Colors.muted} />
                 <Switch
@@ -252,24 +261,36 @@ export default function BudgetScreen() {
                   accessibilityLabel={locked ? 'Unlock budget' : 'Lock budget'}
                 />
               </View>
+              )}
             </View>
             <View style={styles.limitMeta}>
-              <Text style={[styles.limitHint, { color: Colors.muted }]}>
-                ~${(total / DAYS_IN_MONTH).toFixed(0)}/day
-              </Text>
-              <Text style={[styles.limitHint, { color: remaining < 0 ? Colors.neg : Colors.muted }]}>
-                {fmt(totalSpent, { cents: false })} spent · {fmt(remaining, { cents: false })} left
+              {!budgetHidden && (
+                <Text style={[styles.limitHint, { color: Colors.muted }]}>
+                  ~${(total / DAYS_IN_MONTH).toFixed(0)}/day
+                </Text>
+              )}
+              <Text style={[styles.limitHint, { color: !budgetHidden && remaining < 0 ? Colors.neg : Colors.muted }]}>
+                {budgetHidden
+                  ? `${fmt(totalSpent, { cents: false })} spent`
+                  : `${fmt(totalSpent, { cents: false })} spent · ${fmt(remaining, { cents: false })} left`}
               </Text>
             </View>
+            {budgetHidden && (
+              <View style={[styles.maskedBarTrack, { backgroundColor: isDark ? 'rgba(245,241,232,0.12)' : '#E5DDD0' }]}>
+                <View style={[styles.maskedBarFill, { backgroundColor: Colors.accent, width: `${Math.min(100, budget?.progressPercent ?? 0)}%` }]} />
+              </View>
+            )}
             <Text style={[styles.helpText, { color: Colors.muted }]}>
-              This is the maximum for every category below. It repeats each month until you change it.
+              {isReadOnly
+                ? 'You are viewing this wallet as a member — values are read-only.'
+                : 'This is the maximum for every category below. It repeats each month until you change it.'}
             </Text>
           </View>
 
           <View style={[styles.section, { backgroundColor: sectionBg }]}>
             <View style={styles.catSectionHead}>
               <Text style={[styles.sectionLabel, { color: Colors.muted, marginBottom: 0 }]}>MONTHLY CATEGORY LIMITS</Text>
-              {total > 0 && (
+              {total > 0 && !budgetHidden && (
                 <Text style={[styles.allocHint, { color: unallocated > 0 ? Colors.muted : Colors.accent }]}>
                   {fmt(allocated, { cents: false })} of {fmt(total, { cents: false })} · {fmt(unallocated, { cents: false })} left
                 </Text>
@@ -280,36 +301,47 @@ export default function BudgetScreen() {
               // other category already takes, so the sum can't exceed the total.
               const catMax = headroomFor(cat.key);
               const value = clamp(catBudgets[cat.key] ?? 0, catMax);
+              const serverCat = budget?.categories.find((bc) => bc.category === cat.key);
               return (
                 <View key={cat.key} style={styles.catRow}>
                   <View style={styles.catHeader}>
                     <CategoryBadge category={cat.key} size={36} radius={10} />
                     <Text style={[styles.catName, { color: ink }]}>{cat.label}</Text>
-                    <Text style={[styles.catValue, { color: ink }]}>{fmt(value, { cents: false })}</Text>
+                    <Text style={[styles.catValue, { color: ink }]}>
+                      {budgetHidden ? '•••' : fmt(value, { cents: false })}
+                    </Text>
                   </View>
+                  {budgetHidden ? (
+                    <View style={[styles.maskedBarTrack, { backgroundColor: isDark ? 'rgba(245,241,232,0.12)' : '#E5DDD0' }]}>
+                      <View style={[styles.maskedBarFill, { backgroundColor: cat.color, width: `${Math.min(100, serverCat?.progressPercent ?? 0)}%` }]} />
+                    </View>
+                  ) : (
                   <Slider
                     value={value}
                     min={0}
                     max={catMax}
                     step={CATEGORY_STEP}
-                    disabled={total <= 0 || locked}
+                    disabled={total <= 0 || locked || isReadOnly}
                     onChange={(v) => setCatBudgets((prev) => ({ ...prev, [cat.key]: v }))}
                     onSlidingComplete={(v) => commitCat(cat.key, v)}
                     fillColor={cat.color}
                     thumbColor={cat.color}
                     trackColor={isDark ? 'rgba(245,241,232,0.12)' : '#E5DDD0'}
                   />
+                  )}
                 </View>
               );
             })}
-            {total <= 0 && (
+            {total <= 0 && !isReadOnly && (
               <Text style={[styles.helpText, { color: Colors.muted }]}>
                 Set a total budget above to allocate category limits.
               </Text>
             )}
           </View>
 
-          <View style={[styles.section, { backgroundColor: sectionBg }]}>
+          {!isReadOnly && <MembersSection isDark={isDark} sectionBg={sectionBg} ink={ink} />}
+
+          {!isReadOnly && <View style={[styles.section, { backgroundColor: sectionBg }]}>
             <Text style={[styles.sectionLabel, { color: Colors.muted }]}>ALERTS</Text>
             {[
               { label: 'Over-budget category alerts', sub: 'Notify when any category exceeds its limit' },
@@ -325,7 +357,7 @@ export default function BudgetScreen() {
                 <Switch value trackColor={{ false: '#CCC', true: Colors.accentLight }} thumbColor={Colors.accent} />
               </View>
             ))}
-          </View>
+          </View>}
 
           <View style={[styles.section, { backgroundColor: sectionBg }]}>
             <Text style={[styles.sectionLabel, { color: Colors.muted }]}>ACCOUNT</Text>
@@ -406,6 +438,8 @@ const styles = StyleSheet.create({
   lockControl: { flexDirection: 'row', alignItems: 'center', gap: 8, marginLeft: 8, flexShrink: 0 },
   limitMeta: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
   limitHint: { fontSize: 13, fontFamily: 'Inter' },
+  maskedBarTrack: { height: 6, borderRadius: 3, overflow: 'hidden', marginTop: 6 },
+  maskedBarFill: { height: '100%', borderRadius: 3 },
   catRow: {
     paddingVertical: 10,
     borderBottomWidth: 0.5,

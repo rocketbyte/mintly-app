@@ -2,9 +2,12 @@ import type { CategoryKey } from '@/constants/categories';
 
 export interface BudgetCategory {
   category: CategoryKey;
-  budget: number;
+  /** Null when the wallet hides budget values from the viewing member. */
+  budget: number | null;
   spent: number;
   transactionCount?: number;
+  /** Spent ÷ budget (0–100); present only when the budget value is hidden. */
+  progressPercent?: number;
 }
 
 export interface Budget {
@@ -17,15 +20,19 @@ export interface Budget {
   periodEnd: string;
   /** True when these limits were carried forward from an earlier month. */
   isCarriedForward: boolean;
-  totalBudget: number;
+  totalBudget: number | null;
   totalSpent: number;
-  /** Remaining plan = totalBudget − totalSpent. May be negative when overspent. */
-  balance: number;
+  /** Remaining plan = totalBudget − totalSpent. Null when budget values are hidden. */
+  balance: number | null;
   /** @deprecated Alias of totalBudget kept for back-compat. */
-  limitAmount: number;
+  limitAmount: number | null;
   /** When true, the cap and category limits are locked from edits. */
   locked: boolean;
   categories: BudgetCategory[];
+  /** True when budget values were masked for a member of this wallet. */
+  budgetHidden?: boolean;
+  /** Spent ÷ budget (0–100); present only when the budget value is hidden. */
+  progressPercent?: number;
 }
 
 /** Payload the client sends to create/replace a month's budget. */

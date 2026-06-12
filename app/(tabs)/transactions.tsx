@@ -26,6 +26,7 @@ import { TransactionActionsMenu } from '@/components/TransactionActionsMenu';
 import { TransactionOptionInfoSheet } from '@/components/TransactionOptionInfoSheet';
 import type { ExplanationKey } from '@/constants/transaction-explanations';
 import { AddTransactionSheet } from '@/components/AddTransactionSheet';
+import { useWalletContext } from '@/hooks/use-wallets';
 import { TransactionFiltersBar } from '@/components/TransactionFiltersBar';
 import { useRefreshControl } from '@/components/AppRefreshControl';
 import type { Transaction } from '@/types';
@@ -66,6 +67,7 @@ function buildTransactionFilters(
 
 export default function TransactionsScreen() {
   const isDark = useAppStore((s) => s.isDark);
+  const { isReadOnly } = useWalletContext();
   const isAdmin = useIsAdmin();
   const t = useThemeColors(isDark);
 
@@ -253,7 +255,7 @@ export default function TransactionsScreen() {
                     {fmt(item.amount, { sign: item.amount > 0 })}
                   </Text>
 
-                  {isAdmin && (
+                  {isAdmin && !isReadOnly && (
                     <TouchableOpacity
                       onPress={() => setMenuTx(item)}
                       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -270,9 +272,8 @@ export default function TransactionsScreen() {
         />
       )}
 
-      {/* Add-transaction FAB — available to every user so cash / manual records
-          can be logged without connecting email. */}
-      <TouchableOpacity
+      {/* Add-transaction FAB — hidden in a shared wallet (members are read-only). */}
+      {!isReadOnly && <TouchableOpacity
         onPress={() => setAddOpen(true)}
         activeOpacity={0.85}
         style={[styles.fab, { backgroundColor: t.accent }]}
@@ -280,7 +281,7 @@ export default function TransactionsScreen() {
         accessibilityLabel="Add transaction"
       >
         <PlusIcon color="#FFF" size={24} />
-      </TouchableOpacity>
+      </TouchableOpacity>}
 
       <AddTransactionSheet
         visible={addOpen}

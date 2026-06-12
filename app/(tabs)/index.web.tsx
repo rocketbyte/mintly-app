@@ -217,7 +217,11 @@ function CategoriesCard({ isDark, categories }: CategoriesCardProps) {
       <Text style={[styles.cardTitle, { color: t.ink, marginBottom: 14 }]}>Categories</Text>
       {categories.map((entry) => {
         const category = CATEGORIES[entry.category as CategoryKey];
-        const percent = (entry.spent / entry.budget) * 100;
+        // Budget may be masked (null) for members of a hidden-budget wallet;
+        // fall back to the server-computed fill so the bar still renders.
+        const percent = entry.budget != null && entry.budget > 0
+          ? (entry.spent / entry.budget) * 100
+          : entry.progressPercent ?? 0;
         const over = percent > 100;
         return (
           <View key={entry.category} style={{ marginBottom: 12 }}>
@@ -228,7 +232,7 @@ function CategoriesCard({ isDark, categories }: CategoriesCardProps) {
               </View>
               <Text style={[styles.catAmt, { color: over ? t.neg : t.dim, fontFamily: 'JetBrainsMono' }]}>
                 {fmt(entry.spent, { cents: false })}{' '}
-                <Text style={{ opacity: 0.5 }}>/ {fmt(entry.budget, { cents: false })}</Text>
+                <Text style={{ opacity: 0.5 }}>/ {entry.budget == null ? '•••' : fmt(entry.budget, { cents: false })}</Text>
               </Text>
             </View>
             <View style={[styles.barBg, { backgroundColor: barBg }]}>

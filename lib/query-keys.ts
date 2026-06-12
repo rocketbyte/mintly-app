@@ -17,6 +17,12 @@ export const tenantKeys = {
   tenant: ['tenant'] as const,
 };
 
+export const walletKeys = {
+  all: ['wallets'] as const,
+  list: () => [...walletKeys.all, 'list'] as const,
+  members: () => [...walletKeys.all, 'members'] as const,
+};
+
 export const txKeys = {
   all: ['transactions'] as const,
   lists: () => [...txKeys.all, 'list'] as const,

@@ -27,6 +27,8 @@ export interface DashboardData {
   categoryBreakdown: CategorySpend[];
   totalSpent: number;
   budgetLimit: number;
+  /** True when budget values are masked for this member — render placeholders. */
+  budgetHidden: boolean;
   remaining: number;
   daysLeft: number;
   dailyAvg: number;
@@ -105,7 +107,8 @@ export function useDashboardData(): DashboardData {
   // Budget cap and remaining balance are server-computed (carry-forward aware).
   // No budget set ⇒ 0, never a fabricated default.
   const budgetLimit = budget?.totalBudget ?? 0;
-  const remaining = budget ? budget.balance : budgetLimit - totalSpent;
+  const budgetHidden = budget?.budgetHidden === true;
+  const remaining = budget ? (budget.balance ?? budgetLimit - totalSpent) : budgetLimit - totalSpent;
 
   // Day figures come from the real current-month calendar, not hardcoded values.
   const now = new Date();
@@ -122,7 +125,11 @@ export function useDashboardData(): DashboardData {
   const projectedExpenses = pace?.projectedExpenses ?? 0;
   const paceStatus: SpendingPaceStatus = pace?.status ?? 'none';
   const paceVariancePct = pace?.variancePct ?? null;
-  const pct = budgetLimit > 0 ? (totalSpent / budgetLimit) * 100 : 0;
+  // When the wallet hides budget values from members, the server still sends
+  // the fill percentage so the progress bar renders without the number.
+  const pct = budgetHidden
+    ? budget?.progressPercent ?? 0
+    : budgetLimit > 0 ? (totalSpent / budgetLimit) * 100 : 0;
 
   return {
     isDark,
@@ -135,6 +142,7 @@ export function useDashboardData(): DashboardData {
     categoryBreakdown,
     totalSpent,
     budgetLimit,
+    budgetHidden,
     remaining,
     daysLeft,
     dailyAvg,

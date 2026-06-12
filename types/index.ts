@@ -7,3 +7,4 @@ export * from './me.types';
 export * from './gmail.types';
 export * from './auth.types';
 export * from './analysis.types';
+export * from './wallet.types';

@@ -41,4 +41,10 @@ export interface UiSlice {
   markExplanationSeen: (key: string) => void;
 }
 
-export type RootState = AuthSlice & ChatSlice & UiSlice;
+export interface WalletSlice {
+  /** Acting wallet id; null = the user's own wallet (no X-Wallet-Id header). */
+  activeWalletId: string | null;
+  setActiveWallet: (walletId: string | null) => void;
+}
+
+export type RootState = AuthSlice & ChatSlice & UiSlice & WalletSlice;

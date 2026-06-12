@@ -6,6 +6,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { useThemeColors, type Theme } from '@/constants/theme';
+import { useWalletContext } from '@/hooks/use-wallets';
 import { useAppStore } from '@/store';
 import { ChatAuthor, type ChatMessage } from '@/types';
 import { resolveCategory } from '@/constants/categories';
@@ -24,6 +25,7 @@ export default function ChatScreen() {
   const isStreaming = useAppStore((s) => s.isStreaming);
   const streamingMessageId = useAppStore((s) => s.streamingMessageId);
   const sendMessage = useAppStore((s) => s.sendMessage);
+  const { isReadOnly } = useWalletContext();
   const t = useThemeColors(isDark);
   const [draft, setDraft] = useState('');
   const [isListening, setIsListening] = useState(false);
@@ -144,7 +146,7 @@ export default function ChatScreen() {
               placeholderTextColor={t.dim}
               value={isListening ? '' : draft}
               onChangeText={setDraft}
-              editable={!isListening}
+              editable={!isListening && !isReadOnly}
               onSubmitEditing={() => send(draft)}
               returnKeyType="send"
               multiline
