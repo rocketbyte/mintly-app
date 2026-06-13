@@ -84,6 +84,7 @@ export function WalletSwitcher({ isDark }: { isDark: boolean }) {
       </Pressable>
 
       <BottomSheet visible={open} onClose={() => setOpen(false)} isDark={isDark}>
+        <View style={styles.sheetContent}>
         <Text style={[styles.sheetTitle, { color: c.ink }]}>{t('wallet.switchWallet')}</Text>
         <View style={{ gap: 6 }}>
           {wallets.map((wallet) => {
@@ -126,6 +127,7 @@ export function WalletSwitcher({ isDark }: { isDark: boolean }) {
             );
           })}
         </View>
+        </View>
       </BottomSheet>
     </>
   );
@@ -164,6 +166,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start', maxWidth: 200,
   },
   pillText: { fontSize: 12, fontFamily: 'InterMedium', flexShrink: 1 },
+  sheetContent: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 8 },
   sheetTitle: { fontSize: 16, fontFamily: 'InterBold', marginBottom: 12 },
   row: {
     flexDirection: 'row', alignItems: 'center', gap: 10,
