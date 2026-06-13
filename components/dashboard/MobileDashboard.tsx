@@ -15,6 +15,7 @@ import { PeriodPicker } from '@/components/dashboard/PeriodPicker';
 import { HeaderMenu } from '@/components/dashboard/HeaderMenu';
 import { useDashboardData, type CategorySpend } from '@/hooks/use-dashboard-data';
 import { describePeriod, utcYesterdayDate } from '@/lib/period';
+import { useTranslation, useCategoryLabel } from '@/lib/i18n';
 import { useIsAdmin, useMe } from '@/hooks/use-me';
 import type { Transaction } from '@/types';
 import type { AnalysisSuggestion, TransactionAnalysis } from '@/types/analysis.types';
@@ -25,7 +26,7 @@ import { useLatestMonthlyAnalysis } from '@/hooks/use-latest-monthly-analysis';
 import { RefreshIcon } from '@/components/icons/RefreshIcon';
 import { InfoIcon } from '@/components/icons';
 import { InfoSheet, type InfoFooter } from '@/components/InfoSheet';
-import { DASHBOARD_STAT_EXPLANATIONS, type DashboardStatKey } from '@/constants/dashboard-stat-explanations';
+import { useDashboardStatExplanations, type DashboardStatKey } from '@/constants/dashboard-stat-explanations';
 
 const RECENT_LIMIT = 4;
 
@@ -62,7 +63,7 @@ interface MobileDashboardProps {
 
 export function MobileDashboard({ withSafeArea = true }: MobileDashboardProps) {
   const data = useDashboardData();
-  const t = useThemeColors(data.isDark);
+  const c = useThemeColors(data.isDark);
   const recent = data.transactions.slice(0, RECENT_LIMIT);
   const { isReadOnly } = useWalletContext();
 
@@ -89,11 +90,11 @@ export function MobileDashboard({ withSafeArea = true }: MobileDashboardProps) {
   );
 
   if (!withSafeArea) {
-    return <View style={{ flex: 1, backgroundColor: t.bg }}>{content}</View>;
+    return <View style={{ flex: 1, backgroundColor: c.bg }}>{content}</View>;
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }} edges={['top']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={['top']}>
       {content}
     </SafeAreaView>
   );
@@ -108,7 +109,8 @@ interface HeaderProps {
 }
 
 function Header({ data }: HeaderProps) {
-  const t = useThemeColors(data.isDark);
+  const c = useThemeColors(data.isDark);
+  const { t } = useTranslation();
   const displayName = useMe().data?.displayName ?? '';
   const [menuVisible, setMenuVisible] = useState(false);
   const firstName = displayName.trim().split(/\s+/)[0] ?? '';
@@ -121,16 +123,19 @@ function Header({ data }: HeaderProps) {
       .map((part) => part[0]?.toUpperCase() ?? '')
       .join('') || '·';
   const hour = new Date().getHours();
-  const timeOfDay = hour < 12 ? 'MORNING' : hour < 18 ? 'AFTERNOON' : 'EVENING';
+  const timeGreeting =
+    hour < 12 ? t('dashboard.greetingMorning')
+    : hour < 18 ? t('dashboard.greetingAfternoon')
+    : t('dashboard.greetingEvening');
   const greeting = firstName
-    ? `GOOD ${timeOfDay}, ${firstName.toUpperCase()}`
-    : `GOOD ${timeOfDay}`;
+    ? t('dashboard.greetingNamed', { greeting: timeGreeting, name: firstName.toUpperCase() })
+    : timeGreeting;
   return (
     <View style={styles.headerColumn}>
       <WalletSwitcher isDark={data.isDark} />
       <View style={styles.header}>
         <View style={{ flexShrink: 1 }}>
-          <Text style={[styles.headerSub, { color: t.dim }]}>{greeting}</Text>
+          <Text style={[styles.headerSub, { color: c.dim }]}>{greeting}</Text>
           {/* The period's long label IS the picker trigger (tap to change). */}
           <PeriodPicker
             variant="inline"
@@ -141,11 +146,11 @@ function Header({ data }: HeaderProps) {
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Open account menu"
+          accessibilityLabel={t('dashboard.openAccountMenu')}
           onPress={() => setMenuVisible(true)}
           style={({ pressed }) => [
             styles.avatar,
-            { backgroundColor: t.accent, opacity: pressed ? 0.85 : 1 },
+            { backgroundColor: c.accent, opacity: pressed ? 0.85 : 1 },
           ]}
         >
           <Text style={styles.avatarText}>{initials}</Text>
@@ -165,35 +170,36 @@ interface DashboardCardProps {
 }
 
 function BalanceCard({ data }: DashboardCardProps) {
-  const t = useThemeColors(data.isDark);
+  const c = useThemeColors(data.isDark);
+  const { t } = useTranslation();
   const balance = data.balance;
   const net = data.remaining;
   const credits = balance?.credits ?? 0;
   const debits = balance?.debits ?? 0;
 
   return (
-    <View style={[styles.card, { backgroundColor: t.card, borderColor: t.hair }]}>
+    <View style={[styles.card, { backgroundColor: c.card, borderColor: c.hair }]}>
       <View style={styles.heroTop}>
-        <Text style={[styles.label, { color: t.dim }]}>BALANCE · {describePeriod(data.period)}</Text>
-        <Text style={[styles.daysLeft, { color: t.dim, fontFamily: 'JetBrainsMono' }]}>
-          {balance?.count ?? 0} tx
+        <Text style={[styles.label, { color: c.dim }]}>{t('dashboard.balance')} · {describePeriod(data.period)}</Text>
+        <Text style={[styles.daysLeft, { color: c.dim, fontFamily: 'JetBrainsMono' }]}>
+          {balance?.count ?? 0} {t('common.tx')}
         </Text>
       </View>
       <View style={styles.heroAmountRow}>
-        <Text style={[styles.heroAmount, { color: net >= 0 ? t.ink : t.neg }]} numberOfLines={1} adjustsFontSizeToFit>
+        <Text style={[styles.heroAmount, { color: net >= 0 ? c.ink : c.neg }]} numberOfLines={1} adjustsFontSizeToFit>
           {fmt(net, { cents: false })}
         </Text>
       </View>
       <View style={styles.balanceSplit}>
         <View>
-          <Text style={[styles.statLabel, { color: t.dim }]}>INCOME</Text>
-          <Text style={[styles.statValue, { color: t.ink, fontFamily: 'JetBrainsMonoMedium' }]}>
+          <Text style={[styles.statLabel, { color: c.dim }]}>{t('dashboard.income')}</Text>
+          <Text style={[styles.statValue, { color: c.ink, fontFamily: 'JetBrainsMonoMedium' }]}>
             {fmt(credits, { cents: false })}
           </Text>
         </View>
         <View>
-          <Text style={[styles.statLabel, { color: t.dim }]}>EXPENSES</Text>
-          <Text style={[styles.statValue, { color: t.neg, fontFamily: 'JetBrainsMonoMedium' }]}>
+          <Text style={[styles.statLabel, { color: c.dim }]}>{t('dashboard.expenses')}</Text>
+          <Text style={[styles.statValue, { color: c.neg, fontFamily: 'JetBrainsMonoMedium' }]}>
             {fmt(debits, { cents: false })}
           </Text>
         </View>
@@ -203,19 +209,21 @@ function BalanceCard({ data }: DashboardCardProps) {
 }
 
 function BudgetHero({ data }: DashboardCardProps) {
-  const t = useThemeColors(data.isDark);
+  const c = useThemeColors(data.isDark);
+  const { t } = useTranslation();
+  const statExplanations = useDashboardStatExplanations();
   const stackedBg = data.isDark ? 'rgba(245,241,232,0.06)' : '#EEE8DF';
   // Colour the daily average by how the projected month-end spend tracks the
   // budget: green under, amber slightly over, red well over, neutral if no budget.
   const paceColor =
-    data.paceStatus === 'under' ? t.pos
+    data.paceStatus === 'under' ? c.pos
     : data.paceStatus === 'near' ? PACE_AMBER
-    : data.paceStatus === 'over' ? t.neg
-    : t.ink;
+    : data.paceStatus === 'over' ? c.neg
+    : c.ink;
   const stats: { key: DashboardStatKey; label: string; value: string; color: string }[] = [
-    { key: 'projected', label: 'PROJECTED', value: fmt(data.projectedExpenses, { cents: false }), color: t.ink },
-    { key: 'dailyAvg', label: 'DAILY AVG', value: fmt(data.dailyAvg, { cents: false }), color: paceColor },
-    { key: 'fixed', label: 'FIXED', value: fmt(data.fixedExpenses, { cents: false }), color: t.ink },
+    { key: 'projected', label: t('dashboard.projected'), value: fmt(data.projectedExpenses, { cents: false }), color: c.ink },
+    { key: 'dailyAvg', label: t('dashboard.dailyAvgShort'), value: fmt(data.dailyAvg, { cents: false }), color: paceColor },
+    { key: 'fixed', label: t('dashboard.fixed'), value: fmt(data.fixedExpenses, { cents: false }), color: c.ink },
   ];
   const [statInfo, setStatInfo] = useState<DashboardStatKey | null>(null);
 
@@ -226,18 +234,18 @@ function BudgetHero({ data }: DashboardCardProps) {
     const remaining = data.safeToSpendRemaining;
     if (remaining == null) return undefined; // no budget
     if (remaining <= 0) {
-      return { lead: "You've used up this month's discretionary budget — anything more dips into your fixed bills or savings." };
+      return { lead: t('dashboard.usedUpDiscretionary') };
     }
     const perDay = fmt(data.safeToSpendPerDay ?? 0, { cents: false });
     const reserve =
       data.reservedForFixed && data.reservedForFixed > 0
-        ? ` (${fmt(data.reservedForFixed, { cents: false })} is held back for fixed bills still due.)`
+        ? t('dashboard.safeToSpendReserve', { amount: fmt(data.reservedForFixed, { cents: false }) })
         : '';
     return {
-      lead: 'Safe to spend: ',
-      value: `${perDay}/day`,
-      valueColor: t.pos,
-      rest: ` for the rest of the month.${reserve}`,
+      lead: t('dashboard.safeToSpendLead'),
+      value: `${perDay}${t('common.perDay')}`,
+      valueColor: c.pos,
+      rest: t('dashboard.safeToSpendRest', { reserve }),
     };
   })();
   // The Fixed explanation ends with how much of the fixed bills is still pending
@@ -245,18 +253,18 @@ function BudgetHero({ data }: DashboardCardProps) {
   const fixedFooter: InfoFooter | undefined = (() => {
     const pending = data.reservedForFixed;
     if (pending == null) return undefined;
-    if (pending <= 0) return { lead: "You've paid all your fixed bills for this month." };
+    if (pending <= 0) return { lead: t('dashboard.paidAllFixed') };
     return {
-      lead: 'Still due: ',
+      lead: t('dashboard.stillDueLead'),
       value: fmt(pending, { cents: false }),
-      valueColor: t.accent,
-      rest: ' in fixed bills left to pay this month.',
+      valueColor: c.accent,
+      rest: t('dashboard.stillDueRest'),
     };
   })();
 
   const statContent = (() => {
     if (!statInfo) return null;
-    const base = DASHBOARD_STAT_EXPLANATIONS[statInfo];
+    const base = statExplanations[statInfo];
     if (statInfo === 'dailyAvg' && dailyAvgFooter) return { ...base, footer: dailyAvgFooter };
     if (statInfo === 'fixed' && fixedFooter) return { ...base, footer: fixedFooter };
     return base;
@@ -264,12 +272,12 @@ function BudgetHero({ data }: DashboardCardProps) {
 
   return (
     <>
-    <View style={[styles.card, { backgroundColor: t.card, borderColor: t.hair }]}>
+    <View style={[styles.card, { backgroundColor: c.card, borderColor: c.hair }]}>
       <View style={styles.heroTop}>
-        <Text style={[styles.label, { color: t.dim }]}>SPENT THIS PERIOD</Text>
+        <Text style={[styles.label, { color: c.dim }]}>{t('dashboard.spentThisPeriod')}</Text>
         <View style={styles.heroTopRight}>
-          <Text style={[styles.daysLeft, { color: t.dim, fontFamily: 'JetBrainsMono' }]}>
-            {data.daysLeft}d left
+          <Text style={[styles.daysLeft, { color: c.dim, fontFamily: 'JetBrainsMono' }]}>
+            {t('dashboard.daysLeft', { count: data.daysLeft })}
           </Text>
           {data.paceVariancePct != null && (
             <Text style={[styles.variance, { color: paceColor }]}>
@@ -279,10 +287,10 @@ function BudgetHero({ data }: DashboardCardProps) {
         </View>
       </View>
       <View style={styles.heroAmountRow}>
-        <Text style={[styles.heroAmount, { color: t.ink }]} numberOfLines={1} adjustsFontSizeToFit>
+        <Text style={[styles.heroAmount, { color: c.ink }]} numberOfLines={1} adjustsFontSizeToFit>
           {fmt(data.totalSpent, { cents: false })}
         </Text>
-        <Text style={[styles.heroLimit, { color: t.dim }]}>
+        <Text style={[styles.heroLimit, { color: c.dim }]}>
           / {data.budgetHidden ? '•••' : fmt(data.budgetLimit, { cents: false })}
         </Text>
       </View>
@@ -309,11 +317,11 @@ function BudgetHero({ data }: DashboardCardProps) {
             onPress={() => setStatInfo(stat.key)}
             hitSlop={8}
             accessibilityRole="button"
-            accessibilityLabel={`What is ${stat.label}?`}
+            accessibilityLabel={t('dashboard.whatIs', { label: stat.label })}
           >
             <View style={styles.statLabelRow}>
-              <Text style={[styles.statLabel, { color: t.dim }]}>{stat.label}</Text>
-              <InfoIcon color={t.dim} size={11} />
+              <Text style={[styles.statLabel, { color: c.dim }]}>{stat.label}</Text>
+              <InfoIcon color={c.dim} size={11} />
             </View>
             <Text style={[styles.statValue, { color: stat.color, fontFamily: 'JetBrainsMonoMedium' }]}>
               {stat.value}
@@ -333,7 +341,8 @@ function BudgetHero({ data }: DashboardCardProps) {
 }
 
 function AiNote({ isDark }: ThemeProps) {
-  const t = useThemeColors(isDark);
+  const c = useThemeColors(isDark);
+  const { t } = useTranslation();
   const latest = useLatestMonthlyAnalysis();
   const { isReadOnly } = useWalletContext();
   const isAdmin = useIsAdmin() && !isReadOnly;
@@ -352,47 +361,47 @@ function AiNote({ isDark }: ThemeProps) {
     if (res.outcome === 'ready' || res.outcome === 'failed') {
       await latest.reload();
     } else if (res.outcome === 'timeout') {
-      setNotice('Still generating — check back shortly.');
+      setNotice(t('dashboard.noteStillGenerating'));
     } else if (res.outcome === 'forbidden') {
-      setNotice('You don’t have permission to generate the monthly note.');
+      setNotice(t('dashboard.noteNoPermission'));
     } else if (res.outcome === 'error') {
-      setNotice(res.message ?? 'Could not generate the monthly note.');
+      setNotice(res.message ?? t('dashboard.noteCouldNotGenerate'));
     }
   };
 
   let body: React.ReactNode;
   if (latest.status === 'loading') {
-    body = <Text style={[styles.aiBody, { color: t.dim }]}>Loading your monthly note…</Text>;
+    body = <Text style={[styles.aiBody, { color: c.dim }]}>{t('dashboard.noteLoading')}</Text>;
   } else if (latest.status === 'empty') {
     body = (
-      <Text style={[styles.aiBody, { color: t.dim }]}>
-        Your monthly note will appear once this month has some activity.
+      <Text style={[styles.aiBody, { color: c.dim }]}>
+        {t('dashboard.noteEmpty')}
       </Text>
     );
   } else if (latest.status === 'failed') {
     body = (
-      <Text style={[styles.aiBody, { color: t.dim }]} numberOfLines={3}>
-        This month's note didn't generate{latest.analysis.failureReason ? ` (${latest.analysis.failureReason})` : ''}. It'll retry overnight.
+      <Text style={[styles.aiBody, { color: c.dim }]} numberOfLines={3}>
+        {t('dashboard.noteFailed', { reason: latest.analysis.failureReason ? ` (${latest.analysis.failureReason})` : '' })}
       </Text>
     );
   } else if (latest.status === 'error') {
     body = (
-      <Text style={[styles.aiBody, { color: t.dim }]} numberOfLines={2}>
-        Couldn't load your monthly note. {latest.error}
+      <Text style={[styles.aiBody, { color: c.dim }]} numberOfLines={2}>
+        {t('dashboard.noteError', { error: latest.error })}
       </Text>
     );
   } else {
-    body = <Text style={[styles.aiBody, { color: t.ink }]}>{latest.analysis.note}</Text>;
+    body = <Text style={[styles.aiBody, { color: c.ink }]}>{latest.analysis.note}</Text>;
   }
 
   return (
-    <View style={[styles.aiCard, { backgroundColor: t.aiBg, borderColor: t.aiBorder }]}>
+    <View style={[styles.aiCard, { backgroundColor: c.aiBg, borderColor: c.aiBorder }]}>
       <View style={[styles.aiHeader, { justifyContent: 'space-between' }]}>
         <View style={styles.aiHeaderLeft}>
-          <View style={[styles.aiDot, { backgroundColor: t.accent }]}>
+          <View style={[styles.aiDot, { backgroundColor: c.accent }]}>
             <Text style={{ color: '#FFF', fontSize: 10 }}>✦</Text>
           </View>
-          <Text style={[styles.aiLabel, { color: t.accent }]}>MINTLY · MONTHLY NOTE</Text>
+          <Text style={[styles.aiLabel, { color: c.accent }]}>{t('dashboard.monthlyNoteMintly')}</Text>
         </View>
         {isAdmin ? (
           <TouchableOpacity
@@ -400,18 +409,18 @@ function AiNote({ isDark }: ThemeProps) {
             disabled={runner.running}
             hitSlop={10}
             accessibilityRole="button"
-            accessibilityLabel="Regenerate monthly note"
+            accessibilityLabel={t('dashboard.regenMonthlyNote')}
           >
             {runner.running ? (
-              <ActivityIndicator size="small" color={t.accent} />
+              <ActivityIndicator size="small" color={c.accent} />
             ) : (
-              <RefreshIcon color={t.accent} size={16} />
+              <RefreshIcon color={c.accent} size={16} />
             )}
           </TouchableOpacity>
         ) : null}
       </View>
       {body}
-      {notice ? <Text style={[styles.aiBody, { color: t.dim, marginTop: 8, fontSize: 13 }]}>{notice}</Text> : null}
+      {notice ? <Text style={[styles.aiBody, { color: c.dim, marginTop: 8, fontSize: 13 }]}>{notice}</Text> : null}
     </View>
   );
 }
@@ -422,18 +431,20 @@ interface CategoriesDonutProps extends ThemeProps {
 }
 
 function CategoriesDonut({ isDark, categories, periodLabel }: CategoriesDonutProps) {
-  const t = useThemeColors(isDark);
-  const total = categories.reduce((s, c) => s + c.spent, 0);
+  const c = useThemeColors(isDark);
+  const { t } = useTranslation();
+  const categoryLabel = useCategoryLabel();
+  const total = categories.reduce((s, cat) => s + cat.spent, 0);
 
   return (
-    <View style={[styles.card, { backgroundColor: t.card, borderColor: t.hair }]}>
+    <View style={[styles.card, { backgroundColor: c.card, borderColor: c.hair }]}>
       <View style={styles.sectionRow}>
-        <Text style={[styles.sectionTitle, { color: t.ink }]}>Categories</Text>
-        <Text style={{ color: t.dim, fontSize: 12, fontFamily: 'InterMedium' }}>{periodLabel}</Text>
+        <Text style={[styles.sectionTitle, { color: c.ink }]}>{t('dashboard.categories')}</Text>
+        <Text style={{ color: c.dim, fontSize: 12, fontFamily: 'InterMedium' }}>{periodLabel}</Text>
       </View>
 
       {categories.length === 0 ? (
-        <Text style={[styles.donutEmpty, { color: t.dim }]}>No spending in this period.</Text>
+        <Text style={[styles.donutEmpty, { color: c.dim }]}>{t('dashboard.noSpending')}</Text>
       ) : (
         <View style={styles.chartRow}>
           <DonutChart
@@ -446,9 +457,9 @@ function CategoriesDonut({ isDark, categories, periodLabel }: CategoriesDonutPro
             thickness={18}
             center={
               <View style={{ alignItems: 'center' }}>
-                <Text style={[styles.donutSub, { color: t.dim }]}>SPENT</Text>
+                <Text style={[styles.donutSub, { color: c.dim }]}>{t('dashboard.spentCaps')}</Text>
                 <Text
-                  style={[styles.donutTotal, { color: t.ink }]}
+                  style={[styles.donutTotal, { color: c.ink }]}
                   numberOfLines={1}
                   adjustsFontSizeToFit
                 >
@@ -471,11 +482,11 @@ function CategoriesDonut({ isDark, categories, periodLabel }: CategoriesDonutPro
               return (
                 <View key={category.category} style={styles.legendRow}>
                   <View style={[styles.legendDot, { backgroundColor: cat?.color ?? '#888' }]} />
-                  <Text style={[styles.legendLabel, { color: t.ink }]} numberOfLines={1}>
-                    {cat?.label ?? category.category}
+                  <Text style={[styles.legendLabel, { color: c.ink }]} numberOfLines={1}>
+                    {categoryLabel(category.category)}
                   </Text>
-                  <Text style={[styles.legendShare, { color: t.dim }]}>{share}%</Text>
-                  <Text style={[styles.legendAmt, { color: t.ink, fontFamily: 'JetBrainsMono' }]}>
+                  <Text style={[styles.legendShare, { color: c.dim }]}>{share}%</Text>
+                  <Text style={[styles.legendAmt, { color: c.ink, fontFamily: 'JetBrainsMono' }]}>
                     {fmt(category.spent, { cents: false })}
                   </Text>
                 </View>
@@ -489,7 +500,8 @@ function CategoriesDonut({ isDark, categories, periodLabel }: CategoriesDonutPro
 }
 
 function TipsList({ isDark }: ThemeProps) {
-  const t = useThemeColors(isDark);
+  const c = useThemeColors(isDark);
+  const { t } = useTranslation();
   const latest = useLatestAnalysis();
   const { isReadOnly } = useWalletContext();
   const isAdmin = useIsAdmin() && !isReadOnly;
@@ -514,38 +526,38 @@ function TipsList({ isDark }: ThemeProps) {
     if (res.outcome === 'ready' || res.outcome === 'failed') {
       await latest.reload();
     } else if (res.outcome === 'timeout') {
-      setNotice('Still generating — check back shortly.');
+      setNotice(t('dashboard.insightStillGenerating'));
     } else if (res.outcome === 'forbidden') {
-      setNotice('You don’t have permission to generate insights.');
+      setNotice(t('dashboard.insightNoPermission'));
     } else if (res.outcome === 'error') {
-      setNotice(res.message ?? 'Could not generate the report.');
+      setNotice(res.message ?? t('dashboard.couldNotGenerateReport'));
     }
   };
 
-  const cardStyle = [styles.tipCard, { backgroundColor: t.card, borderColor: t.hair }];
+  const cardStyle = [styles.tipCard, { backgroundColor: c.card, borderColor: c.hair }];
 
   let content: React.ReactNode;
   if (latest.status === 'loading') {
     content = (
       <View style={cardStyle}>
-        <View style={[styles.tipIcon, { backgroundColor: t.aiBg }]}>
+        <View style={[styles.tipIcon, { backgroundColor: c.aiBg }]}>
           <Text style={{ fontSize: 16 }}>⏳</Text>
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={[styles.tipTitle, { color: t.ink }]}>Loading insight…</Text>
+          <Text style={[styles.tipTitle, { color: c.ink }]}>{t('dashboard.loadingInsight')}</Text>
         </View>
       </View>
     );
   } else if (latest.status === 'empty') {
     content = (
       <View style={cardStyle}>
-        <View style={[styles.tipIcon, { backgroundColor: t.aiBg }]}>
+        <View style={[styles.tipIcon, { backgroundColor: c.aiBg }]}>
           <Text style={{ fontSize: 16 }}>💡</Text>
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={[styles.tipTitle, { color: t.ink }]}>Today's insight</Text>
-          <Text style={[styles.tipBody, { color: t.dim }]}>
-            Your first daily insight will appear after 4 AM.
+          <Text style={[styles.tipTitle, { color: c.ink }]}>{t('dashboard.todaysInsight')}</Text>
+          <Text style={[styles.tipBody, { color: c.dim }]}>
+            {t('dashboard.firstInsight')}
           </Text>
         </View>
       </View>
@@ -553,13 +565,13 @@ function TipsList({ isDark }: ThemeProps) {
   } else if (latest.status === 'failed') {
     content = (
       <View style={cardStyle}>
-        <View style={[styles.tipIcon, { backgroundColor: t.aiBg }]}>
+        <View style={[styles.tipIcon, { backgroundColor: c.aiBg }]}>
           <Text style={{ fontSize: 16 }}>⚠️</Text>
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={[styles.tipTitle, { color: t.ink }]}>Today's analysis didn't complete</Text>
-          <Text style={[styles.tipBody, { color: t.dim }]} numberOfLines={2}>
-            {latest.analysis.failureReason ?? 'Please check back later.'}
+          <Text style={[styles.tipTitle, { color: c.ink }]}>{t('dashboard.analysisDidntComplete')}</Text>
+          <Text style={[styles.tipBody, { color: c.dim }]} numberOfLines={2}>
+            {latest.analysis.failureReason ?? t('dashboard.checkBackLater')}
           </Text>
         </View>
       </View>
@@ -567,12 +579,12 @@ function TipsList({ isDark }: ThemeProps) {
   } else if (latest.status === 'error') {
     content = (
       <View style={cardStyle}>
-        <View style={[styles.tipIcon, { backgroundColor: t.aiBg }]}>
+        <View style={[styles.tipIcon, { backgroundColor: c.aiBg }]}>
           <Text style={{ fontSize: 16 }}>⚠️</Text>
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={[styles.tipTitle, { color: t.ink }]}>Couldn't load insight</Text>
-          <Text style={[styles.tipBody, { color: t.dim }]} numberOfLines={2}>
+          <Text style={[styles.tipTitle, { color: c.ink }]}>{t('dashboard.couldntLoadInsight')}</Text>
+          <Text style={[styles.tipBody, { color: c.dim }]} numberOfLines={2}>
             {latest.error}
           </Text>
         </View>
@@ -581,7 +593,7 @@ function TipsList({ isDark }: ThemeProps) {
   } else {
     const analysis = latest.analysis;
     const top = topSuggestion(analysis);
-    const title = top?.title ?? "Today's insight";
+    const title = top?.title ?? t('dashboard.todaysInsight');
     const icon = top ? URGENCY_ICON[top.urgency] : '💡';
     content = (
       <TouchableOpacity
@@ -589,14 +601,14 @@ function TipsList({ isDark }: ThemeProps) {
         activeOpacity={0.75}
         onPress={() => router.push(`/analysis/${analysis.id}` as any)}
       >
-        <View style={[styles.tipIcon, { backgroundColor: t.aiBg }]}>
+        <View style={[styles.tipIcon, { backgroundColor: c.aiBg }]}>
           <Text style={{ fontSize: 16 }}>{icon}</Text>
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={[styles.tipTitle, { color: t.ink }]} numberOfLines={1}>{title}</Text>
-          <Text style={[styles.tipBody, { color: t.dim }]} numberOfLines={2}>{analysis.summary}</Text>
+          <Text style={[styles.tipTitle, { color: c.ink }]} numberOfLines={1}>{title}</Text>
+          <Text style={[styles.tipBody, { color: c.dim }]} numberOfLines={2}>{analysis.summary}</Text>
         </View>
-        <Text style={{ color: t.dim, fontSize: 18 }}>›</Text>
+        <Text style={{ color: c.dim, fontSize: 18 }}>›</Text>
       </TouchableOpacity>
     );
   }
@@ -604,25 +616,25 @@ function TipsList({ isDark }: ThemeProps) {
   return (
     <>
       <View style={styles.insightHeaderRow}>
-        <Text style={[styles.tipHeader, { color: t.dim }]}>SUGGESTIONS</Text>
+        <Text style={[styles.tipHeader, { color: c.dim }]}>{t('dashboard.suggestions')}</Text>
         {isAdmin ? (
           <TouchableOpacity
             onPress={handleGenerate}
             disabled={runner.running}
             hitSlop={10}
             accessibilityRole="button"
-            accessibilityLabel="Regenerate daily insight"
+            accessibilityLabel={t('dashboard.regenDailyInsight')}
           >
             {runner.running ? (
-              <ActivityIndicator size="small" color={t.dim} />
+              <ActivityIndicator size="small" color={c.dim} />
             ) : (
-              <RefreshIcon color={t.dim} size={16} />
+              <RefreshIcon color={c.dim} size={16} />
             )}
           </TouchableOpacity>
         ) : null}
       </View>
       {content}
-      {notice ? <Text style={[styles.tipBody, { color: t.dim, marginTop: 6 }]}>{notice}</Text> : null}
+      {notice ? <Text style={[styles.tipBody, { color: c.dim, marginTop: 6 }]}>{notice}</Text> : null}
     </>
   );
 }
@@ -632,20 +644,21 @@ interface RecentTransactionsListProps extends ThemeProps {
 }
 
 function RecentTransactionsList({ isDark, transactions }: RecentTransactionsListProps) {
-  const t = useThemeColors(isDark);
+  const c = useThemeColors(isDark);
+  const { t } = useTranslation();
   return (
     <>
       <View style={styles.recentHeader}>
-        <Text style={[styles.sectionTitle, { color: t.ink }]}>Recent</Text>
+        <Text style={[styles.sectionTitle, { color: c.ink }]}>{t('dashboard.recent')}</Text>
         <TouchableOpacity onPress={() => router.push('/(tabs)/transactions')}>
-          <Text style={{ color: t.accent, fontSize: 14, fontFamily: 'InterMedium' }}>See all</Text>
+          <Text style={{ color: c.accent, fontSize: 14, fontFamily: 'InterMedium' }}>{t('dashboard.seeAll')}</Text>
         </TouchableOpacity>
       </View>
-      <View style={[styles.txList, { backgroundColor: t.card, borderColor: t.hair }]}>
+      <View style={[styles.txList, { backgroundColor: c.card, borderColor: c.hair }]}>
         {transactions.map((tx, index) => (
           <View
             key={tx.id}
-            style={index < transactions.length - 1 ? [styles.txBorder, { borderBottomColor: t.hair }] : undefined}
+            style={index < transactions.length - 1 ? [styles.txBorder, { borderBottomColor: c.hair }] : undefined}
           >
             <TransactionItem transaction={tx} dark={isDark} />
           </View>

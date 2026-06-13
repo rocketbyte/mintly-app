@@ -13,6 +13,7 @@ import { useDashboardData } from '@/hooks/use-dashboard-data';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { useLatestMonthlyAnalysis } from '@/hooks/use-latest-monthly-analysis';
 import { describePeriod, describePeriodLong } from '@/lib/period';
+import { useTranslation, useCategoryLabel } from '@/lib/i18n';
 import type { BudgetCategory } from '@/types';
 
 const TREND = [
@@ -56,23 +57,24 @@ interface TopBarProps {
 }
 
 function TopBar({ data }: TopBarProps) {
-  const t = useThemeColors(data.isDark);
+  const c = useThemeColors(data.isDark);
+  const { t } = useTranslation();
   return (
     <View style={styles.topBar}>
       <View>
-        <Text style={[styles.topBarSub, { color: t.dim }]}>OVERVIEW</Text>
-        <Text style={[styles.topBarTitle, { color: t.ink }]}>
+        <Text style={[styles.topBarSub, { color: c.dim }]}>{t('dashboard.overview')}</Text>
+        <Text style={[styles.topBarTitle, { color: c.ink }]}>
           {describePeriodLong(data.period)}
         </Text>
       </View>
       <View style={styles.topBarActions}>
         <PeriodPicker isDark={data.isDark} period={data.period} onChange={data.setPeriod} />
         <Pressable
-          style={[styles.addBtn, { backgroundColor: t.ink }]}
+          style={[styles.addBtn, { backgroundColor: c.ink }]}
           onPress={() => router.push('/(tabs)/chat' as any)}
         >
-          <Text style={{ color: t.bg, fontSize: 14 }}>+</Text>
-          <Text style={[styles.addBtnText, { color: t.bg }]}>Add expense</Text>
+          <Text style={{ color: c.bg, fontSize: 14 }}>+</Text>
+          <Text style={[styles.addBtnText, { color: c.bg }]}>{t('dashboard.addExpense')}</Text>
         </Pressable>
       </View>
     </View>
@@ -84,40 +86,41 @@ interface KpiRowProps {
 }
 
 function KpiRow({ data }: KpiRowProps) {
-  const t = useThemeColors(data.isDark);
+  const c = useThemeColors(data.isDark);
+  const { t } = useTranslation();
   const balance = data.balance;
   const net = data.remaining;
   const periodLabel = describePeriod(data.period);
 
   const cards = [
     {
-      label: 'Balance',
+      label: t('dashboard.balance'),
       value: fmt(net, { cents: false }),
-      sub: `${periodLabel} · ${balance?.count ?? 0} tx`,
-      color: net >= 0 ? t.ink : t.neg,
+      sub: `${periodLabel} · ${balance?.count ?? 0} ${t('common.tx')}`,
+      color: net >= 0 ? c.ink : c.neg,
     },
     {
-      label: 'Income',
+      label: t('dashboard.income'),
       value: fmt(balance?.credits ?? 0, { cents: false }),
       sub: `${periodLabel}`,
-      color: t.ink,
+      color: c.ink,
     },
     {
-      label: 'Expenses',
+      label: t('dashboard.expenses'),
       value: fmt(balance?.debits ?? 0, { cents: false }),
-      sub: `of ${fmt(data.budgetLimit, { cents: false })}`,
-      color: t.neg,
+      sub: `${t('common.of')} ${fmt(data.budgetLimit, { cents: false })}`,
+      color: c.neg,
     },
-    { label: 'Daily avg', value: fmt(data.dailyAvg, { cents: false }), sub: `${data.daysLeft}d left`, color: t.ink },
-    { label: 'Fixed', value: fmt(data.fixedExpenses, { cents: false }), sub: `${periodLabel}`, color: t.ink },
+    { label: t('dashboard.dailyAvg'), value: fmt(data.dailyAvg, { cents: false }), sub: t('dashboard.daysLeft', { count: data.daysLeft }), color: c.ink },
+    { label: t('dashboard.fixed'), value: fmt(data.fixedExpenses, { cents: false }), sub: `${periodLabel}`, color: c.ink },
   ];
   return (
     <View style={styles.kpiRow}>
       {cards.map((card) => (
-        <View key={card.label} style={[styles.kpiCard, { backgroundColor: t.card, borderColor: t.hair }]}>
-          <Text style={[styles.kpiLabel, { color: t.dim }]}>{card.label}</Text>
+        <View key={card.label} style={[styles.kpiCard, { backgroundColor: c.card, borderColor: c.hair }]}>
+          <Text style={[styles.kpiLabel, { color: c.dim }]}>{card.label}</Text>
           <Text style={[styles.kpiValue, { color: card.color }]}>{card.value}</Text>
-          <Text style={[styles.kpiSub, { color: t.dim }]}>{card.sub}</Text>
+          <Text style={[styles.kpiSub, { color: c.dim }]}>{card.sub}</Text>
         </View>
       ))}
     </View>
@@ -125,26 +128,27 @@ function KpiRow({ data }: KpiRowProps) {
 }
 
 function ChartCard({ isDark }: ThemeProps) {
-  const t = useThemeColors(isDark);
+  const c = useThemeColors(isDark);
+  const { t } = useTranslation();
   const fill = isDark ? 'rgba(184,150,107,0.18)' : 'rgba(139,111,71,0.14)';
   const [chartWidth, setChartWidth] = React.useState(0);
   return (
-    <View style={[styles.chartCard, { backgroundColor: t.card, borderColor: t.hair }]}>
+    <View style={[styles.chartCard, { backgroundColor: c.card, borderColor: c.hair }]}>
       <View style={styles.cardHeader}>
-        <Text style={[styles.cardTitle, { color: t.ink }]}>Daily spend</Text>
-        <Text style={[styles.cardSub, { color: t.dim, fontFamily: 'JetBrainsMono' }]}>30 days</Text>
+        <Text style={[styles.cardTitle, { color: c.ink }]}>{t('dashboard.dailySpend')}</Text>
+        <Text style={[styles.cardSub, { color: c.dim, fontFamily: 'JetBrainsMono' }]}>{t('dashboard.days30')}</Text>
       </View>
       <View
         style={{ width: '100%' }}
         onLayout={(e) => setChartWidth(e.nativeEvent.layout.width)}
       >
         {chartWidth > 0 && (
-          <AreaChart points={TREND} width={chartWidth} height={160} color={t.accent} fill={fill} />
+          <AreaChart points={TREND} width={chartWidth} height={160} color={c.accent} fill={fill} />
         )}
       </View>
       <View style={styles.chartLabels}>
-        {['Mar 20', 'Apr 1', 'Apr 10', 'Today'].map((label) => (
-          <Text key={label} style={[styles.chartLabel, { color: t.dim, fontFamily: 'JetBrainsMono' }]}>
+        {['Mar 20', 'Apr 1', 'Apr 10', t('common.today')].map((label) => (
+          <Text key={label} style={[styles.chartLabel, { color: c.dim, fontFamily: 'JetBrainsMono' }]}>
             {label}
           </Text>
         ))}
@@ -154,49 +158,50 @@ function ChartCard({ isDark }: ThemeProps) {
 }
 
 function AiNote({ isDark }: ThemeProps) {
-  const t = useThemeColors(isDark);
+  const c = useThemeColors(isDark);
+  const { t } = useTranslation();
   const latest = useLatestMonthlyAnalysis();
 
   let body: React.ReactNode;
   if (latest.status === 'loading') {
-    body = <Text style={[styles.aiBody, { color: t.dim }]}>Loading your monthly note…</Text>;
+    body = <Text style={[styles.aiBody, { color: c.dim }]}>{t('dashboard.noteLoading')}</Text>;
   } else if (latest.status === 'empty') {
     body = (
-      <Text style={[styles.aiBody, { color: t.dim }]}>
-        Your monthly note will appear once this month has some activity.
+      <Text style={[styles.aiBody, { color: c.dim }]}>
+        {t('dashboard.noteEmpty')}
       </Text>
     );
   } else if (latest.status === 'failed') {
     body = (
-      <Text style={[styles.aiBody, { color: t.dim }]}>
-        This month's note didn't generate{latest.analysis.failureReason ? ` (${latest.analysis.failureReason})` : ''}. It'll retry overnight.
+      <Text style={[styles.aiBody, { color: c.dim }]}>
+        {t('dashboard.noteFailed', { reason: latest.analysis.failureReason ? ` (${latest.analysis.failureReason})` : '' })}
       </Text>
     );
   } else if (latest.status === 'error') {
     body = (
-      <Text style={[styles.aiBody, { color: t.dim }]}>
-        Couldn't load your monthly note. {latest.error}
+      <Text style={[styles.aiBody, { color: c.dim }]}>
+        {t('dashboard.noteError', { error: latest.error })}
       </Text>
     );
   } else {
-    body = <Text style={[styles.aiBody, { color: t.ink }]}>{latest.analysis.note}</Text>;
+    body = <Text style={[styles.aiBody, { color: c.ink }]}>{latest.analysis.note}</Text>;
   }
 
   return (
-    <View style={[styles.aiCard, { backgroundColor: t.aiBg, borderColor: t.aiBorder }]}>
+    <View style={[styles.aiCard, { backgroundColor: c.aiBg, borderColor: c.aiBorder }]}>
       <View style={styles.aiHeader}>
-        <View style={[styles.aiDot, { backgroundColor: t.accent }]}>
+        <View style={[styles.aiDot, { backgroundColor: c.accent }]}>
           <Text style={{ color: '#FFF', fontSize: 11 }}>✦</Text>
         </View>
-        <Text style={[styles.aiLabel, { color: t.accent }]}>MONTHLY NOTE</Text>
+        <Text style={[styles.aiLabel, { color: c.accent }]}>{t('dashboard.monthlyNote')}</Text>
       </View>
       {body}
       <View style={styles.aiActions}>
         <Pressable
-          style={[styles.aiBtnSecondary, { borderColor: t.accent }]}
+          style={[styles.aiBtnSecondary, { borderColor: c.accent }]}
           onPress={() => router.push('/(tabs)/chat' as any)}
         >
-          <Text style={{ color: t.accent, fontSize: 12, fontFamily: 'InterSemiBold' }}>Ask Mintly</Text>
+          <Text style={{ color: c.accent, fontSize: 12, fontFamily: 'InterSemiBold' }}>{t('dashboard.askMintly')}</Text>
         </Pressable>
       </View>
     </View>
@@ -209,12 +214,14 @@ interface CategoriesCardProps extends ThemeProps {
 }
 
 function CategoriesCard({ isDark, categories }: CategoriesCardProps) {
-  const t = useThemeColors(isDark);
+  const c = useThemeColors(isDark);
+  const { t } = useTranslation();
+  const categoryLabel = useCategoryLabel();
   const barBg = isDark ? 'rgba(245,241,232,0.06)' : '#EEE8DF';
 
   return (
-    <View style={[styles.halfCard, { backgroundColor: t.card, borderColor: t.hair }]}>
-      <Text style={[styles.cardTitle, { color: t.ink, marginBottom: 14 }]}>Categories</Text>
+    <View style={[styles.halfCard, { backgroundColor: c.card, borderColor: c.hair }]}>
+      <Text style={[styles.cardTitle, { color: c.ink, marginBottom: 14 }]}>{t('dashboard.categories')}</Text>
       {categories.map((entry) => {
         const category = CATEGORIES[entry.category as CategoryKey];
         // Budget may be masked (null) for members of a hidden-budget wallet;
@@ -228,9 +235,9 @@ function CategoriesCard({ isDark, categories }: CategoriesCardProps) {
             <View style={styles.catRow}>
               <View style={styles.catLeft}>
                 <View style={[styles.catDot, { backgroundColor: category?.color ?? '#888' }]} />
-                <Text style={[styles.catName, { color: t.ink }]}>{category?.label ?? entry.category}</Text>
+                <Text style={[styles.catName, { color: c.ink }]}>{categoryLabel(entry.category)}</Text>
               </View>
-              <Text style={[styles.catAmt, { color: over ? t.neg : t.dim, fontFamily: 'JetBrainsMono' }]}>
+              <Text style={[styles.catAmt, { color: over ? c.neg : c.dim, fontFamily: 'JetBrainsMono' }]}>
                 {fmt(entry.spent, { cents: false })}{' '}
                 <Text style={{ opacity: 0.5 }}>/ {entry.budget == null ? '•••' : fmt(entry.budget, { cents: false })}</Text>
               </Text>
@@ -241,7 +248,7 @@ function CategoriesCard({ isDark, categories }: CategoriesCardProps) {
                   styles.barFill,
                   {
                     width: `${Math.min(100, percent)}%` as any,
-                    backgroundColor: over ? t.neg : (category?.color ?? t.accent),
+                    backgroundColor: over ? c.neg : (category?.color ?? c.accent),
                   },
                 ]}
               />

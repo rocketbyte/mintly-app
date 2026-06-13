@@ -8,15 +8,16 @@ import { BottomSheet } from '@/components/BottomSheet';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import { resolveCategory } from '@/constants/categories';
 import type { CategoryKey } from '@/constants/categories';
+import { useTranslation, useCategoryLabel, type TranslationKey } from '@/lib/i18n';
 import type { SupportedCategory } from '@/types';
 
 /** Date-scope options. Ids match the screen's existing filter logic. */
 export const DATE_FILTER_OPTIONS = [
-  { id: 'all', label: 'All time' },
-  { id: '7d', label: 'Last 7 days' },
-  { id: '30d', label: 'Last 30 days' },
-  { id: 'mtd', label: 'This month' },
-] as const;
+  { id: 'all', labelKey: 'filters.allTime' },
+  { id: '7d', labelKey: 'filters.last7days' },
+  { id: '30d', labelKey: 'filters.last30days' },
+  { id: 'mtd', labelKey: 'filters.thisMonth' },
+] as const satisfies ReadonlyArray<{ id: string; labelKey: TranslationKey }>;
 
 export type DateFilterId = (typeof DATE_FILTER_OPTIONS)[number]['id'];
 
@@ -44,6 +45,8 @@ export function TransactionFiltersBar({
   onChangeCategory,
 }: TransactionFiltersBarProps) {
   const t = useThemeColors(isDark);
+  const { t: tr } = useTranslation();
+  const categoryLabel = useCategoryLabel();
   const [dateOpen, setDateOpen] = useState(false);
   const [catOpen, setCatOpen] = useState(false);
 
@@ -65,7 +68,7 @@ export function TransactionFiltersBar({
             <Path d="M16 2v4M8 2v4M3 10h18" />
           </Svg>
         }
-        label={dateOption.label}
+        label={tr(dateOption.labelKey)}
       />
 
       {/* Category pill */}
@@ -84,19 +87,19 @@ export function TransactionFiltersBar({
             </Svg>
           )
         }
-        label={selectedCat ? selectedCat.label : 'Category'}
+        label={selectedCat ? categoryLabel(selectedCat.key) : tr('filters.category')}
       />
 
       {/* Date sheet */}
       <BottomSheet visible={dateOpen} onClose={() => setDateOpen(false)} isDark={isDark}>
-        <SheetHeader t={t} label="Date range" />
+        <SheetHeader t={t} label={tr('filters.dateRange')} />
         <Animated.View entering={FadeIn.duration(160)} style={styles.list}>
           {DATE_FILTER_OPTIONS.map((o) => (
             <OptionRow
               key={o.id}
               t={t}
               isDark={isDark}
-              label={o.label}
+              label={tr(o.labelKey)}
               selected={o.id === dateFilter}
               onPress={() => {
                 onChangeDate(o.id);
@@ -109,7 +112,7 @@ export function TransactionFiltersBar({
 
       {/* Category sheet */}
       <BottomSheet visible={catOpen} onClose={() => setCatOpen(false)} isDark={isDark}>
-        <SheetHeader t={t} label="Category" />
+        <SheetHeader t={t} label={tr('filters.category')} />
         <Animated.ScrollView
           entering={FadeIn.duration(160)}
           style={styles.catScroll}
@@ -118,7 +121,7 @@ export function TransactionFiltersBar({
           <OptionRow
             t={t}
             isDark={isDark}
-            label="All categories"
+            label={tr('filters.allCategories')}
             selected={!catActive}
             onPress={() => {
               onChangeCategory('all');
@@ -135,7 +138,7 @@ export function TransactionFiltersBar({
               key={c.key}
               t={t}
               isDark={isDark}
-              label={c.label}
+              label={categoryLabel(c.key)}
               selected={c.key === catFilter}
               onPress={() => {
                 onChangeCategory(c.key);
@@ -168,6 +171,7 @@ interface FilterPillProps {
 }
 
 function FilterPill({ t, active, label, icon, onPress, onClear }: FilterPillProps) {
+  const { t: tr } = useTranslation();
   return (
     <Pressable
       onPress={onPress}
@@ -180,14 +184,14 @@ function FilterPill({ t, active, label, icon, onPress, onClear }: FilterPillProp
         pressed && styles.pillPressed,
       ]}
       accessibilityRole="button"
-      accessibilityLabel={`Filter by ${label}`}
+      accessibilityLabel={tr('filters.filterBy', { label })}
     >
       {icon}
       <Text style={[styles.pillText, { color: active ? t.accent : t.ink }]} numberOfLines={1}>
         {label}
       </Text>
       {onClear ? (
-        <Pressable onPress={onClear} hitSlop={8} accessibilityLabel="Clear category filter">
+        <Pressable onPress={onClear} hitSlop={8} accessibilityLabel={tr('filters.clearCategory')}>
           <Svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
             <Path d="M18 6L6 18M6 6l12 12" />
           </Svg>

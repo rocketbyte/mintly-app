@@ -1,5 +1,6 @@
 import type { AuthStatus, ChatMessage } from '@/types';
 import type { DatePeriod } from '@/lib/period';
+import type { Language } from '@/lib/i18n';
 
 /**
  * The Zustand store holds CLIENT-only state. All server resources (me, tenant,
@@ -29,6 +30,13 @@ export interface UiSlice {
   isDark: boolean;
   setDark: (isDark: boolean) => void;
   toggleDark: () => void;
+  /**
+   * Active UI language. Initialized from the device locale (falling back to
+   * English) and overridden by the saved per-account preference once `/me`
+   * loads — see `useSyncLanguage`. Persistence lives on the backend, not here.
+   */
+  language: Language;
+  setLanguage: (language: Language) => void;
   /** Selected dashboard window; drives the dashboard/balance query keys. */
   dashboardPeriod: DatePeriod;
   setDashboardPeriod: (period: DatePeriod) => void;

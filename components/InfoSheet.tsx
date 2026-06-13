@@ -2,6 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useThemeColors } from '@/constants/theme';
+import { useTranslation } from '@/lib/i18n';
 import { BottomSheet } from '@/components/BottomSheet';
 import { InfoIcon } from '@/components/icons';
 
@@ -35,7 +36,8 @@ interface InfoSheetProps {
  * dashboard stat explanations.
  */
 export function InfoSheet({ content, isDark, onClose }: InfoSheetProps) {
-  const t = useThemeColors(isDark);
+  const c = useThemeColors(isDark);
+  const { t } = useTranslation();
 
   return (
     <BottomSheet visible={content !== null} onClose={onClose} isDark={isDark}>
@@ -43,19 +45,19 @@ export function InfoSheet({ content, isDark, onClose }: InfoSheetProps) {
         <View style={styles.wrap}>
           <View style={styles.header}>
             <View style={[styles.iconCircle, { backgroundColor: isDark ? 'rgba(245,241,232,0.06)' : '#F2EDE4' }]}>
-              <InfoIcon color={t.accent} size={22} />
+              <InfoIcon color={c.accent} size={22} />
             </View>
-            <Text style={[styles.title, { color: t.ink }]}>{content.title}</Text>
+            <Text style={[styles.title, { color: c.ink }]}>{content.title}</Text>
           </View>
 
-          <Text style={[styles.body, { color: t.dim }]}>{content.body}</Text>
+          <Text style={[styles.body, { color: c.dim }]}>{content.body}</Text>
 
           {content.footer && (
             <View style={[styles.footer, { backgroundColor: isDark ? 'rgba(184,150,107,0.14)' : 'rgba(139,111,71,0.10)' }]}>
-              <Text style={[styles.footerText, { color: t.ink }]}>
+              <Text style={[styles.footerText, { color: c.ink }]}>
                 {content.footer.lead}
                 {content.footer.value != null && (
-                  <Text style={{ color: content.footer.valueColor ?? t.ink }}>{content.footer.value}</Text>
+                  <Text style={{ color: content.footer.valueColor ?? c.ink }}>{content.footer.value}</Text>
                 )}
                 {content.footer.rest}
               </Text>
@@ -64,11 +66,11 @@ export function InfoSheet({ content, isDark, onClose }: InfoSheetProps) {
 
           <Pressable
             onPress={onClose}
-            style={({ pressed }) => [styles.button, { backgroundColor: t.ink, opacity: pressed ? 0.85 : 1 }]}
+            style={({ pressed }) => [styles.button, { backgroundColor: c.ink, opacity: pressed ? 0.85 : 1 }]}
             accessibilityRole="button"
-            accessibilityLabel="Got it"
+            accessibilityLabel={t('common.gotIt')}
           >
-            <Text style={[styles.buttonText, { color: t.card }]}>Got it</Text>
+            <Text style={[styles.buttonText, { color: c.card }]}>{t('common.gotIt')}</Text>
           </Pressable>
         </View>
       )}

@@ -5,8 +5,12 @@ import Svg, { Path } from 'react-native-svg';
 
 import { BottomSheet } from '@/components/BottomSheet';
 import { useThemeColors } from '@/constants/theme';
+import { useTranslation, type TranslationKey } from '@/lib/i18n';
 import { useWalletContext } from '@/hooks/use-wallets';
 import type { Wallet } from '@/types';
+
+/** The translate function returned by `useTranslation`. */
+type TFn = (key: TranslationKey, options?: Record<string, string | number | undefined>) => string;
 
 function ChevronDown({ color }: { color: string }) {
   return (
@@ -27,11 +31,11 @@ function WalletIcon({ color }: { color: string }) {
   );
 }
 
-export function walletDisplayName(wallet: Wallet | null): string {
-  if (!wallet) return 'My Wallet';
-  if (wallet.role === 'owner') return 'My Wallet';
+export function walletDisplayName(wallet: Wallet | null, t: TFn): string {
+  if (!wallet) return t('wallet.myWallet');
+  if (wallet.role === 'owner') return t('wallet.myWallet');
   const owner = wallet.ownerName?.trim().split(/\s+/)[0];
-  return owner ? `${owner}'s Wallet` : wallet.name ?? 'Shared Wallet';
+  return owner ? t('wallet.ownersWallet', { owner }) : wallet.name ?? t('wallet.sharedWallet');
 }
 
 /**
@@ -42,7 +46,8 @@ export function walletDisplayName(wallet: Wallet | null): string {
  * no interaction).
  */
 export function WalletSwitcher({ isDark }: { isDark: boolean }) {
-  const t = useThemeColors(isDark);
+  const c = useThemeColors(isDark);
+  const { t } = useTranslation();
   const { wallets, activeWallet, canSwitch, switchWallet } = useWalletContext();
   const [open, setOpen] = useState(false);
 
@@ -52,9 +57,9 @@ export function WalletSwitcher({ isDark }: { isDark: boolean }) {
   if (!canSwitch) {
     return (
       <View style={[styles.pill, { backgroundColor: pillBg }]}>
-        <WalletIcon color={t.accent} />
-        <Text style={[styles.pillText, { color: t.ink }]} numberOfLines={1}>
-          {walletDisplayName(activeWallet)}
+        <WalletIcon color={c.accent} />
+        <Text style={[styles.pillText, { color: c.ink }]} numberOfLines={1}>
+          {walletDisplayName(activeWallet, t)}
         </Text>
       </View>
     );
@@ -64,22 +69,22 @@ export function WalletSwitcher({ isDark }: { isDark: boolean }) {
     <>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Switch wallet"
+        accessibilityLabel={t('wallet.switchWallet')}
         onPress={() => setOpen(true)}
         style={({ pressed }) => [
           styles.pill,
           { backgroundColor: pillBg, opacity: pressed ? 0.8 : 1 },
         ]}
       >
-        <WalletIcon color={t.accent} />
-        <Text style={[styles.pillText, { color: t.ink }]} numberOfLines={1}>
-          {walletDisplayName(activeWallet)}
+        <WalletIcon color={c.accent} />
+        <Text style={[styles.pillText, { color: c.ink }]} numberOfLines={1}>
+          {walletDisplayName(activeWallet, t)}
         </Text>
-        <ChevronDown color={t.dim} />
+        <ChevronDown color={c.dim} />
       </Pressable>
 
       <BottomSheet visible={open} onClose={() => setOpen(false)} isDark={isDark}>
-        <Text style={[styles.sheetTitle, { color: t.ink }]}>Switch wallet</Text>
+        <Text style={[styles.sheetTitle, { color: c.ink }]}>{t('wallet.switchWallet')}</Text>
         <View style={{ gap: 6 }}>
           {wallets.map((wallet) => {
             const active = wallet.id === activeWallet?.id;
@@ -97,24 +102,24 @@ export function WalletSwitcher({ isDark }: { isDark: boolean }) {
                     backgroundColor: active
                       ? isDark ? 'rgba(139,111,71,0.18)' : '#F3EDE2'
                       : pressed ? (isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)') : 'transparent',
-                    borderColor: t.hair,
+                    borderColor: c.hair,
                   },
                 ]}
               >
-                <WalletIcon color={active ? t.accent : t.dim} />
+                <WalletIcon color={active ? c.accent : c.dim} />
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.rowName, { color: t.ink }]} numberOfLines={1}>
-                    {walletDisplayName(wallet)}
+                  <Text style={[styles.rowName, { color: c.ink }]} numberOfLines={1}>
+                    {walletDisplayName(wallet, t)}
                   </Text>
                   {wallet.role === 'member' && wallet.ownerName ? (
-                    <Text style={[styles.rowSub, { color: t.dim }]} numberOfLines={1}>
-                      Shared by {wallet.ownerName}
+                    <Text style={[styles.rowSub, { color: c.dim }]} numberOfLines={1}>
+                      {t('wallet.sharedBy', { owner: wallet.ownerName })}
                     </Text>
                   ) : null}
                 </View>
-                <View style={[styles.chip, { backgroundColor: wallet.role === 'owner' ? t.accent : t.hair }]}>
-                  <Text style={[styles.chipText, { color: wallet.role === 'owner' ? '#FFF' : t.dim }]}>
-                    {wallet.role === 'owner' ? 'Owner' : 'Member'}
+                <View style={[styles.chip, { backgroundColor: wallet.role === 'owner' ? c.accent : c.hair }]}>
+                  <Text style={[styles.chipText, { color: wallet.role === 'owner' ? '#FFF' : c.dim }]}>
+                    {wallet.role === 'owner' ? t('wallet.owner') : t('wallet.member')}
                   </Text>
                 </View>
               </Pressable>
@@ -132,7 +137,8 @@ export function WalletSwitcher({ isDark }: { isDark: boolean }) {
  * on screen.
  */
 export function ReadOnlyBanner({ isDark }: { isDark: boolean }) {
-  const t = useThemeColors(isDark);
+  const c = useThemeColors(isDark);
+  const { t } = useTranslation();
   const { activeWallet, isReadOnly } = useWalletContext();
   if (!isReadOnly) return null;
 
@@ -141,10 +147,10 @@ export function ReadOnlyBanner({ isDark }: { isDark: boolean }) {
   // to zero automatically (safe-area-context measures actual intersection).
   return (
     <SafeAreaView edges={['top']} style={{ backgroundColor: isDark ? 'rgba(139,111,71,0.22)' : '#F3EDE2' }}>
-      <View style={[styles.banner, { borderColor: t.hair }]}>
-        <WalletIcon color={t.accent} />
-        <Text style={[styles.bannerText, { color: t.ink }]} numberOfLines={1}>
-          Viewing {walletDisplayName(activeWallet)} — read only
+      <View style={[styles.banner, { borderColor: c.hair }]}>
+        <WalletIcon color={c.accent} />
+        <Text style={[styles.bannerText, { color: c.ink }]} numberOfLines={1}>
+          {t('wallet.viewingReadOnly', { name: walletDisplayName(activeWallet, t) })}
         </Text>
       </View>
     </SafeAreaView>

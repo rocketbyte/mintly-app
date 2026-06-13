@@ -14,6 +14,7 @@ import { subDays } from 'date-fns';
 import { useThemeColors } from '@/constants/theme';
 import { BottomSheet } from '@/components/BottomSheet';
 import { CategoryBadge } from '@/components/CategoryBadge';
+import { useTranslation, useCategoryLabel } from '@/lib/i18n';
 import type { CategoryKey } from '@/constants/categories';
 import type { SupportedCategory, TransactionDraft, TransactionType } from '@/types';
 
@@ -52,6 +53,8 @@ export function AddTransactionSheet({
   onSubmit,
 }: AddTransactionSheetProps) {
   const t = useThemeColors(isDark);
+  const { t: tr } = useTranslation();
+  const categoryLabel = useCategoryLabel();
   const [view, setView] = useState<'form' | 'category'>('form');
   const [amount, setAmount] = useState('');
   const [type, setType] = useState<TransactionType>('debit');
@@ -105,7 +108,7 @@ export function AddTransactionSheet({
             onPress={() => setView('form')}
             hitSlop={8}
             style={styles.backBtn}
-            accessibilityLabel="Back"
+            accessibilityLabel={tr('common.back')}
           >
             <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={t.ink} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
               <Path d="M15 18l-6-6 6-6" />
@@ -113,7 +116,7 @@ export function AddTransactionSheet({
           </Pressable>
         )}
         <Text style={[styles.headerLabel, { color: t.dim }]} numberOfLines={1}>
-          {view === 'category' ? 'Choose category' : 'New transaction'}
+          {view === 'category' ? tr('addTx.chooseCategory') : tr('addTx.newTransaction')}
         </Text>
       </View>
 
@@ -139,7 +142,7 @@ export function AddTransactionSheet({
           <View style={[styles.segment, { backgroundColor: fieldBg }]}>
             {(['debit', 'credit'] as const).map((opt) => {
               const on = type === opt;
-              const label = opt === 'debit' ? 'Expense' : 'Income';
+              const label = opt === 'debit' ? tr('addTx.expense') : tr('addTx.income');
               return (
                 <Pressable
                   key={opt}
@@ -164,7 +167,7 @@ export function AddTransactionSheet({
             style={[styles.field, { color: t.ink, backgroundColor: fieldBg }]}
             value={merchant}
             onChangeText={setMerchant}
-            placeholder="Merchant (e.g. Corner Store)"
+            placeholder={tr('addTx.merchantPlaceholder')}
             placeholderTextColor={t.dim}
           />
 
@@ -175,7 +178,7 @@ export function AddTransactionSheet({
           >
             <CategoryBadge category={selectedCat.key} size={28} radius={8} />
             <Text style={[styles.pickerLabel, { color: t.ink }]} numberOfLines={1}>
-              {selectedCat.label}
+              {categoryLabel(selectedCat.key)}
             </Text>
             <Svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke={t.dim} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
               <Path d="M9 18l6-6-6-6" />
@@ -196,7 +199,7 @@ export function AddTransactionSheet({
                   ]}
                 >
                   <Text style={[styles.dateChipText, { color: on ? '#FFF' : t.ink }]}>
-                    {opt === 'today' ? 'Today' : 'Yesterday'}
+                    {opt === 'today' ? tr('common.today') : tr('common.yesterday')}
                   </Text>
                 </Pressable>
               );
@@ -208,7 +211,7 @@ export function AddTransactionSheet({
             style={[styles.field, { color: t.ink, backgroundColor: fieldBg }]}
             value={note}
             onChangeText={setNote}
-            placeholder="Note (optional)"
+            placeholder={tr('addTx.notePlaceholder')}
             placeholderTextColor={t.dim}
           />
 
@@ -220,12 +223,12 @@ export function AddTransactionSheet({
               { backgroundColor: t.ink, opacity: !valid ? 0.4 : pressed ? 0.8 : 1 },
             ]}
             accessibilityRole="button"
-            accessibilityLabel="Add transaction"
+            accessibilityLabel={tr('transactions.addTransaction')}
           >
             {submitting ? (
               <ActivityIndicator color={t.card} />
             ) : (
-              <Text style={[styles.submitText, { color: t.card }]}>Add transaction</Text>
+              <Text style={[styles.submitText, { color: t.card }]}>{tr('transactions.addTransaction')}</Text>
             )}
           </Pressable>
         </Animated.View>
@@ -253,7 +256,7 @@ export function AddTransactionSheet({
               >
                 <CategoryBadge category={c.key} size={32} radius={9} />
                 <Text style={[styles.catLabel, { color: t.ink }]} numberOfLines={1}>
-                  {c.label}
+                  {categoryLabel(c.key)}
                 </Text>
                 {selected && (
                   <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">

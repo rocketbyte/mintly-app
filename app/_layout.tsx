@@ -20,9 +20,20 @@ import {
   JetBrainsMono_500Medium,
 } from '@expo-google-fonts/jetbrains-mono';
 import { useAppStore } from '@/store';
+import { useSyncLanguage } from '@/hooks/use-language';
 import { AuthStatus } from '@/types';
 
 SplashScreen.preventAutoHideAsync();
+
+/**
+ * Headless: pulls the saved per-account language from `/me` into the store
+ * once authenticated. Lives inside the QueryClientProvider so it can read the
+ * `/me` query.
+ */
+function LanguageSync() {
+  useSyncLanguage();
+  return null;
+}
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
@@ -85,6 +96,7 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: t.bg }}>
       <QueryClientProvider client={queryClient}>
+        <LanguageSync />
         <ThemeProvider value={navTheme}>
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.bg } }}>
             <Stack.Screen name="(auth)" />

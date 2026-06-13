@@ -23,6 +23,8 @@ import { useCurrentBudget, useSaveBudget } from '@/hooks/useBudget';
 import { useWalletContext } from '@/hooks/use-wallets';
 import { MembersSection } from '@/components/MembersSection';
 import { useTenant } from '@/hooks/use-me';
+import { useUpdateLanguage } from '@/hooks/use-language';
+import { useTranslation, useMonthName, useCategoryLabel, SUPPORTED_LANGUAGES, LANGUAGE_LABELS } from '@/lib/i18n';
 import { queryClient } from '@/lib/query-client';
 import { budgetKeys } from '@/lib/query-keys';
 import type { Budget } from '@/types';
@@ -31,11 +33,6 @@ const CATEGORY_STEP = 25;
 const DAYS_IN_MONTH = 30;
 
 const EXPENSE_CATEGORIES = EXPENSE_CATEGORY_KEYS.map((k) => CATEGORIES[k]);
-
-const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-];
 
 const clamp = (value: number, max: number) => Math.max(0, Math.min(max, value));
 
@@ -48,11 +45,24 @@ function LockIcon({ locked, color }: { locked: boolean; color: string }) {
   );
 }
 
+function CheckIcon({ color }: { color: string }) {
+  return (
+    <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M20 6 9 17l-5-5" />
+    </Svg>
+  );
+}
+
 export default function BudgetScreen() {
   const isDark = useAppStore((s) => s.isDark);
   const signOut = useAppStore((s) => s.signOut);
   const user = useTenant().data ?? null;
-  const t = useThemeColors(isDark);
+  const c = useThemeColors(isDark);
+
+  const { t, language } = useTranslation();
+  const monthName = useMonthName();
+  const categoryLabel = useCategoryLabel();
+  const updateLanguage = useUpdateLanguage();
 
   const { data: budget } = useCurrentBudget();
   const save = useSaveBudget();
@@ -80,7 +90,7 @@ export default function BudgetScreen() {
   const totalSpent = budget?.totalSpent ?? 0;
   const remaining = total - totalSpent;
   const now = new Date();
-  const monthLabel = MONTH_NAMES[now.getMonth()];
+  const monthLabel = monthName(now.getMonth());
 
   // Sum of category limits and what is still free to allocate. Each category
   // slider is bounded by its own headroom (total − the other categories) so the
@@ -176,15 +186,15 @@ export default function BudgetScreen() {
           onPress={() => router.navigate('/(tabs)' as never)}
           style={styles.backBtn}
           accessibilityRole="button"
-          accessibilityLabel="Back to dashboard"
+          accessibilityLabel={t('plan.backToDashboard')}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         >
           <Svg width={22} height={22} viewBox="0 0 24 24">
             <Path d="m15 18-6-6 6-6" stroke={Colors.accent} strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
           </Svg>
-          <Text style={[styles.backText, { color: Colors.accent }]}>Back</Text>
+          <Text style={[styles.backText, { color: Colors.accent }]}>{t('common.back')}</Text>
         </TouchableOpacity>
-        <Text style={[styles.navTitle, { color: ink }]}>Plan</Text>
+        <Text style={[styles.navTitle, { color: ink }]}>{t('plan.title')}</Text>
         {/* Right spacer keeps the title centered; no Done action by design. */}
         <View style={styles.navSpacer} />
       </View>
@@ -196,11 +206,11 @@ export default function BudgetScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={handleRefresh}
-            tintColor={t.accent}
-            colors={[t.accent]}
-            progressBackgroundColor={t.card}
-            title={refreshing ? 'Refreshing…' : 'Pull to refresh'}
-            titleColor={t.dim}
+            tintColor={c.accent}
+            colors={[c.accent]}
+            progressBackgroundColor={c.card}
+            title={refreshing ? t('common.refreshing') : t('common.pullToRefresh')}
+            titleColor={c.dim}
           />
         }
       >
@@ -208,7 +218,7 @@ export default function BudgetScreen() {
           {budget?.isCarriedForward && (
             <View style={[styles.banner, { backgroundColor: isDark ? '#23211B' : '#F4EEDF' }]}>
               <Text style={[styles.bannerText, { color: ink }]}>
-                Carried over from last month. Any change saves it for {monthLabel}.
+                {t('plan.carriedOver', { month: monthLabel })}
               </Text>
             </View>
           )}
@@ -216,13 +226,13 @@ export default function BudgetScreen() {
           {save.isError && (
             <View style={[styles.banner, { backgroundColor: isDark ? '#3A2222' : '#F6E2E2' }]}>
               <Text style={[styles.bannerText, { color: Colors.neg }]}>
-                Couldn’t save your last change. Adjust a value to try again.
+                {t('plan.saveError')}
               </Text>
             </View>
           )}
 
           <View style={[styles.section, { backgroundColor: sectionBg }]}>
-            <Text style={[styles.sectionLabel, { color: Colors.muted }]}>TOTAL BUDGET</Text>
+            <Text style={[styles.sectionLabel, { color: Colors.muted }]}>{t('plan.totalBudget')}</Text>
             <View style={styles.limitRow}>
               <Text style={[styles.dollarSign, { color: Colors.accent }]}>$</Text>
               {budgetHidden ? (
@@ -258,7 +268,7 @@ export default function BudgetScreen() {
                   onValueChange={toggleLock}
                   trackColor={{ false: '#CCC', true: Colors.accentLight }}
                   thumbColor={Colors.accent}
-                  accessibilityLabel={locked ? 'Unlock budget' : 'Lock budget'}
+                  accessibilityLabel={locked ? t('plan.unlockBudget') : t('plan.lockBudget')}
                 />
               </View>
               )}
@@ -266,13 +276,13 @@ export default function BudgetScreen() {
             <View style={styles.limitMeta}>
               {!budgetHidden && (
                 <Text style={[styles.limitHint, { color: Colors.muted }]}>
-                  ~${(total / DAYS_IN_MONTH).toFixed(0)}/day
+                  {t('plan.perDayHint', { amount: (total / DAYS_IN_MONTH).toFixed(0) })}
                 </Text>
               )}
               <Text style={[styles.limitHint, { color: !budgetHidden && remaining < 0 ? Colors.neg : Colors.muted }]}>
                 {budgetHidden
-                  ? `${fmt(totalSpent, { cents: false })} spent`
-                  : `${fmt(totalSpent, { cents: false })} spent · ${fmt(remaining, { cents: false })} left`}
+                  ? t('plan.spentOnly', { spent: fmt(totalSpent, { cents: false }) })
+                  : t('plan.spentSummary', { spent: fmt(totalSpent, { cents: false }), remaining: fmt(remaining, { cents: false }) })}
               </Text>
             </View>
             {budgetHidden && (
@@ -281,18 +291,20 @@ export default function BudgetScreen() {
               </View>
             )}
             <Text style={[styles.helpText, { color: Colors.muted }]}>
-              {isReadOnly
-                ? 'You are viewing this wallet as a member — values are read-only.'
-                : 'This is the maximum for every category below. It repeats each month until you change it.'}
+              {isReadOnly ? t('plan.memberReadOnly') : t('plan.totalHelp')}
             </Text>
           </View>
 
           <View style={[styles.section, { backgroundColor: sectionBg }]}>
             <View style={styles.catSectionHead}>
-              <Text style={[styles.sectionLabel, { color: Colors.muted, marginBottom: 0 }]}>MONTHLY CATEGORY LIMITS</Text>
+              <Text style={[styles.sectionLabel, { color: Colors.muted, marginBottom: 0 }]}>{t('plan.categoryLimits')}</Text>
               {total > 0 && !budgetHidden && (
                 <Text style={[styles.allocHint, { color: unallocated > 0 ? Colors.muted : Colors.accent }]}>
-                  {fmt(allocated, { cents: false })} of {fmt(total, { cents: false })} · {fmt(unallocated, { cents: false })} left
+                  {t('plan.allocHint', {
+                    allocated: fmt(allocated, { cents: false }),
+                    total: fmt(total, { cents: false }),
+                    unallocated: fmt(unallocated, { cents: false }),
+                  })}
                 </Text>
               )}
             </View>
@@ -306,7 +318,7 @@ export default function BudgetScreen() {
                 <View key={cat.key} style={styles.catRow}>
                   <View style={styles.catHeader}>
                     <CategoryBadge category={cat.key} size={36} radius={10} />
-                    <Text style={[styles.catName, { color: ink }]}>{cat.label}</Text>
+                    <Text style={[styles.catName, { color: ink }]}>{categoryLabel(cat.key)}</Text>
                     <Text style={[styles.catValue, { color: ink }]}>
                       {budgetHidden ? '•••' : fmt(value, { cents: false })}
                     </Text>
@@ -334,7 +346,7 @@ export default function BudgetScreen() {
             })}
             {total <= 0 && !isReadOnly && (
               <Text style={[styles.helpText, { color: Colors.muted }]}>
-                Set a total budget above to allocate category limits.
+                {t('plan.setTotalFirst')}
               </Text>
             )}
           </View>
@@ -342,12 +354,12 @@ export default function BudgetScreen() {
           {!isReadOnly && <MembersSection isDark={isDark} sectionBg={sectionBg} ink={ink} />}
 
           {!isReadOnly && <View style={[styles.section, { backgroundColor: sectionBg }]}>
-            <Text style={[styles.sectionLabel, { color: Colors.muted }]}>ALERTS</Text>
+            <Text style={[styles.sectionLabel, { color: Colors.muted }]}>{t('plan.alerts')}</Text>
             {[
-              { label: 'Over-budget category alerts', sub: 'Notify when any category exceeds its limit' },
-              { label: 'Large transaction alert', sub: 'Notify for charges above $150' },
-              { label: 'Low balance warning', sub: 'Alert when budget is 90% consumed' },
-              { label: 'AI weekly summary', sub: 'Weekly spending digest from Mintly' },
+              { label: t('plan.alertOverBudget'), sub: t('plan.alertOverBudgetSub') },
+              { label: t('plan.alertLargeTx'), sub: t('plan.alertLargeTxSub') },
+              { label: t('plan.alertLowBalance'), sub: t('plan.alertLowBalanceSub') },
+              { label: t('plan.alertWeekly'), sub: t('plan.alertWeeklySub') },
             ].map((item) => (
               <View key={item.label} style={styles.toggleRow}>
                 <View style={{ flex: 1 }}>
@@ -359,20 +371,44 @@ export default function BudgetScreen() {
             ))}
           </View>}
 
+          {/* Language is a personal preference — editable for members too, not
+              gated by isReadOnly like the wallet's budget controls. */}
           <View style={[styles.section, { backgroundColor: sectionBg }]}>
-            <Text style={[styles.sectionLabel, { color: Colors.muted }]}>ACCOUNT</Text>
+            <Text style={[styles.sectionLabel, { color: Colors.muted }]}>{t('plan.language')}</Text>
+            {SUPPORTED_LANGUAGES.map((lang) => {
+              const active = language === lang;
+              return (
+                <TouchableOpacity
+                  key={lang}
+                  style={styles.langRow}
+                  onPress={() => { if (!active) updateLanguage.mutate(lang); }}
+                  disabled={active || updateLanguage.isPending}
+                  activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                >
+                  <Text style={[styles.langLabel, { color: ink }]}>{LANGUAGE_LABELS[lang].nativeLabel}</Text>
+                  {active && <CheckIcon color={Colors.accent} />}
+                </TouchableOpacity>
+              );
+            })}
+            <Text style={[styles.helpText, { color: Colors.muted }]}>{t('plan.languageHelp')}</Text>
+          </View>
+
+          <View style={[styles.section, { backgroundColor: sectionBg }]}>
+            <Text style={[styles.sectionLabel, { color: Colors.muted }]}>{t('plan.account')}</Text>
             {user?.email && (
               <View style={styles.accountRow}>
-                <Text style={[styles.accountLabel, { color: Colors.muted }]}>SIGNED IN AS</Text>
+                <Text style={[styles.accountLabel, { color: Colors.muted }]}>{t('plan.signedInAs')}</Text>
                 <Text style={[styles.accountValue, { color: ink }]}>{user.email}</Text>
               </View>
             )}
             <TouchableOpacity
-              style={[styles.signOutBtn, { borderColor: t.hair }]}
+              style={[styles.signOutBtn, { borderColor: c.hair }]}
               onPress={() => { void signOut(); }}
               activeOpacity={0.7}
             >
-              <Text style={[styles.signOutText, { color: ink }]}>Sign out</Text>
+              <Text style={[styles.signOutText, { color: ink }]}>{t('plan.signOut')}</Text>
             </TouchableOpacity>
           </View>
 
@@ -458,6 +494,15 @@ const styles = StyleSheet.create({
   },
   toggleLabel: { fontSize: 14, fontFamily: 'InterMedium', marginBottom: 2 },
   toggleSub: { fontSize: 12, fontFamily: 'Inter' },
+  langRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 12,
+    borderBottomWidth: 0.5,
+    borderBottomColor: 'rgba(0,0,0,0.05)',
+  },
+  langLabel: { fontSize: 15, fontFamily: 'InterMedium' },
   accountRow: { marginBottom: 14 },
   accountLabel: {
     fontSize: 11,

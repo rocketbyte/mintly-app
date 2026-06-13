@@ -6,6 +6,7 @@ import { useThemeColors } from '@/constants/theme';
 import { useAppStore, selectUnreadAlerts } from '@/store';
 import { useAlerts } from '@/hooks/use-alerts';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
+import { useTranslation, type TranslationKey } from '@/lib/i18n';
 import { ReadOnlyBanner, WalletSwitcher } from '@/components/WalletSwitcher';
 
 const Icon = ({ name, size = 18, color = 'currentColor', strokeWidth = 1.6 }: { name: string; size?: number; color?: string; strokeWidth?: number }) => {
@@ -28,18 +29,19 @@ const Icon = ({ name, size = 18, color = 'currentColor', strokeWidth = 1.6 }: { 
   return <Svg width={size} height={size} viewBox="0 0 24 24">{paths[name]}</Svg>;
 };
 
-const WEB_NAV = [
-  { route: '/(tabs)/',            icon: 'home',    label: 'Dashboard' },
-  { route: '/(tabs)/transactions',icon: 'list',    label: 'Transactions' },
-  { route: '/(tabs)/chat',        icon: 'sparkle', label: 'Chat with Mintly' },
-  { route: '/(tabs)/alerts',      icon: 'bell',    label: 'Alerts', badge: true },
+const WEB_NAV: { route: string; icon: string; labelKey: TranslationKey; badge?: boolean }[] = [
+  { route: '/(tabs)/',            icon: 'home',    labelKey: 'nav.dashboard' },
+  { route: '/(tabs)/transactions',icon: 'list',    labelKey: 'nav.transactions' },
+  { route: '/(tabs)/chat',        icon: 'sparkle', labelKey: 'nav.chatWithMintly' },
+  { route: '/(tabs)/alerts',      icon: 'bell',    labelKey: 'nav.alerts', badge: true },
 ];
 
 function WebLayout() {
   const isDark = useAppStore((s) => s.isDark);
   const toggleDark = useAppStore((s) => s.toggleDark);
   const signOut = useAppStore((s) => s.signOut);
-  const t = useThemeColors(isDark);
+  const c = useThemeColors(isDark);
+  const { t } = useTranslation();
   const pathname = usePathname();
   const unread = selectUnreadAlerts(useAlerts());
 
@@ -49,13 +51,13 @@ function WebLayout() {
   };
 
   return (
-    <View style={[webStyles.root, { backgroundColor: t.bg }]}>
-      <View style={[webStyles.sidebar, { borderRightColor: t.hair, backgroundColor: t.bg }]}>
+    <View style={[webStyles.root, { backgroundColor: c.bg }]}>
+      <View style={[webStyles.sidebar, { borderRightColor: c.hair, backgroundColor: c.bg }]}>
         <View style={webStyles.logo}>
-          <View style={[webStyles.logoIcon, { backgroundColor: t.accent }]}>
+          <View style={[webStyles.logoIcon, { backgroundColor: c.accent }]}>
             <Text style={{ color: '#FFF', fontSize: 14 }}>✦</Text>
           </View>
-          <Text style={[webStyles.logoText, { color: t.ink }]}>Mintly</Text>
+          <Text style={[webStyles.logoText, { color: c.ink }]}>Mintly</Text>
         </View>
 
         <View style={{ paddingHorizontal: 10, paddingBottom: 14 }}>
@@ -77,11 +79,11 @@ function WebLayout() {
                 <Icon
                   name={item.icon}
                   size={16}
-                  color={on ? t.accent : t.ink}
+                  color={on ? c.accent : c.ink}
                   strokeWidth={on ? 2.2 : 1.6}
                 />
-                <Text style={[webStyles.navLabel, { color: on ? t.accent : t.ink, fontWeight: on ? '600' : '500' }]}>
-                  {item.label}
+                <Text style={[webStyles.navLabel, { color: on ? c.accent : c.ink, fontWeight: on ? '600' : '500' }]}>
+                  {t(item.labelKey)}
                 </Text>
                 {item.badge && unread > 0 && (
                   <View style={webStyles.navBadge}>
@@ -98,16 +100,16 @@ function WebLayout() {
             style={[webStyles.navItem]}
             onPress={() => router.push('/(tabs)/budget' as any)}
           >
-            <Icon name="settings" size={16} color={t.dim} strokeWidth={1.6} />
-            <Text style={[webStyles.navLabel, { color: t.dim }]}>Plan</Text>
+            <Icon name="settings" size={16} color={c.dim} strokeWidth={1.6} />
+            <Text style={[webStyles.navLabel, { color: c.dim }]}>{t('nav.plan')}</Text>
           </Pressable>
           <Pressable style={[webStyles.navItem]} onPress={toggleDark}>
-            <Icon name={isDark ? 'sun' : 'moon'} size={16} color={t.dim} strokeWidth={1.6} />
-            <Text style={[webStyles.navLabel, { color: t.dim }]}>{isDark ? 'Light mode' : 'Dark mode'}</Text>
+            <Icon name={isDark ? 'sun' : 'moon'} size={16} color={c.dim} strokeWidth={1.6} />
+            <Text style={[webStyles.navLabel, { color: c.dim }]}>{isDark ? t('nav.lightMode') : t('nav.darkMode')}</Text>
           </Pressable>
           <Pressable style={[webStyles.navItem]} onPress={() => { void signOut(); }}>
-            <Icon name="logout" size={16} color={t.dim} strokeWidth={1.6} />
-            <Text style={[webStyles.navLabel, { color: t.dim }]}>Sign out</Text>
+            <Icon name="logout" size={16} color={c.dim} strokeWidth={1.6} />
+            <Text style={[webStyles.navLabel, { color: c.dim }]}>{t('nav.signOut')}</Text>
           </Pressable>
         </View>
 
@@ -123,7 +125,8 @@ function WebLayout() {
 
 function MobileLayout() {
   const isDark = useAppStore((s) => s.isDark);
-  const t = useThemeColors(isDark);
+  const c = useThemeColors(isDark);
+  const { t } = useTranslation();
   const unread = selectUnreadAlerts(useAlerts());
 
   const TabIcon = ({ name, focused, color }: { name: string; focused: boolean; color: string }) => (
@@ -131,7 +134,7 @@ function MobileLayout() {
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.bg }}>
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
     <ReadOnlyBanner isDark={isDark} />
     <Tabs
       screenOptions={{
@@ -141,10 +144,10 @@ function MobileLayout() {
         animation: 'shift',
         // Paint the scene container with the theme bg so the transition doesn't
         // flash the navigator's default white background between screens.
-        sceneStyle: { backgroundColor: t.bg },
+        sceneStyle: { backgroundColor: c.bg },
         tabBarStyle: {
           backgroundColor: isDark ? 'rgba(14,14,14,0.92)' : 'rgba(250,247,242,0.92)',
-          borderTopColor: t.hair,
+          borderTopColor: c.hair,
           borderTopWidth: 0.5,
           paddingBottom: Platform.OS === 'ios' ? 20 : 8,
           paddingTop: 6,
@@ -155,11 +158,11 @@ function MobileLayout() {
         tabBarLabelStyle: { fontSize: 10, fontFamily: 'InterMedium', marginTop: 2 },
       }}
     >
-      <Tabs.Screen name="index"        options={{ title: 'Home',     tabBarIcon: (p) => <TabIcon name="home"  {...p} /> }} />
-      <Tabs.Screen name="transactions" options={{ title: 'Activity', tabBarIcon: (p) => <TabIcon name="list"  {...p} /> }} />
-      <Tabs.Screen name="chat"         options={{ title: 'Mintly',    tabBarIcon: (p) => <TabIcon name="chat"  {...p} /> }} />
+      <Tabs.Screen name="index"        options={{ title: t('nav.home'),     tabBarIcon: (p) => <TabIcon name="home"  {...p} /> }} />
+      <Tabs.Screen name="transactions" options={{ title: t('nav.activity'), tabBarIcon: (p) => <TabIcon name="list"  {...p} /> }} />
+      <Tabs.Screen name="chat"         options={{ title: t('nav.mintly'),    tabBarIcon: (p) => <TabIcon name="chat"  {...p} /> }} />
       <Tabs.Screen name="alerts"       options={{
-        title: 'Alerts',
+        title: t('nav.alerts'),
         tabBarIcon: ({ focused, color }) => (
           <View>
             <Icon name="bell" size={22} color={color} strokeWidth={focused ? 2.2 : 1.6} />
@@ -171,7 +174,7 @@ function MobileLayout() {
           </View>
         ),
       }} />
-      <Tabs.Screen name="budget"       options={{ title: 'Plan',     tabBarIcon: (p) => <TabIcon name="settings" {...p} /> }} />
+      <Tabs.Screen name="budget"       options={{ title: t('nav.plan'),     tabBarIcon: (p) => <TabIcon name="settings" {...p} /> }} />
     </Tabs>
     </View>
   );

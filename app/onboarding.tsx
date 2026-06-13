@@ -10,45 +10,33 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Colors } from '@/constants/colors';
+import { useTranslation, type TranslationKey } from '@/lib/i18n';
 import { useAppStore } from '@/store';
 
 const { width } = Dimensions.get('window');
 
-const STEPS = [
-  {
-    emoji: '✨',
-    title: 'Meet Mintly',
-    subtitle: 'Your AI-powered expense tracker that reads your inbox and categorizes every charge automatically.',
-    color: '#8B6F47',
-  },
-  {
-    emoji: '📧',
-    title: 'Connect your email',
-    subtitle: 'Mintly securely scans bank emails and SMS alerts to capture transactions as they happen.',
-    color: '#5C7A9A',
-    action: 'Connect Gmail',
-    action2: 'Connect SMS',
-  },
-  {
-    emoji: '💬',
-    title: 'Chat to log expenses',
-    subtitle: 'Just say "Log $12 lunch at Chipotle" and Mintly handles the rest — by text or voice.',
-    color: '#7A5C9A',
-  },
-  {
-    emoji: '📊',
-    title: 'Set your budget',
-    subtitle: 'Define monthly limits per category and get smart alerts before you overspend.',
-    color: '#5C9A8A',
-  },
+// Visual-only step metadata; text resolves from the i18n catalog by index so
+// the whole flow translates (see `onboarding.*` keys).
+const STEP_VISUALS: {
+  emoji: string;
+  color: string;
+  titleKey: TranslationKey;
+  subKey: TranslationKey;
+  hasActions?: boolean;
+}[] = [
+  { emoji: '✨', color: '#8B6F47', titleKey: 'onboarding.step1Title', subKey: 'onboarding.step1Sub' },
+  { emoji: '📧', color: '#5C7A9A', titleKey: 'onboarding.step2Title', subKey: 'onboarding.step2Sub', hasActions: true },
+  { emoji: '💬', color: '#7A5C9A', titleKey: 'onboarding.step3Title', subKey: 'onboarding.step3Sub' },
+  { emoji: '📊', color: '#5C9A8A', titleKey: 'onboarding.step4Title', subKey: 'onboarding.step4Sub' },
 ];
 
 export default function OnboardingScreen() {
   const [step, setStep] = useState(0);
   const { isDark } = useAppStore();
+  const { t } = useTranslation();
 
-  const current = STEPS[step];
-  const isLast = step === STEPS.length - 1;
+  const current = STEP_VISUALS[step];
+  const isLast = step === STEP_VISUALS.length - 1;
 
   const finish = () => {
     router.replace('/(tabs)');
@@ -57,7 +45,7 @@ export default function OnboardingScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: isDark ? Colors.backgroundDark : Colors.background }}>
       <TouchableOpacity style={styles.skip} onPress={finish}>
-        <Text style={{ color: Colors.muted, fontSize: 15, fontFamily: 'Inter' }}>Skip</Text>
+        <Text style={{ color: Colors.muted, fontSize: 15, fontFamily: 'Inter' }}>{t('onboarding.skip')}</Text>
       </TouchableOpacity>
 
       <View style={styles.content}>
@@ -69,30 +57,28 @@ export default function OnboardingScreen() {
         </LinearGradient>
 
         <Text style={[styles.stepTitle, { color: isDark ? Colors.inkDark : Colors.ink }]}>
-          {current.title}
+          {t(current.titleKey)}
         </Text>
         <Text style={[styles.stepSubtitle, { color: Colors.muted }]}>
-          {current.subtitle}
+          {t(current.subKey)}
         </Text>
 
-        {current.action && (
+        {current.hasActions && (
           <View style={styles.connectBtns}>
             <TouchableOpacity style={[styles.connectBtn, { borderColor: current.color }]}>
               <Text style={{ fontSize: 16 }}>📧</Text>
-              <Text style={[styles.connectText, { color: current.color }]}>{current.action}</Text>
+              <Text style={[styles.connectText, { color: current.color }]}>{t('onboarding.connectGmail')}</Text>
             </TouchableOpacity>
-            {current.action2 && (
-              <TouchableOpacity style={[styles.connectBtn, { borderColor: current.color }]}>
-                <Text style={{ fontSize: 16 }}>💬</Text>
-                <Text style={[styles.connectText, { color: current.color }]}>{current.action2}</Text>
-              </TouchableOpacity>
-            )}
+            <TouchableOpacity style={[styles.connectBtn, { borderColor: current.color }]}>
+              <Text style={{ fontSize: 16 }}>💬</Text>
+              <Text style={[styles.connectText, { color: current.color }]}>{t('onboarding.connectSms')}</Text>
+            </TouchableOpacity>
           </View>
         )}
       </View>
 
       <View style={styles.dots}>
-        {STEPS.map((_, i) => (
+        {STEP_VISUALS.map((_, i) => (
           <View
             key={i}
             style={[
@@ -112,7 +98,7 @@ export default function OnboardingScreen() {
           style={[styles.nextBtn, { backgroundColor: current.color }]}
           onPress={isLast ? finish : () => setStep((s) => s + 1)}
         >
-          <Text style={styles.nextText}>{isLast ? 'Get started →' : 'Continue →'}</Text>
+          <Text style={styles.nextText}>{isLast ? t('onboarding.getStarted') : t('onboarding.continue')}</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>

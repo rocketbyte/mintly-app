@@ -1,11 +1,18 @@
 import type { StateCreator } from 'zustand';
 import { getCurrentMonthPeriod, type DatePeriod } from '@/lib/period';
+import { resolveDeviceLanguage, type Language } from '@/lib/i18n';
 import type { RootState, UiSlice } from '@/store/types';
 
 export const createUiSlice: StateCreator<RootState, [], [], UiSlice> = (set) => ({
   isDark: false,
   setDark: (isDark) => set({ isDark }),
   toggleDark: () => set((state) => ({ isDark: !state.isDark })),
+
+  // Active UI language. Seeds from the device locale so the very first render
+  // — before `/me` resolves — is already in the user's language. Once `/me`
+  // loads, `useSyncLanguage` overrides this with the saved account preference.
+  language: resolveDeviceLanguage(),
+  setLanguage: (language: Language) => set({ language }),
 
   // Selected dashboard window. Pure UI state: it drives the query keys for the
   // balance/dashboard-transactions queries, so changing it auto-refetches.

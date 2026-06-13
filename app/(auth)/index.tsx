@@ -22,28 +22,30 @@ import {
 import { BiometricOverlay } from '@/components/auth/biometric-overlay';
 import { useAuthForm } from '@/hooks/use-auth-form';
 import { useThemeColors } from '@/constants/theme';
+import { useTranslation } from '@/lib/i18n';
 import { useAppStore } from '@/store';
 
 export default function AuthScreen() {
   const isDark = useAppStore((state) => state.isDark);
-  const t = useThemeColors(isDark);
+  const c = useThemeColors(isDark);
+  const { t } = useTranslation();
   const form = useAuthForm();
   const isSignUp = form.mode === 'signup';
 
   const onSSO = (provider: string) => {
     if (provider === 'google') return form.signInWithProvider('google');
     RNAlert.alert(
-      'Coming soon',
-      `Sign in with ${provider[0].toUpperCase()}${provider.slice(1)} is not yet enabled.`,
+      t('auth.comingSoon'),
+      t('auth.comingSoonMsg', { provider: `${provider[0].toUpperCase()}${provider.slice(1)}` }),
     );
   };
 
   const submitLabel = form.step === 'verifying'
-    ? (isSignUp ? 'Creating account…' : 'Signing in…')
-    : (isSignUp ? 'Create account' : 'Sign in');
+    ? (isSignUp ? t('auth.creatingAccount') : t('auth.signingIn'))
+    : (isSignUp ? t('auth.createAccount') : t('auth.signIn'));
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: t.bg }]} edges={['top', 'bottom']}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: c.bg }]} edges={['top', 'bottom']}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
           contentContainerStyle={styles.content}
@@ -51,68 +53,66 @@ export default function AuthScreen() {
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.logoRow}>
-            <View style={[styles.logoIcon, { backgroundColor: t.accent }]}>
+            <View style={[styles.logoIcon, { backgroundColor: c.accent }]}>
               <SparkleIcon color="#fff" size={18} />
             </View>
-            <Text style={[styles.logoText, { color: t.ink }]}>Mintly</Text>
+            <Text style={[styles.logoText, { color: c.ink }]}>Mintly</Text>
           </View>
 
           <View style={styles.headlineBlock}>
-            <Text style={[styles.headline, { color: t.ink }]}>
-              {isSignUp ? 'Open your wallet.' : 'Welcome back.'}
+            <Text style={[styles.headline, { color: c.ink }]}>
+              {isSignUp ? t('auth.openWallet') : t('auth.welcomeBack')}
             </Text>
-            <Text style={[styles.headlineSub, { color: t.dim }]}>
-              {isSignUp
-                ? 'Create an account in seconds. Your receipts stay private until you approve them.'
-                : 'Sign in with a passkey or your identity provider. No passwords — ever.'}
+            <Text style={[styles.headlineSub, { color: c.dim }]}>
+              {isSignUp ? t('auth.signUpSub') : t('auth.signInSub')}
             </Text>
           </View>
 
           {isSignUp && (
             <View style={styles.fieldBlock}>
-              <Text style={[styles.fieldLabel, { color: t.dim }]}>NAME</Text>
-              <View style={[styles.fieldRow, { backgroundColor: t.card, borderColor: t.hair }]}>
+              <Text style={[styles.fieldLabel, { color: c.dim }]}>{t('auth.name')}</Text>
+              <View style={[styles.fieldRow, { backgroundColor: c.card, borderColor: c.hair }]}>
                 <TextInput
-                  style={[styles.fieldInput, { color: t.ink }]}
+                  style={[styles.fieldInput, { color: c.ink }]}
                   value={form.fullName}
                   onChangeText={form.setFullName}
                   autoCapitalize="words"
-                  placeholder="Your name"
-                  placeholderTextColor={t.dim}
+                  placeholder={t('auth.namePlaceholder')}
+                  placeholderTextColor={c.dim}
                 />
               </View>
             </View>
           )}
 
           <View style={styles.fieldBlock}>
-            <Text style={[styles.fieldLabel, { color: t.dim }]}>EMAIL</Text>
-            <View style={[styles.fieldRow, { backgroundColor: t.card, borderColor: t.hair }]}>
-              <MailIcon color={t.dim} size={16} />
+            <Text style={[styles.fieldLabel, { color: c.dim }]}>{t('auth.email')}</Text>
+            <View style={[styles.fieldRow, { backgroundColor: c.card, borderColor: c.hair }]}>
+              <MailIcon color={c.dim} size={16} />
               <TextInput
-                style={[styles.fieldInput, { color: t.ink }]}
+                style={[styles.fieldInput, { color: c.ink }]}
                 value={form.email}
                 onChangeText={form.setEmail}
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoComplete="email"
-                placeholder="you@example.com"
-                placeholderTextColor={t.dim}
+                placeholder={t('auth.emailPlaceholder')}
+                placeholderTextColor={c.dim}
               />
             </View>
           </View>
 
           <View style={styles.fieldBlock}>
-            <Text style={[styles.fieldLabel, { color: t.dim }]}>PASSWORD</Text>
-            <View style={[styles.fieldRow, { backgroundColor: t.card, borderColor: t.hair }]}>
+            <Text style={[styles.fieldLabel, { color: c.dim }]}>{t('auth.password')}</Text>
+            <View style={[styles.fieldRow, { backgroundColor: c.card, borderColor: c.hair }]}>
               <TextInput
-                style={[styles.fieldInput, { color: t.ink }]}
+                style={[styles.fieldInput, { color: c.ink }]}
                 value={form.password}
                 onChangeText={form.setPassword}
                 autoCapitalize="none"
                 secureTextEntry
                 autoComplete={isSignUp ? 'new-password' : 'current-password'}
-                placeholder={isSignUp ? 'At least 6 characters' : 'Your password'}
-                placeholderTextColor={t.dim}
+                placeholder={isSignUp ? t('auth.passwordSignupPlaceholder') : t('auth.passwordSigninPlaceholder')}
+                placeholderTextColor={c.dim}
                 onSubmitEditing={form.submit}
               />
             </View>
@@ -122,63 +122,63 @@ export default function AuthScreen() {
 
           <View style={styles.fieldBlock}>
             <TouchableOpacity
-              style={[styles.submitBtn, { backgroundColor: t.ink, opacity: form.step ? 0.7 : 1 }]}
+              style={[styles.submitBtn, { backgroundColor: c.ink, opacity: form.step ? 0.7 : 1 }]}
               onPress={form.submit}
               disabled={!!form.step}
               activeOpacity={0.85}
             >
-              <Text style={[styles.submitBtnText, { color: t.bg }]}>{submitLabel}</Text>
+              <Text style={[styles.submitBtnText, { color: c.bg }]}>{submitLabel}</Text>
             </TouchableOpacity>
           </View>
 
           <View style={styles.divider}>
-            <View style={[styles.dividerLine, { backgroundColor: t.hair }]} />
-            <Text style={[styles.dividerText, { color: t.dim }]}>or</Text>
-            <View style={[styles.dividerLine, { backgroundColor: t.hair }]} />
+            <View style={[styles.dividerLine, { backgroundColor: c.hair }]} />
+            <Text style={[styles.dividerText, { color: c.dim }]}>{t('auth.or')}</Text>
+            <View style={[styles.dividerLine, { backgroundColor: c.hair }]} />
           </View>
 
           <View style={styles.ssoBlock}>
             <TouchableOpacity style={[styles.ssoBtn, { backgroundColor: '#000' }]} onPress={() => onSSO('apple')} activeOpacity={0.85}>
               <AppleIcon size={18} />
-              <Text style={[styles.ssoBtnText, { color: '#fff' }]}>Continue with Apple</Text>
+              <Text style={[styles.ssoBtnText, { color: '#fff' }]}>{t('auth.continueWithApple')}</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.ssoBtn, { backgroundColor: t.card, borderWidth: 0.5, borderColor: t.hair }]}
+              style={[styles.ssoBtn, { backgroundColor: c.card, borderWidth: 0.5, borderColor: c.hair }]}
               onPress={() => onSSO('google')}
               activeOpacity={0.85}
             >
               <GoogleIcon size={18} />
-              <Text style={[styles.ssoBtnText, { color: t.ink }]}>Continue with Google</Text>
+              <Text style={[styles.ssoBtnText, { color: c.ink }]}>{t('auth.continueWithGoogle')}</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.ssoBtn, { backgroundColor: t.card, borderWidth: 0.5, borderColor: t.hair }]}
+              style={[styles.ssoBtn, { backgroundColor: c.card, borderWidth: 0.5, borderColor: c.hair }]}
               onPress={() => onSSO('microsoft')}
               activeOpacity={0.85}
             >
               <MicrosoftIcon size={18} />
-              <Text style={[styles.ssoBtnText, { color: t.ink }]}>Continue with Microsoft</Text>
+              <Text style={[styles.ssoBtnText, { color: c.ink }]}>{t('auth.continueWithMicrosoft')}</Text>
             </TouchableOpacity>
           </View>
 
-          <TouchableOpacity style={[styles.enterpriseBtn, { borderColor: t.hair }]} activeOpacity={0.7}>
-            <WalletIcon color={t.dim} size={14} />
-            <Text style={[styles.enterpriseBtnText, { color: t.ink }]}>SSO (SAML · Okta · Workspace)</Text>
+          <TouchableOpacity style={[styles.enterpriseBtn, { borderColor: c.hair }]} activeOpacity={0.7}>
+            <WalletIcon color={c.dim} size={14} />
+            <Text style={[styles.enterpriseBtnText, { color: c.ink }]}>{t('auth.sso')}</Text>
           </TouchableOpacity>
 
           <View style={{ flex: 1 }} />
 
           <View style={styles.footer}>
-            <Text style={[styles.footerText, { color: t.dim }]}>
-              {isSignUp ? 'Already have an account? ' : 'New to Mintly? '}
-              <Text style={[styles.footerLink, { color: t.accent }]} onPress={form.toggleMode}>
-                {isSignUp ? 'Sign in' : 'Create account'}
+            <Text style={[styles.footerText, { color: c.dim }]}>
+              {isSignUp ? t('auth.alreadyHaveAccount') : t('auth.newToMintly')}
+              <Text style={[styles.footerLink, { color: c.accent }]} onPress={form.toggleMode}>
+                {isSignUp ? t('auth.signIn') : t('auth.createAccount')}
               </Text>
             </Text>
-            <Text style={[styles.footerLegal, { color: t.dim }]}>
-              By continuing you agree to Mintly's{' '}
-              <Text style={{ textDecorationLine: 'underline' }}>Terms</Text>
-              {' '}and{' '}
-              <Text style={{ textDecorationLine: 'underline' }}>Privacy</Text>.
+            <Text style={[styles.footerLegal, { color: c.dim }]}>
+              {t('auth.byContinuing')}
+              <Text style={{ textDecorationLine: 'underline' }}>{t('auth.terms')}</Text>
+              {' '}{t('auth.and')}{' '}
+              <Text style={{ textDecorationLine: 'underline' }}>{t('auth.privacy')}</Text>.
             </Text>
           </View>
         </ScrollView>

@@ -2,7 +2,7 @@ import React from 'react';
 
 import { InfoSheet } from '@/components/InfoSheet';
 import {
-  TRANSACTION_EXPLANATIONS,
+  useTransactionExplanations,
   type ExplanationKey,
 } from '@/constants/transaction-explanations';
 
@@ -22,9 +22,10 @@ export function TransactionOptionInfoSheet({
   isDark,
   onClose,
 }: TransactionOptionInfoSheetProps) {
+  const explanations = useTransactionExplanations();
   return (
     <InfoSheet
-      content={optionKey ? TRANSACTION_EXPLANATIONS[optionKey] : null}
+      content={optionKey ? explanations[optionKey] : null}
       isDark={isDark}
       onClose={onClose}
     />

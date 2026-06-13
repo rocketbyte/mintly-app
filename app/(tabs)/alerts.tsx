@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useThemeColors } from '@/constants/theme';
 import { useAppStore } from '@/store';
 import { useAlerts, useMarkAlertRead } from '@/hooks/use-alerts';
+import { useTranslation, DATE_LOCALES } from '@/lib/i18n';
 import { RefreshableScrollView } from '@/components/AppRefreshControl';
 
 const ALERT_ICONS: Record<string, string> = { over: '⚠️', large: '⚡', low: '📉', tip: '💡' };
@@ -15,30 +16,31 @@ export default function AlertsScreen() {
   const isDark = useAppStore((s) => s.isDark);
   const alerts = useAlerts();
   const markRead = useMarkAlertRead();
-  const t = useThemeColors(isDark);
+  const c = useThemeColors(isDark);
+  const { t, language } = useTranslation();
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: t.bg }]} edges={['top']}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: c.bg }]} edges={['top']}>
       <RefreshableScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={[styles.headerSub, { color: t.dim }]}>INBOX</Text>
-        <Text style={[styles.headerTitle, { color: t.ink }]}>Alerts</Text>
+        <Text style={[styles.headerSub, { color: c.dim }]}>{t('alerts.inbox')}</Text>
+        <Text style={[styles.headerTitle, { color: c.ink }]}>{t('alerts.title')}</Text>
 
         <View style={styles.sectionLabel}>
-          <Text style={[styles.sectionText, { color: t.dim }]}>INSIGHTS & ALERTS</Text>
+          <Text style={[styles.sectionText, { color: c.dim }]}>{t('alerts.insightsAndAlerts')}</Text>
         </View>
 
         {alerts.length === 0 ? (
           <View style={styles.empty}>
             <Text style={{ fontSize: 40, marginBottom: 12 }}>🎉</Text>
-            <Text style={[styles.emptyTitle, { color: t.ink }]}>All clear!</Text>
+            <Text style={[styles.emptyTitle, { color: c.ink }]}>{t('alerts.allClear')}</Text>
           </View>
         ) : (
           alerts.map((alert) => {
-            const accentColor = ALERT_COLORS[alert.kind] ?? t.accent;
+            const accentColor = ALERT_COLORS[alert.kind] ?? c.accent;
             return (
               <TouchableOpacity
                 key={alert.id}
-                style={[styles.alertCard, { backgroundColor: t.card, borderColor: t.hair }]}
+                style={[styles.alertCard, { backgroundColor: c.card, borderColor: c.hair }]}
                 onPress={() => markRead.mutate(alert.id)}
                 activeOpacity={0.8}
               >
@@ -47,14 +49,14 @@ export default function AlertsScreen() {
                 </View>
                 <View style={{ flex: 1 }}>
                   <View style={styles.alertTitleRow}>
-                    <Text style={[styles.alertTitle, { color: t.ink, opacity: alert.read ? 0.6 : 1 }]} numberOfLines={1}>
+                    <Text style={[styles.alertTitle, { color: c.ink, opacity: alert.read ? 0.6 : 1 }]} numberOfLines={1}>
                       {alert.title}
                     </Text>
-                    <Text style={[styles.alertWhen, { color: t.dim, fontFamily: 'JetBrainsMono' }]}>
-                      {new Date(alert.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                    <Text style={[styles.alertWhen, { color: c.dim, fontFamily: 'JetBrainsMono' }]}>
+                      {new Date(alert.created_at).toLocaleDateString(DATE_LOCALES[language], { month: 'short', day: 'numeric' })}
                     </Text>
                   </View>
-                  <Text style={[styles.alertBody, { color: t.dim }]} numberOfLines={2}>{alert.body}</Text>
+                  <Text style={[styles.alertBody, { color: c.dim }]} numberOfLines={2}>{alert.body}</Text>
                 </View>
                 {!alert.read && (
                   <View style={[styles.unreadDot, { backgroundColor: accentColor }]} />

@@ -9,15 +9,9 @@ import { useThemeColors, type Theme } from '@/constants/theme';
 import { useWalletContext } from '@/hooks/use-wallets';
 import { useAppStore } from '@/store';
 import { ChatAuthor, type ChatMessage } from '@/types';
-import { resolveCategory } from '@/constants/categories';
 import { CategoryBadge } from '@/components/CategoryBadge';
+import { useTranslation, useCategoryLabel } from '@/lib/i18n';
 import { fmt } from '@/components/primitives';
-
-const SUGGESTIONS = [
-  'How did I do this week?',
-  'Log $24 dinner at Rubirosa',
-  'Cancel Netflix from next month',
-];
 
 export default function ChatScreen() {
   const isDark = useAppStore((s) => s.isDark);
@@ -26,7 +20,9 @@ export default function ChatScreen() {
   const streamingMessageId = useAppStore((s) => s.streamingMessageId);
   const sendMessage = useAppStore((s) => s.sendMessage);
   const { isReadOnly } = useWalletContext();
-  const t = useThemeColors(isDark);
+  const c = useThemeColors(isDark);
+  const { t } = useTranslation();
+  const suggestions = [t('chat.suggestion1'), t('chat.suggestion2'), t('chat.suggestion3')];
   const [draft, setDraft] = useState('');
   const [isListening, setIsListening] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
@@ -64,21 +60,21 @@ export default function ChatScreen() {
     if (isListening) { setIsListening(false); return; }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setIsListening(true);
-    setTimeout(() => { setIsListening(false); send('Log $18 Uber home'); }, 2200);
+    setTimeout(() => { setIsListening(false); send(t('chat.micDemo')); }, 2200);
   };
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: t.bg }]} edges={['top']}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: c.bg }]} edges={['top']}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={84}>
-        <View style={[styles.header, { borderBottomColor: t.hair }]}>
-          <View style={[styles.aiAvatar, { backgroundColor: t.accent }]}>
+        <View style={[styles.header, { borderBottomColor: c.hair }]}>
+          <View style={[styles.aiAvatar, { backgroundColor: c.accent }]}>
             <Text style={{ color: '#FFF', fontSize: 16 }}>✦</Text>
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.headerName, { color: t.ink }]}>Mintly</Text>
-            <Text style={[styles.headerSub, { color: t.dim }]}>Your money agent · Advisor</Text>
+            <Text style={[styles.headerName, { color: c.ink }]}>Mintly</Text>
+            <Text style={[styles.headerSub, { color: c.dim }]}>{t('chat.subtitle')}</Text>
           </View>
-          <Text style={{ color: t.dim, fontSize: 20 }}>⚙</Text>
+          <Text style={{ color: c.dim, fontSize: 20 }}>⚙</Text>
         </View>
 
         <ScrollView
@@ -92,18 +88,18 @@ export default function ChatScreen() {
             <Bubble
               key={m.id}
               msg={m}
-              t={t}
+              c={c}
               isDark={isDark}
               isStreaming={isStreaming && m.id === streamingMessageId}
             />
           ))}
           {isListening && (
             <View style={[styles.bubbleRow, { justifyContent: 'flex-end' }]}>
-              <View style={[styles.bubble, { backgroundColor: t.ink, flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
+              <View style={[styles.bubble, { backgroundColor: c.ink, flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
                 {[0, 1, 2, 3, 4].map((i) => (
-                  <View key={i} style={[styles.bar, { backgroundColor: t.bg }]} />
+                  <View key={i} style={[styles.bar, { backgroundColor: c.bg }]} />
                 ))}
-                <Text style={{ color: t.bg, fontSize: 13, fontFamily: 'Inter' }}>Listening…</Text>
+                <Text style={{ color: c.bg, fontSize: 13, fontFamily: 'Inter' }}>{t('chat.listening')}</Text>
               </View>
             </View>
           )}
@@ -115,35 +111,35 @@ export default function ChatScreen() {
           style={{ maxHeight: 44, marginBottom: 4 }}
           contentContainerStyle={styles.suggestions}
         >
-          {SUGGESTIONS.map((s, i) => (
+          {suggestions.map((s, i) => (
             <TouchableOpacity
               key={i}
-              style={[styles.suggestion, { backgroundColor: t.card, borderColor: t.hair }]}
+              style={[styles.suggestion, { backgroundColor: c.card, borderColor: c.hair }]}
               onPress={() => send(s)}
             >
-              <Text style={[styles.suggestionText, { color: t.ink }]}>{s}</Text>
+              <Text style={[styles.suggestionText, { color: c.ink }]}>{s}</Text>
             </TouchableOpacity>
           ))}
         </ScrollView>
 
-        <View style={[styles.composer, { backgroundColor: t.bg, borderTopColor: t.hair }]}>
+        <View style={[styles.composer, { backgroundColor: c.bg, borderTopColor: c.hair }]}>
           <Animated.View style={{ transform: [{ scale: pulseAnim }] }}>
             <TouchableOpacity
               onPress={handleMic}
               style={[styles.micBtn, {
-                backgroundColor: isListening ? '#9A5C5C' : t.card,
+                backgroundColor: isListening ? '#9A5C5C' : c.card,
                 shadowColor: '#000', shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0.08, shadowRadius: 4, elevation: 1,
               }]}
             >
-              <Text style={{ color: isListening ? '#FFF' : t.ink, fontSize: 18 }}>🎙</Text>
+              <Text style={{ color: isListening ? '#FFF' : c.ink, fontSize: 18 }}>🎙</Text>
             </TouchableOpacity>
           </Animated.View>
 
-          <View style={[styles.inputWrap, { backgroundColor: t.card, borderColor: t.hair }]}>
+          <View style={[styles.inputWrap, { backgroundColor: c.card, borderColor: c.hair }]}>
             <TextInput
-              style={[styles.input, { color: t.ink }]}
-              placeholder="Ask Mintly or log an expense…"
-              placeholderTextColor={t.dim}
+              style={[styles.input, { color: c.ink }]}
+              placeholder={t('chat.inputPlaceholder')}
+              placeholderTextColor={c.dim}
               value={isListening ? '' : draft}
               onChangeText={setDraft}
               editable={!isListening && !isReadOnly}
@@ -157,7 +153,7 @@ export default function ChatScreen() {
             onPress={() => send(draft)}
             disabled={!draft.trim() || isStreaming}
             style={[styles.sendBtn, {
-              backgroundColor: draft.trim() && !isStreaming ? t.accent : (isDark ? '#2A2A2A' : '#EDE4D5'),
+              backgroundColor: draft.trim() && !isStreaming ? c.accent : (isDark ? '#2A2A2A' : '#EDE4D5'),
             }]}
           >
             <Text style={{ color: '#FFF', fontSize: 16 }}>➤</Text>
@@ -170,18 +166,19 @@ export default function ChatScreen() {
 
 interface BubbleProps {
   msg: ChatMessage;
-  t: Theme;
+  c: Theme;
   isDark: boolean;
   isStreaming?: boolean;
 }
 
-const Bubble = ({ msg, t, isDark, isStreaming }: BubbleProps) => {
+const Bubble = ({ msg, c, isDark, isStreaming }: BubbleProps) => {
+  const categoryLabel = useCategoryLabel();
   const isUser = msg.from === ChatAuthor.User;
   const showTypingDots = !isUser && !msg.text && isStreaming;
   return (
     <View style={[styles.bubbleRow, isUser && { justifyContent: 'flex-end' }]}>
       {!isUser && (
-        <View style={[styles.aiDot, { backgroundColor: t.accent }]}>
+        <View style={[styles.aiDot, { backgroundColor: c.accent }]}>
           <Text style={{ color: '#FFF', fontSize: 11 }}>✦</Text>
         </View>
       )}
@@ -189,28 +186,28 @@ const Bubble = ({ msg, t, isDark, isStreaming }: BubbleProps) => {
         <View style={[
           styles.bubble,
           isUser
-            ? { backgroundColor: t.ink, borderBottomRightRadius: 4 }
-            : { backgroundColor: t.card, borderBottomLeftRadius: 4, borderWidth: 0.5, borderColor: t.hair },
+            ? { backgroundColor: c.ink, borderBottomRightRadius: 4 }
+            : { backgroundColor: c.card, borderBottomLeftRadius: 4, borderWidth: 0.5, borderColor: c.hair },
         ]}>
           {showTypingDots ? (
-            <TypingDots color={t.dim} />
+            <TypingDots color={c.dim} />
           ) : (
-            <Text style={[styles.bubbleText, { color: isUser ? t.bg : t.ink }]} selectable>
+            <Text style={[styles.bubbleText, { color: isUser ? c.bg : c.ink }]} selectable>
               {msg.text}
-              {!isUser && isStreaming ? <Text style={{ color: t.dim }}>▍</Text> : null}
+              {!isUser && isStreaming ? <Text style={{ color: c.dim }}>▍</Text> : null}
             </Text>
           )}
         </View>
         {msg.receipt && (
-          <View style={[styles.receipt, { backgroundColor: isDark ? 'rgba(245,241,232,0.05)' : '#FAF7F2', borderColor: t.hair }]}>
+          <View style={[styles.receipt, { backgroundColor: isDark ? 'rgba(245,241,232,0.05)' : '#FAF7F2', borderColor: c.hair }]}>
             <CategoryBadge category={msg.receipt.category ?? 'other'} size={32} radius={8} />
             <View style={{ flex: 1 }}>
-              <Text style={[styles.receiptMerchant, { color: t.ink }]}>{msg.receipt.merchant}</Text>
-              <Text style={[styles.receiptCat, { color: t.dim, fontFamily: 'JetBrainsMono' }]}>
-                {resolveCategory(msg.receipt.category).label}
+              <Text style={[styles.receiptMerchant, { color: c.ink }]}>{msg.receipt.merchant}</Text>
+              <Text style={[styles.receiptCat, { color: c.dim, fontFamily: 'JetBrainsMono' }]}>
+                {categoryLabel(msg.receipt.category ?? 'other')}
               </Text>
             </View>
-            <Text style={[styles.receiptAmt, { color: t.ink, fontFamily: 'JetBrainsMonoMedium' }]}>
+            <Text style={[styles.receiptAmt, { color: c.ink, fontFamily: 'JetBrainsMonoMedium' }]}>
               {fmt(Math.abs(msg.receipt.amount ?? 0))}
             </Text>
           </View>

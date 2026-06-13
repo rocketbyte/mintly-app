@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 
 import { useThemeColors } from '@/constants/theme';
+import { useTranslation } from '@/lib/i18n';
 import { useAppStore } from '@/store';
 import { useMe } from '@/hooks/use-me';
 
@@ -13,27 +14,34 @@ interface HeaderMenuProps {
   isDark: boolean;
 }
 
+interface SignOutStrings {
+  title: string;
+  cancel: string;
+  signOut: string;
+}
+
 // Confirms before signing out. On RN, Alert.alert is the native primitive on
 // iOS/Android; on react-native-web it falls through to window.confirm. The
 // menu only renders on mobile surfaces, so this covers every actual call site.
-function confirmSignOut(onConfirm: () => void) {
+function confirmSignOut(onConfirm: () => void, s: SignOutStrings) {
   if (Platform.OS === 'web') {
-    if (typeof window !== 'undefined' && window.confirm('Sign out of MyWallet?')) onConfirm();
+    if (typeof window !== 'undefined' && window.confirm(s.title)) onConfirm();
     return;
   }
   Alert.alert(
-    'Sign out of MyWallet?',
+    s.title,
     undefined,
     [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Sign out', style: 'destructive', onPress: onConfirm },
+      { text: s.cancel, style: 'cancel' },
+      { text: s.signOut, style: 'destructive', onPress: onConfirm },
     ],
     { cancelable: true }
   );
 }
 
 export function HeaderMenu({ visible, onClose, isDark }: HeaderMenuProps) {
-  const t = useThemeColors(isDark);
+  const c = useThemeColors(isDark);
+  const { t } = useTranslation();
   const email = useMe().data?.email ?? '';
   const toggleDark = useAppStore((s) => s.toggleDark);
   const signOut = useAppStore((s) => s.signOut);
@@ -42,6 +50,10 @@ export function HeaderMenu({ visible, onClose, isDark }: HeaderMenuProps) {
     confirmSignOut(() => {
       onClose();
       void signOut();
+    }, {
+      title: t('plan.signOutConfirm'),
+      cancel: t('common.cancel'),
+      signOut: t('plan.signOut'),
     });
   };
 
@@ -67,41 +79,41 @@ export function HeaderMenu({ visible, onClose, isDark }: HeaderMenuProps) {
           onPress={(e) => e.stopPropagation()}
           style={[
             styles.sheet,
-            { backgroundColor: t.card, borderColor: t.hair },
+            { backgroundColor: c.card, borderColor: c.hair },
           ]}
         >
           <View style={styles.headerRow}>
-            <Text style={[styles.headerLabel, { color: t.dim }]}>SIGNED IN</Text>
+            <Text style={[styles.headerLabel, { color: c.dim }]}>{t('menu.signedIn')}</Text>
             <Text
-              style={[styles.headerEmail, { color: t.ink }]}
+              style={[styles.headerEmail, { color: c.ink }]}
               numberOfLines={1}
               ellipsizeMode="middle"
             >
-              {email || 'Signed in'}
+              {email || t('menu.signedInFallback')}
             </Text>
           </View>
 
-          <View style={[styles.divider, { backgroundColor: t.hair }]} />
+          <View style={[styles.divider, { backgroundColor: c.hair }]} />
 
           <MenuRow
             iconName="settings"
-            label="Budget & Settings"
+            label={t('menu.budgetSettings')}
             onPress={handleBudgetSettings}
-            color={t.ink}
+            color={c.ink}
           />
 
           <MenuRow
             iconName={isDark ? 'sun' : 'moon'}
-            label={isDark ? 'Light mode' : 'Dark mode'}
+            label={isDark ? t('nav.lightMode') : t('nav.darkMode')}
             onPress={handleThemeToggle}
-            color={t.ink}
+            color={c.ink}
           />
 
           <MenuRow
             iconName="logout"
-            label="Sign out"
+            label={t('plan.signOut')}
             onPress={handleSignOut}
-            color={t.ink}
+            color={c.ink}
             destructive
           />
         </Pressable>

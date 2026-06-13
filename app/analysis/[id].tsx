@@ -14,12 +14,13 @@ import { analysisKeys } from '@/lib/query-keys';
 import { fmt } from '@/components/primitives';
 import { useAnalysisRunner } from '@/hooks/use-analysis-runner';
 import { RefreshIcon } from '@/components/icons/RefreshIcon';
+import { useTranslation, type TranslationKey } from '@/lib/i18n';
 import type { AnalysisSuggestion, TransactionAnalysis } from '@/types/analysis.types';
 
-const URGENCY_LABEL: Record<AnalysisSuggestion['urgency'], string> = {
-  urgent: 'URGENT',
-  warn: 'WARNING',
-  info: 'INFO',
+const URGENCY_LABEL_KEY: Record<AnalysisSuggestion['urgency'], TranslationKey> = {
+  urgent: 'analysis.urgent',
+  warn: 'analysis.warning',
+  info: 'analysis.info',
 };
 
 const URGENCY_RANK: Record<AnalysisSuggestion['urgency'], number> = {
@@ -44,6 +45,7 @@ export default function AnalysisDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const isDark = useAppStore((s) => s.isDark);
   const t = useThemeColors(isDark);
+  const { t: tr } = useTranslation();
   const qc = useQueryClient();
 
   // The analysis is owned by the Query cache; a regenerate writes the fresh row
@@ -72,14 +74,14 @@ export default function AnalysisDetailScreen() {
         qc.setQueryData(analysisKeys.detail(id), res.analysis);
         break;
       case 'timeout':
-        setNotice('Still generating — it’ll appear here shortly.');
+        setNotice(tr('analysis.stillGenerating'));
         break;
       case 'forbidden':
         setForbidden(true);
-        setNotice('You don’t have permission to regenerate this report.');
+        setNotice(tr('analysis.noPermission'));
         break;
       case 'error':
-        setNotice(res.message ?? 'Could not regenerate. Please try again.');
+        setNotice(res.message ?? tr('analysis.couldNotRegen'));
         break;
     }
   };
@@ -90,16 +92,16 @@ export default function AnalysisDetailScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: bg }} edges={['top', 'bottom']}>
       <View style={styles.navBar}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <Text style={[styles.backText, { color: t.accent }]}>‹ Back</Text>
+          <Text style={[styles.backText, { color: t.accent }]}>{tr('analysis.back')}</Text>
         </TouchableOpacity>
-        <Text style={[styles.navTitle, { color: t.ink }]}>Insight</Text>
+        <Text style={[styles.navTitle, { color: t.ink }]}>{tr('analysis.insight')}</Text>
         {canRegenerate ? (
           <TouchableOpacity
             onPress={handleRegenerate}
             disabled={runner.running}
             style={styles.regenBtn}
             accessibilityRole="button"
-            accessibilityLabel="Regenerate report"
+            accessibilityLabel={tr('analysis.regenReport')}
           >
             {runner.running ? (
               <ActivityIndicator size="small" color={t.accent} />
@@ -122,17 +124,17 @@ export default function AnalysisDetailScreen() {
 
       {state.kind === 'not-found' && (
         <View style={styles.center}>
-          <Text style={[styles.notFoundTitle, { color: t.ink }]}>Not found</Text>
+          <Text style={[styles.notFoundTitle, { color: t.ink }]}>{tr('analysis.notFound')}</Text>
           <Text style={[styles.notFoundBody, { color: t.dim }]}>
-            This insight doesn't exist or isn't available to your account.
+            {tr('analysis.notFoundBody')}
           </Text>
         </View>
       )}
 
       {state.kind === 'error' && (
         <View style={styles.center}>
-          <Text style={[styles.notFoundTitle, { color: t.ink }]}>Couldn't load</Text>
-          <Text style={[styles.notFoundBody, { color: t.dim }]}>{state.message}</Text>
+          <Text style={[styles.notFoundTitle, { color: t.ink }]}>{tr('analysis.couldNotLoad')}</Text>
+          <Text style={[styles.notFoundBody, { color: t.dim }]}>{state.message || tr('analysis.failedToLoad')}</Text>
         </View>
       )}
 
@@ -152,13 +154,14 @@ function deriveState(
     const status = (query.error as { status?: number })?.status;
     return status === 404
       ? { kind: 'not-found' }
-      : { kind: 'error', message: (query.error as Error)?.message ?? 'Failed to load analysis' };
+      : { kind: 'error', message: (query.error as Error)?.message ?? '' };
   }
   return query.data ? { kind: 'ready', analysis: query.data } : { kind: 'not-found' };
 }
 
 function Body({ analysis, isDark }: { analysis: TransactionAnalysis; isDark: boolean }) {
   const t = useThemeColors(isDark);
+  const { t: tr } = useTranslation();
   const isFailed = analysis.status === 'failed';
   const suggestions = [...analysis.suggestions].sort(
     (a, b) => URGENCY_RANK[a.urgency] - URGENCY_RANK[b.urgency]
@@ -169,7 +172,7 @@ function Body({ analysis, isDark }: { analysis: TransactionAnalysis; isDark: boo
     <RefreshableScrollView style={{ flex: 1 }} contentContainerStyle={styles.scroll}>
       <Text style={[styles.headerDate, { color: t.dim }]}>{analysis.analysisDate}</Text>
       <Text style={[styles.headerStatus, { color: isFailed ? '#E5484D' : t.ink }]}>
-        {isFailed ? 'Analysis did not complete' : "Yesterday's analysis"}
+        {isFailed ? tr('analysis.didNotComplete') : tr('analysis.yesterdaysAnalysis')}
       </Text>
 
       {isFailed && analysis.failureReason ? (
@@ -178,26 +181,26 @@ function Body({ analysis, isDark }: { analysis: TransactionAnalysis; isDark: boo
 
       {analysis.fullSummary ? (
         <View style={[styles.section, { backgroundColor: t.card, borderColor: t.hair }]}>
-          <Text style={[styles.sectionTitle, { color: t.ink }]}>Summary</Text>
+          <Text style={[styles.sectionTitle, { color: t.ink }]}>{tr('analysis.summary')}</Text>
           <Text style={[styles.summaryText, { color: t.ink }]}>{analysis.fullSummary}</Text>
         </View>
       ) : null}
 
       <View style={[styles.section, { backgroundColor: t.card, borderColor: t.hair }]}>
-        <Text style={[styles.sectionTitle, { color: t.ink }]}>Inputs</Text>
-        <InputRow label="Transactions" value={String(inputs.transactionCount)} t={t} />
-        <InputRow label="Income" value={fmt(inputs.totals.income)} t={t} />
-        <InputRow label="Expenses" value={fmt(inputs.totals.expenses)} t={t} />
-        <InputRow label="Net" value={fmt(inputs.totals.net, { sign: true })} t={t} />
-        <InputRow label="Balance" value={fmt(inputs.balance)} t={t} />
+        <Text style={[styles.sectionTitle, { color: t.ink }]}>{tr('analysis.inputs')}</Text>
+        <InputRow label={tr('analysis.transactions')} value={String(inputs.transactionCount)} t={t} />
+        <InputRow label={tr('analysis.income')} value={fmt(inputs.totals.income)} t={t} />
+        <InputRow label={tr('analysis.expenses')} value={fmt(inputs.totals.expenses)} t={t} />
+        <InputRow label={tr('analysis.net')} value={fmt(inputs.totals.net, { sign: true })} t={t} />
+        <InputRow label={tr('analysis.balance')} value={fmt(inputs.balance)} t={t} />
         {inputs.budgetSnapshot ? (
           <>
             <View style={[styles.divider, { backgroundColor: t.hair }]} />
-            <InputRow label="Budget" value={fmt(inputs.budgetSnapshot.totalBudget)} t={t} />
-            <InputRow label="Spent" value={fmt(inputs.budgetSnapshot.totalSpent)} t={t} />
-            <InputRow label="Used" value={`${inputs.budgetSnapshot.percentUsed.toFixed(0)}%`} t={t} />
+            <InputRow label={tr('analysis.budget')} value={fmt(inputs.budgetSnapshot.totalBudget)} t={t} />
+            <InputRow label={tr('analysis.spent')} value={fmt(inputs.budgetSnapshot.totalSpent)} t={t} />
+            <InputRow label={tr('analysis.used')} value={`${inputs.budgetSnapshot.percentUsed.toFixed(0)}%`} t={t} />
             <InputRow
-              label="Days left in period"
+              label={tr('analysis.daysLeft')}
               value={String(inputs.budgetSnapshot.daysRemainingInPeriod)}
               t={t}
             />
@@ -207,11 +210,11 @@ function Body({ analysis, isDark }: { analysis: TransactionAnalysis; isDark: boo
 
       {suggestions.length > 0 && (
         <View style={[styles.section, { backgroundColor: t.card, borderColor: t.hair }]}>
-          <Text style={[styles.sectionTitle, { color: t.ink }]}>Suggestions</Text>
+          <Text style={[styles.sectionTitle, { color: t.ink }]}>{tr('analysis.suggestions')}</Text>
           {suggestions.map((s) => (
             <View key={s.id} style={styles.suggestion}>
               <View style={[styles.urgencyPill, { backgroundColor: URGENCY_TINT[s.urgency] }]}>
-                <Text style={styles.urgencyText}>{URGENCY_LABEL[s.urgency]}</Text>
+                <Text style={styles.urgencyText}>{tr(URGENCY_LABEL_KEY[s.urgency])}</Text>
               </View>
               <Text style={[styles.suggestionTitle, { color: t.ink }]}>{s.title}</Text>
               <Text style={[styles.suggestionBody, { color: t.dim }]}>{s.body}</Text>

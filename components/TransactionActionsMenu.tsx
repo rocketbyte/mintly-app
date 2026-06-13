@@ -9,6 +9,7 @@ import { CategoryBadge } from '@/components/CategoryBadge';
 import { PinIcon, RepeatIcon, TrashIcon } from '@/components/icons';
 import { fmt } from '@/components/primitives';
 import { resolveCategoryKey } from '@/constants/categories';
+import { useTranslation, useCategoryLabel } from '@/lib/i18n';
 import type { CategoryKey } from '@/constants/categories';
 import type { SupportedCategory, Transaction, TransactionType } from '@/types';
 
@@ -59,6 +60,8 @@ export function TransactionActionsMenu({
   onDelete,
 }: TransactionActionsMenuProps) {
   const t = useThemeColors(isDark);
+  const { t: tr } = useTranslation();
+  const categoryLabel = useCategoryLabel();
   const [view, setView] = useState<'main' | 'category' | 'comment' | 'convert'>('main');
   const [noteDraft, setNoteDraft] = useState('');
   const [convertRate, setConvertRate] = useState('');
@@ -142,7 +145,7 @@ export function TransactionActionsMenu({
                 onPress={() => setView('main')}
                 hitSlop={8}
                 style={styles.backBtn}
-                accessibilityLabel="Back"
+                accessibilityLabel={tr('common.back')}
               >
                 <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={t.ink} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
                   <Path d="M15 18l-6-6 6-6" />
@@ -151,11 +154,11 @@ export function TransactionActionsMenu({
             )}
             <Text style={[styles.headerLabel, { color: t.dim }]} numberOfLines={1}>
               {view === 'category'
-                ? 'Change category'
+                ? tr('txActions.changeCategory')
                 : view === 'comment'
-                  ? hasNote ? 'Edit comment' : 'Add comment'
+                  ? hasNote ? tr('txActions.editComment') : tr('txActions.addComment')
                   : view === 'convert'
-                    ? 'Convert amount'
+                    ? tr('txActions.convertAmount')
                     : transaction.merchant}
             </Text>
           </View>
@@ -166,13 +169,13 @@ export function TransactionActionsMenu({
             <Animated.View key="main" entering={FadeIn.duration(160)}>
               <MenuRow
                 color={t.ink}
-                label={isIncome ? 'Mark as expense' : 'Mark as income'}
+                label={isIncome ? tr('txActions.markAsExpense') : tr('txActions.markAsIncome')}
                 onPress={handleToggleType}
                 icon={<SwapIcon color={t.ink} />}
               />
               <MenuRow
                 color={t.ink}
-                label="Change category"
+                label={tr('txActions.changeCategory')}
                 onPress={() => setView('category')}
                 icon={<TagIcon color={t.ink} />}
                 trailingChevron
@@ -180,7 +183,7 @@ export function TransactionActionsMenu({
               />
               <MenuRow
                 color={t.ink}
-                label={hasNote ? 'Edit comment' : 'Add comment'}
+                label={hasNote ? tr('txActions.editComment') : tr('txActions.addComment')}
                 onPress={handleOpenComment}
                 icon={<CommentIcon color={t.ink} />}
                 trailingChevron
@@ -188,7 +191,7 @@ export function TransactionActionsMenu({
               />
               <MenuRow
                 color={t.ink}
-                label="Convert amount"
+                label={tr('txActions.convertAmount')}
                 onPress={handleOpenConvert}
                 icon={<ConvertIcon color={t.ink} />}
                 trailingChevron
@@ -198,20 +201,20 @@ export function TransactionActionsMenu({
               {!isIncome && (
                 <MenuRow
                   color={t.ink}
-                  label={isFixed ? 'Unmark fixed expense' : 'Mark as fixed expense'}
+                  label={isFixed ? tr('txActions.unmarkFixed') : tr('txActions.markFixed')}
                   onPress={handleToggleFixedExpense}
                   icon={<PinIcon color={isFixed ? t.accent : t.ink} size={18} />}
                 />
               )}
               <MenuRow
                 color={t.ink}
-                label={isRecurrent ? 'Unmark recurrent' : 'Mark as recurrent'}
+                label={isRecurrent ? tr('txActions.unmarkRecurrent') : tr('txActions.markRecurrent')}
                 onPress={handleToggleRecurrent}
                 icon={<RepeatIcon color={isRecurrent ? t.accent : t.ink} size={18} />}
               />
               <MenuRow
                 color="#9A5C5C"
-                label="Delete"
+                label={tr('txActions.delete')}
                 destructive
                 onPress={() => {
                   onClose();
@@ -229,7 +232,7 @@ export function TransactionActionsMenu({
                 ]}
                 value={noteDraft}
                 onChangeText={setNoteDraft}
-                placeholder="Add a comment for this transaction…"
+                placeholder={tr('txActions.commentPlaceholder')}
                 placeholderTextColor={t.dim}
                 multiline
                 autoFocus
@@ -243,15 +246,15 @@ export function TransactionActionsMenu({
                   pressed && styles.rowPressed,
                 ]}
                 accessibilityRole="button"
-                accessibilityLabel="Save comment"
+                accessibilityLabel={tr('txActions.saveComment')}
               >
-                <Text style={[styles.saveBtnText, { color: t.card }]}>Save</Text>
+                <Text style={[styles.saveBtnText, { color: t.card }]}>{tr('common.save')}</Text>
               </Pressable>
             </Animated.View>
           ) : view === 'convert' ? (
             <Animated.View key="convert" entering={FadeInRight.duration(190)} style={styles.convertWrap}>
               <View style={styles.convertCurrentRow}>
-                <Text style={[styles.convertMetaLabel, { color: t.dim }]}>CURRENT</Text>
+                <Text style={[styles.convertMetaLabel, { color: t.dim }]}>{tr('txActions.current')}</Text>
                 <Text style={[styles.convertCurrentAmt, { color: t.ink }]} numberOfLines={1}>
                   {fmt(transaction.amount, { sign: isIncome })}
                 </Text>
@@ -267,7 +270,7 @@ export function TransactionActionsMenu({
                       style={[styles.opBtn, on && { backgroundColor: t.card }]}
                     >
                       <Text style={[styles.opText, { color: on ? t.ink : t.dim }]}>
-                        {op === 'multiply' ? '× Multiply' : '÷ Divide'}
+                        {op === 'multiply' ? tr('txActions.multiply') : tr('txActions.divide')}
                       </Text>
                     </Pressable>
                   );
@@ -278,14 +281,14 @@ export function TransactionActionsMenu({
                 style={[styles.rateInput, { color: t.ink, backgroundColor: fieldBg }]}
                 value={convertRate}
                 onChangeText={(v) => setConvertRate(sanitizeRate(v))}
-                placeholder="Conversion rate (e.g. 58.5)"
+                placeholder={tr('txActions.ratePlaceholder')}
                 placeholderTextColor={t.dim}
                 keyboardType="decimal-pad"
                 autoFocus
               />
 
               <View style={styles.convertPreviewRow}>
-                <Text style={[styles.convertMetaLabel, { color: t.dim }]}>RESULT</Text>
+                <Text style={[styles.convertMetaLabel, { color: t.dim }]}>{tr('txActions.result')}</Text>
                 <Text style={[styles.convertResultAmt, { color: convertValid ? t.accent : t.dim }]} numberOfLines={1}>
                   {convertValid ? fmt(previewAmount, { sign: isIncome }) : '—'}
                 </Text>
@@ -299,9 +302,9 @@ export function TransactionActionsMenu({
                   { backgroundColor: t.ink, opacity: !convertValid ? 0.4 : pressed ? 0.8 : 1 },
                 ]}
                 accessibilityRole="button"
-                accessibilityLabel="Convert amount"
+                accessibilityLabel={tr('txActions.convertAmount')}
               >
-                <Text style={[styles.saveBtnText, { color: t.card }]}>Convert</Text>
+                <Text style={[styles.saveBtnText, { color: t.card }]}>{tr('txActions.convert')}</Text>
               </Pressable>
             </Animated.View>
           ) : (
@@ -325,7 +328,7 @@ export function TransactionActionsMenu({
                   >
                     <CategoryBadge category={c.key} size={32} radius={9} />
                     <Text style={[styles.catLabel, { color: t.ink }]} numberOfLines={1}>
-                      {c.label}
+                      {categoryLabel(c.key)}
                     </Text>
                     {selected && (
                       <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">

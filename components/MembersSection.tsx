@@ -13,6 +13,7 @@ import {
 
 import { Colors } from '@/constants/colors';
 import { useThemeColors } from '@/constants/theme';
+import { useTranslation } from '@/lib/i18n';
 import { useTenant } from '@/hooks/use-me';
 import {
   useInviteMember,
@@ -24,16 +25,21 @@ import type { WalletMember } from '@/types';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function confirmRemove(member: WalletMember, onConfirm: () => void) {
-  const title = `Remove ${member.displayName ?? member.email}?`;
-  const detail = 'They will lose access to your wallet. Their own data is not affected.';
+interface RemoveStrings {
+  title: string;
+  detail: string;
+  cancel: string;
+  remove: string;
+}
+
+function confirmRemove(member: WalletMember, onConfirm: () => void, s: RemoveStrings) {
   if (Platform.OS === 'web') {
-    if (typeof window !== 'undefined' && window.confirm(`${title}\n\n${detail}`)) onConfirm();
+    if (typeof window !== 'undefined' && window.confirm(`${s.title}\n\n${s.detail}`)) onConfirm();
     return;
   }
-  Alert.alert(title, detail, [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Remove', style: 'destructive', onPress: onConfirm },
+  Alert.alert(s.title, s.detail, [
+    { text: s.cancel, style: 'cancel' },
+    { text: s.remove, style: 'destructive', onPress: onConfirm },
   ], { cancelable: true });
 }
 
@@ -49,7 +55,8 @@ interface MembersSectionProps {
  * remove members, and control whether members see budget values.
  */
 export function MembersSection({ isDark, sectionBg, ink }: MembersSectionProps) {
-  const t = useThemeColors(isDark);
+  const c = useThemeColors(isDark);
+  const { t } = useTranslation();
   const { data: members = [], isLoading } = useWalletMembers();
   const invite = useInviteMember();
   const removeMember = useRemoveMember();
@@ -66,21 +73,19 @@ export function MembersSection({ isDark, sectionBg, ink }: MembersSectionProps) 
   const handleInvite = () => {
     const trimmed = email.trim().toLowerCase();
     if (!EMAIL_RE.test(trimmed)) {
-      setNotice({ kind: 'error', text: 'Enter a valid email address.' });
+      setNotice({ kind: 'error', text: t('members.enterValidEmail') });
       return;
     }
     setNotice(null);
     invite.mutate(trimmed, {
       onSuccess: (member) => {
         setEmail('');
-        setNotice({ kind: 'ok', text: `${member.displayName ?? member.email} can now view your wallet.` });
+        setNotice({ kind: 'ok', text: t('members.canNowView', { name: member.displayName ?? member.email }) });
       },
       onError: (err) => {
         setNotice({
           kind: 'error',
-          text: err.status === 404
-            ? 'No account with that email — ask them to sign up first, then invite again.'
-            : 'Could not add the member. Try again.',
+          text: err.status === 404 ? t('members.noAccount') : t('members.couldNotAdd'),
         });
       },
     });
@@ -88,46 +93,46 @@ export function MembersSection({ isDark, sectionBg, ink }: MembersSectionProps) 
 
   return (
     <View style={[styles.section, { backgroundColor: sectionBg }]}>
-      <Text style={[styles.sectionLabel, { color: Colors.muted }]}>MEMBERS & SHARING</Text>
+      <Text style={[styles.sectionLabel, { color: Colors.muted }]}>{t('members.title')}</Text>
       <Text style={[styles.helpText, { color: Colors.muted, marginTop: 0, marginBottom: 12 }]}>
-        Members see your wallet exactly as you do, but cannot change anything.
+        {t('members.help')}
       </Text>
 
       <View style={styles.inviteRow}>
         <TextInput
           value={email}
           onChangeText={(text) => { setEmail(text); if (notice) setNotice(null); }}
-          placeholder="family@example.com"
+          placeholder={t('members.invitePlaceholder')}
           placeholderTextColor={Colors.muted}
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}
           returnKeyType="done"
           onSubmitEditing={handleInvite}
-          style={[styles.inviteInput, { color: ink, borderColor: t.hair }]}
-          accessibilityLabel="Member email"
+          style={[styles.inviteInput, { color: ink, borderColor: c.hair }]}
+          accessibilityLabel={t('members.memberEmail')}
         />
         <TouchableOpacity
           onPress={handleInvite}
           disabled={invite.isPending}
-          style={[styles.inviteBtn, { backgroundColor: t.accent, opacity: invite.isPending ? 0.6 : 1 }]}
+          style={[styles.inviteBtn, { backgroundColor: c.accent, opacity: invite.isPending ? 0.6 : 1 }]}
           accessibilityRole="button"
-          accessibilityLabel="Invite member"
+          accessibilityLabel={t('members.inviteMember')}
         >
           {invite.isPending
             ? <ActivityIndicator size="small" color="#FFF" />
-            : <Text style={styles.inviteBtnText}>Invite</Text>}
+            : <Text style={styles.inviteBtnText}>{t('members.invite')}</Text>}
         </TouchableOpacity>
       </View>
 
       {notice && (
-        <Text style={[styles.notice, { color: notice.kind === 'error' ? Colors.neg : t.accent }]}>
+        <Text style={[styles.notice, { color: notice.kind === 'error' ? Colors.neg : c.accent }]}>
           {notice.text}
         </Text>
       )}
 
       {isLoading ? (
-        <ActivityIndicator size="small" color={t.accent} style={{ marginVertical: 12 }} />
+        <ActivityIndicator size="small" color={c.accent} style={{ marginVertical: 12 }} />
       ) : (
         members.map((member) => (
           <View key={member.id} style={[styles.memberRow, { borderBottomColor: 'rgba(0,0,0,0.05)' }]}>
@@ -141,17 +146,22 @@ export function MembersSection({ isDark, sectionBg, ink }: MembersSectionProps) 
                 </Text>
               ) : null}
             </View>
-            <View style={[styles.chip, { backgroundColor: member.role === 'owner' ? t.accent : t.hair }]}>
+            <View style={[styles.chip, { backgroundColor: member.role === 'owner' ? c.accent : c.hair }]}>
               <Text style={[styles.chipText, { color: member.role === 'owner' ? '#FFF' : Colors.muted }]}>
-                {member.role === 'owner' ? 'Owner' : 'Member'}
+                {member.role === 'owner' ? t('members.owner') : t('members.member')}
               </Text>
             </View>
             {member.role === 'member' && (
               <TouchableOpacity
-                onPress={() => confirmRemove(member, () => removeMember.mutate(member.id))}
+                onPress={() => confirmRemove(member, () => removeMember.mutate(member.id), {
+                  title: t('members.removeTitle', { name: member.displayName ?? member.email }),
+                  detail: t('members.removeDetail'),
+                  cancel: t('common.cancel'),
+                  remove: t('members.remove'),
+                })}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 accessibilityRole="button"
-                accessibilityLabel={`Remove ${member.email}`}
+                accessibilityLabel={t('members.removeMember', { email: member.email })}
               >
                 <Text style={[styles.removeText, { color: Colors.neg }]}>✕</Text>
               </TouchableOpacity>
@@ -163,9 +173,9 @@ export function MembersSection({ isDark, sectionBg, ink }: MembersSectionProps) 
       {hasMembers && (
         <View style={styles.toggleRow}>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.toggleLabel, { color: ink }]}>Show budget values to members</Text>
+            <Text style={[styles.toggleLabel, { color: ink }]}>{t('members.showBudget')}</Text>
             <Text style={[styles.toggleSub, { color: Colors.muted }]}>
-              Off: members still see balances, amounts, and progress bars — just not the budget numbers.
+              {t('members.showBudgetSub')}
             </Text>
           </View>
           <Switch
@@ -173,7 +183,7 @@ export function MembersSection({ isDark, sectionBg, ink }: MembersSectionProps) 
             onValueChange={(next) => setVisibility.mutate(next)}
             trackColor={{ false: '#CCC', true: Colors.accentLight }}
             thumbColor={Colors.accent}
-            accessibilityLabel="Show budget values to members"
+            accessibilityLabel={t('members.showBudget')}
           />
         </View>
       )}

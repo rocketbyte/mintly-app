@@ -13,6 +13,7 @@ import { getAuthClient } from '@/lib/firebase';
 import { startEmailConnect } from '@/services';
 import { useGmailStatus } from '@/hooks/use-gmail-status';
 import { useThemeColors } from '@/constants/theme';
+import { useTranslation } from '@/lib/i18n';
 import { type GmailAccountStatus } from '@/types';
 
 const GOOGLE_PROVIDER_ID = 'google.com';
@@ -43,7 +44,8 @@ function getGmailAddress(): string | null {
  * status when the user returns to the app.
  */
 export function LinkGmailCard({ isDark }: { isDark: boolean }) {
-  const t = useThemeColors(isDark);
+  const c = useThemeColors(isDark);
+  const { t } = useTranslation();
   // Backend link status is owned by the Query cache; the connect handoff is a
   // local action, so only its in-flight/error state lives in component state.
   const statusQuery = useGmailStatus();
@@ -98,20 +100,20 @@ export function LinkGmailCard({ isDark }: { isDark: boolean }) {
   if (!errored && actionState === 'idle' && (statusQuery.isPending || linked)) return null;
 
   return (
-    <View style={[styles.card, { backgroundColor: t.aiBg, borderColor: t.aiBorder }]}>
+    <View style={[styles.card, { backgroundColor: c.aiBg, borderColor: c.aiBorder }]}>
       <View style={styles.row}>
-        <View style={[styles.iconBubble, { backgroundColor: t.accent }]}>
+        <View style={[styles.iconBubble, { backgroundColor: c.accent }]}>
           <Text style={styles.iconText}>✉</Text>
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={[styles.title, { color: t.ink }]} numberOfLines={1}>
-            Link {gmail}
+          <Text style={[styles.title, { color: c.ink }]} numberOfLines={1}>
+            {t('gmail.link', { email: gmail })}
           </Text>
-          <Text style={[styles.body, { color: t.dim }]} numberOfLines={2}>
-            Watch your inbox for bank emails and turn them into transactions automatically.
+          <Text style={[styles.body, { color: c.dim }]} numberOfLines={2}>
+            {t('gmail.body')}
           </Text>
           {message ? (
-            <Text style={[styles.error, { color: t.neg }]} numberOfLines={2}>
+            <Text style={[styles.error, { color: c.neg }]} numberOfLines={2}>
               {message}
             </Text>
           ) : null}
@@ -122,7 +124,7 @@ export function LinkGmailCard({ isDark }: { isDark: boolean }) {
         disabled={connecting}
         style={[
           styles.cta,
-          { backgroundColor: t.accent, opacity: connecting ? 0.7 : 1 },
+          { backgroundColor: c.accent, opacity: connecting ? 0.7 : 1 },
         ]}
         activeOpacity={0.85}
       >
@@ -130,7 +132,7 @@ export function LinkGmailCard({ isDark }: { isDark: boolean }) {
           <ActivityIndicator color="#FFF" />
         ) : (
           <Text style={styles.ctaText}>
-            {errored ? 'Try again' : 'Connect Gmail'}
+            {errored ? t('gmail.tryAgain') : t('gmail.connect')}
           </Text>
         )}
       </TouchableOpacity>

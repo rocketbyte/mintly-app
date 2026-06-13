@@ -1,3 +1,5 @@
+import type { Language } from '@/lib/i18n';
+
 export interface MeIdentity {
   provider: string;
   subject: string;
@@ -22,4 +24,9 @@ export interface Me {
   createdAt: string;
   tenantId?: string;
   role: UserRole;
+  /**
+   * Saved UI language preference ('en' | 'es'). Absent when the user has never
+   * chosen one — the client then falls back to the device locale, then English.
+   */
+  language?: Language;
 }

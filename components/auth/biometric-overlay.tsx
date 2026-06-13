@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, Modal, StyleSheet, Text, View } from 'react-native';
 import { CheckIcon, FaceIDIcon } from '@/components/icons';
+import { useTranslation } from '@/lib/i18n';
 import type { AuthStep } from '@/hooks/use-auth-form';
 
 interface BiometricOverlayProps {
@@ -10,6 +11,7 @@ interface BiometricOverlayProps {
 }
 
 export function BiometricOverlay({ step, dark, onDone }: BiometricOverlayProps) {
+  const { t } = useTranslation();
   const pulseAnim = useRef(new Animated.Value(1)).current;
   const fadeAnim = useRef(new Animated.Value(0)).current;
 
@@ -51,15 +53,15 @@ export function BiometricOverlay({ step, dark, onDone }: BiometricOverlayProps) 
               >
                 <FaceIDIcon color="#8B6F47" size={34} />
               </Animated.View>
-              <Text style={[styles.title, { color: ink }]}>Authenticating…</Text>
-              <Text style={[styles.subtitle, { color: dim }]}>Look at your device to continue.</Text>
+              <Text style={[styles.title, { color: ink }]}>{t('biometric.authenticating')}</Text>
+              <Text style={[styles.subtitle, { color: dim }]}>{t('biometric.lookAtDevice')}</Text>
             </>
           ) : (
             <>
               <View style={styles.successCircle}>
                 <CheckIcon color="#fff" size={28} />
               </View>
-              <Text style={[styles.title, { color: ink }]}>Signed in</Text>
+              <Text style={[styles.title, { color: ink }]}>{t('biometric.signedIn')}</Text>
             </>
           )}
         </View>

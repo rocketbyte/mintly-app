@@ -5,7 +5,6 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useThemeColors } from '@/constants/theme';
-import { resolveCategory } from '@/constants/categories';
 import { useAppStore } from '@/store';
 import { useIsAdmin } from '@/hooks/use-me';
 import {
@@ -16,8 +15,10 @@ import {
   useDeleteTransaction,
 } from '@/hooks/use-transactions';
 import { fmt } from '@/components/primitives';
-import { format, subDays, startOfMonth } from 'date-fns';
+import { format, subDays, startOfMonth, type Locale } from 'date-fns';
+import { es as esDateFns } from 'date-fns/locale';
 import { localDateOf, localTimeOf, toIsoDate } from '@/lib/period';
+import { useTranslation, useCategoryLabel } from '@/lib/i18n';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import type { TransactionQuery } from '@/services';
 import { MoreIcon, PinIcon, PlusIcon, RepeatIcon } from '@/components/icons';
@@ -31,8 +32,8 @@ import { TransactionFiltersBar } from '@/components/TransactionFiltersBar';
 import { useRefreshControl } from '@/components/AppRefreshControl';
 import type { Transaction } from '@/types';
 
-function weekdayDate(iso: string) {
-  return format(new Date(iso + 'T00:00:00'), 'EEEE, MMM d');
+function weekdayDate(iso: string, locale?: Locale) {
+  return format(new Date(iso + 'T00:00:00'), 'EEEE, MMM d', { locale });
 }
 
 /**
@@ -69,7 +70,10 @@ export default function TransactionsScreen() {
   const isDark = useAppStore((s) => s.isDark);
   const { isReadOnly } = useWalletContext();
   const isAdmin = useIsAdmin();
-  const t = useThemeColors(isDark);
+  const c = useThemeColors(isDark);
+  const { t, language } = useTranslation();
+  const categoryLabel = useCategoryLabel();
+  const dfnsLocale = language === 'es' ? esDateFns : undefined;
 
   const [dateFilter, setDateFilter] = useState('mtd');
   const [catFilter,  setCatFilter]  = useState('all');
@@ -106,8 +110,8 @@ export default function TransactionsScreen() {
   };
 
   const confirmRemove = (id: string, merchant: string) => {
-    const title = 'Delete transaction';
-    const message = `Remove "${merchant}"? This can't be undone.`;
+    const title = t('transactions.deleteTitle');
+    const message = t('transactions.deleteMessage', { merchant });
     if (Platform.OS === 'web') {
       if (typeof window !== 'undefined' && window.confirm(`${title}\n\n${message}`)) {
         deleteTx.mutate(id);
@@ -115,8 +119,8 @@ export default function TransactionsScreen() {
       return;
     }
     Alert.alert(title, message, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => deleteTx.mutate(id) },
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('common.delete'), style: 'destructive', onPress: () => deleteTx.mutate(id) },
     ]);
   };
 
@@ -128,11 +132,11 @@ export default function TransactionsScreen() {
     createTx.mutate(draft, {
       onSuccess: () => setAddOpen(false),
       onError: () => {
-        const msg = "We couldn't save that transaction. Please try again.";
+        const msg = t('transactions.couldNotAddMessage');
         if (Platform.OS === 'web') {
           if (typeof window !== 'undefined') window.alert(msg);
         } else {
-          Alert.alert('Could not add transaction', msg);
+          Alert.alert(t('transactions.couldNotAddTitle'), msg);
         }
       },
     });
@@ -153,25 +157,25 @@ export default function TransactionsScreen() {
   }, [transactions]);
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: t.bg }]} edges={['top']}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: c.bg }]} edges={['top']}>
       <View>
         <View style={styles.header}>
-          <Text style={[styles.headerSub, { color: t.dim }]}>ACTIVITY</Text>
-          <Text style={[styles.headerTitle, { color: t.ink }]}>Transactions</Text>
+          <Text style={[styles.headerSub, { color: c.dim }]}>{t('transactions.activity')}</Text>
+          <Text style={[styles.headerTitle, { color: c.ink }]}>{t('transactions.title')}</Text>
         </View>
 
         <View style={[styles.searchBar, { backgroundColor: isDark ? 'rgba(245,241,232,0.06)' : '#EEE8DF' }]}>
-          <Text style={{ fontSize: 14, marginRight: 8, color: t.dim }}>⌕</Text>
+          <Text style={{ fontSize: 14, marginRight: 8, color: c.dim }}>⌕</Text>
           <TextInput
-            style={[styles.searchInput, { color: t.ink }]}
-            placeholder="Search merchants, notes…"
-            placeholderTextColor={t.dim}
+            style={[styles.searchInput, { color: c.ink }]}
+            placeholder={t('transactions.searchPlaceholder')}
+            placeholderTextColor={c.dim}
             value={query}
             onChangeText={setQuery}
           />
           {query.length > 0 && (
             <TouchableOpacity onPress={() => setQuery('')}>
-              <Text style={{ color: t.dim, fontSize: 14 }}>✕</Text>
+              <Text style={{ color: c.dim, fontSize: 14 }}>✕</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -188,7 +192,7 @@ export default function TransactionsScreen() {
 
       {sections.length === 0 ? (
         <View style={styles.empty}>
-          <Text style={[styles.emptyText, { color: t.dim }]}>No transactions match this filter.</Text>
+          <Text style={[styles.emptyText, { color: c.dim }]}>{t('transactions.noneMatch')}</Text>
         </View>
       ) : (
         <SectionList
@@ -206,51 +210,50 @@ export default function TransactionsScreen() {
             const dayTotal = section.data.reduce((s, tx) => s + (tx.amount < 0 ? tx.amount : 0), 0);
             return (
               <View style={styles.dayHeader}>
-                <Text style={[styles.dayLabel, { color: t.dim }]}>{weekdayDate(section.title)}</Text>
-                <Text style={[styles.dayTotal, { color: t.dim, fontFamily: 'JetBrainsMono' }]}>
+                <Text style={[styles.dayLabel, { color: c.dim }]}>{weekdayDate(section.title, dfnsLocale)}</Text>
+                <Text style={[styles.dayTotal, { color: c.dim, fontFamily: 'JetBrainsMono' }]}>
                   {fmt(dayTotal, { sign: true, cents: false })}
                 </Text>
               </View>
             );
           }}
           renderItem={({ item, index, section }) => {
-            const cat = resolveCategory(item.category);
             const isLast = index === section.data.length - 1;
             return (
               <View style={[
                 styles.txWrapper,
-                { backgroundColor: t.card, borderColor: t.hair },
+                { backgroundColor: c.card, borderColor: c.hair },
                 index === 0 && styles.txFirst,
                 isLast && styles.txLast,
               ]}>
-                <View style={[styles.txInner, !isLast && { borderBottomWidth: 0.5, borderBottomColor: t.hair }]}>
+                <View style={[styles.txInner, !isLast && { borderBottomWidth: 0.5, borderBottomColor: c.hair }]}>
                   <CategoryBadge category={item.category} size={38} radius={10} />
 
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <View style={styles.txMerchantRow}>
-                      <Text style={[styles.merchant, { color: t.ink }]} numberOfLines={1}>
+                      <Text style={[styles.merchant, { color: c.ink }]} numberOfLines={1}>
                         {item.merchant}
                       </Text>
                       {item.source && (
-                        <Text style={[styles.source, { color: t.dim }]}>
+                        <Text style={[styles.source, { color: c.dim }]}>
                           {item.source === 'email' ? '✉' : '💬'}
                         </Text>
                       )}
                       {item.isFixedExpense && (
-                        <PinIcon color={t.accent} size={13} />
+                        <PinIcon color={c.accent} size={13} />
                       )}
                       {item.isRecurrent && (
-                        <RepeatIcon color={t.accent} size={13} />
+                        <RepeatIcon color={c.accent} size={13} />
                       )}
                     </View>
-                    <Text style={[styles.catMeta, { color: t.dim }]}>
-                      {cat.label} · {localTimeOf(item.transactionDate)}{item.note ? ` · ${item.note}` : ''}
+                    <Text style={[styles.catMeta, { color: c.dim }]}>
+                      {categoryLabel(item.category)} · {localTimeOf(item.transactionDate)}{item.note ? ` · ${item.note}` : ''}
                     </Text>
                   </View>
 
                   <Text style={[
                     styles.amount,
-                    { color: item.amount > 0 ? t.pos : t.ink, fontFamily: 'JetBrainsMonoMedium' },
+                    { color: item.amount > 0 ? c.pos : c.ink, fontFamily: 'JetBrainsMonoMedium' },
                   ]}>
                     {fmt(item.amount, { sign: item.amount > 0 })}
                   </Text>
@@ -260,9 +263,9 @@ export default function TransactionsScreen() {
                       onPress={() => setMenuTx(item)}
                       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                       style={styles.trashBtn}
-                      accessibilityLabel={`Options for ${item.merchant}`}
+                      accessibilityLabel={t('transactions.optionsFor', { merchant: item.merchant })}
                     >
-                      <MoreIcon color={t.dim} size={18} />
+                      <MoreIcon color={c.dim} size={18} />
                     </TouchableOpacity>
                   )}
                 </View>
@@ -276,9 +279,9 @@ export default function TransactionsScreen() {
       {!isReadOnly && <TouchableOpacity
         onPress={() => setAddOpen(true)}
         activeOpacity={0.85}
-        style={[styles.fab, { backgroundColor: t.accent }]}
+        style={[styles.fab, { backgroundColor: c.accent }]}
         accessibilityRole="button"
-        accessibilityLabel="Add transaction"
+        accessibilityLabel={t('transactions.addTransaction')}
       >
         <PlusIcon color="#FFF" size={24} />
       </TouchableOpacity>}

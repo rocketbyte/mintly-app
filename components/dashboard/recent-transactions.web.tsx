@@ -2,8 +2,9 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { format } from 'date-fns';
-import { resolveCategory } from '@/constants/categories';
+import { es as esDateFns } from 'date-fns/locale';
 import { useThemeColors } from '@/constants/theme';
+import { useTranslation, useCategoryLabel } from '@/lib/i18n';
 import { fmt } from '@/components/primitives';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import type { Transaction } from '@/types';
@@ -19,42 +20,44 @@ export function RecentTransactionsCard({
   isDark,
   limit = 6,
 }: RecentTransactionsCardProps) {
-  const t = useThemeColors(isDark);
+  const c = useThemeColors(isDark);
+  const { t, language } = useTranslation();
+  const categoryLabel = useCategoryLabel();
+  const dfnsLocale = language === 'es' ? esDateFns : undefined;
   const items = transactions.slice(0, limit);
 
   return (
-    <View style={[styles.card, { backgroundColor: t.card, borderColor: t.hair }]}>
+    <View style={[styles.card, { backgroundColor: c.card, borderColor: c.hair }]}>
       <View style={styles.header}>
-        <Text style={[styles.title, { color: t.ink }]}>Recent transactions</Text>
+        <Text style={[styles.title, { color: c.ink }]}>{t('recentTx.title')}</Text>
         <Pressable onPress={() => router.push('/(tabs)/transactions' as any)}>
-          <Text style={[styles.seeAll, { color: t.accent }]}>See all →</Text>
+          <Text style={[styles.seeAll, { color: c.accent }]}>{t('recentTx.seeAll')}</Text>
         </Pressable>
       </View>
 
       {items.map((tx, index) => {
-        const category = resolveCategory(tx.category);
         const isLast = index === items.length - 1;
         return (
           <View
             key={tx.id}
             style={[
               styles.row,
-              !isLast && { borderBottomColor: t.hair, borderBottomWidth: 0.5 },
+              !isLast && { borderBottomColor: c.hair, borderBottomWidth: 0.5 },
             ]}
           >
             <CategoryBadge category={tx.category} size={30} radius={8} />
             <View style={styles.rowMain}>
-              <Text style={[styles.merchant, { color: t.ink }]} numberOfLines={1}>
+              <Text style={[styles.merchant, { color: c.ink }]} numberOfLines={1}>
                 {tx.merchant}
               </Text>
-              <Text style={[styles.meta, { color: t.dim }]}>
-                {format(new Date(tx.transactionDate), 'MMM d')} · {category.label}
+              <Text style={[styles.meta, { color: c.dim }]}>
+                {format(new Date(tx.transactionDate), 'MMM d', { locale: dfnsLocale })} · {categoryLabel(tx.category)}
               </Text>
             </View>
             <Text
               style={[
                 styles.amount,
-                { color: tx.amount > 0 ? '#4A7A5C' : t.ink, fontFamily: 'JetBrainsMonoMedium' },
+                { color: tx.amount > 0 ? '#4A7A5C' : c.ink, fontFamily: 'JetBrainsMonoMedium' },
               ]}
             >
               {fmt(tx.amount, { sign: tx.amount > 0 })}
