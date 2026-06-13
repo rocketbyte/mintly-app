@@ -272,8 +272,13 @@ export default function BudgetScreen() {
               </Text>
             </View>
             {budgetHidden && (
-              <View style={[styles.maskedBarTrack, { backgroundColor: isDark ? 'rgba(245,241,232,0.12)' : '#E5DDD0' }]}>
-                <View style={[styles.maskedBarFill, { backgroundColor: Colors.accent, width: `${Math.min(100, budget?.progressPercent ?? 0)}%` }]} />
+              <View style={styles.maskedRow}>
+                <View style={[styles.maskedBarTrack, styles.maskedBarFlex, { backgroundColor: isDark ? 'rgba(245,241,232,0.12)' : '#E5DDD0' }]}>
+                  <View style={[styles.maskedBarFill, { backgroundColor: Colors.accent, width: `${Math.min(100, budget?.progressPercent ?? 0)}%` }]} />
+                </View>
+                <Text style={[styles.maskedPercent, { color: (budget?.progressPercent ?? 0) > 100 ? Colors.neg : Colors.muted }]}>
+                  {Math.round(budget?.progressPercent ?? 0)}%
+                </Text>
               </View>
             )}
             <Text style={[styles.helpText, { color: Colors.muted }]}>
@@ -310,8 +315,13 @@ export default function BudgetScreen() {
                     </Text>
                   </View>
                   {budgetHidden ? (
-                    <View style={[styles.maskedBarTrack, { backgroundColor: isDark ? 'rgba(245,241,232,0.12)' : '#E5DDD0' }]}>
-                      <View style={[styles.maskedBarFill, { backgroundColor: cat.color, width: `${Math.min(100, serverCat?.progressPercent ?? 0)}%` }]} />
+                    <View style={styles.maskedRow}>
+                      <View style={[styles.maskedBarTrack, styles.maskedBarFlex, { backgroundColor: isDark ? 'rgba(245,241,232,0.12)' : '#E5DDD0' }]}>
+                        <View style={[styles.maskedBarFill, { backgroundColor: cat.color, width: `${Math.min(100, serverCat?.progressPercent ?? 0)}%` }]} />
+                      </View>
+                      <Text style={[styles.maskedPercent, { color: (serverCat?.progressPercent ?? 0) > 100 ? Colors.neg : Colors.muted }]}>
+                        {Math.round(serverCat?.progressPercent ?? 0)}%
+                      </Text>
                     </View>
                   ) : (
                   <Slider
@@ -459,6 +469,10 @@ const styles = StyleSheet.create({
   limitHint: { fontSize: 13, fontFamily: 'Inter' },
   maskedBarTrack: { height: 6, borderRadius: 3, overflow: 'hidden', marginTop: 6 },
   maskedBarFill: { height: '100%', borderRadius: 3 },
+  maskedRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 6 },
+  // Inside maskedRow the track takes the remaining width; the row owns the top margin.
+  maskedBarFlex: { flex: 1, marginTop: 0 },
+  maskedPercent: { fontSize: 12, fontFamily: 'JetBrainsMonoMedium', minWidth: 38, textAlign: 'right' },
   catRow: {
     paddingVertical: 10,
     borderBottomWidth: 0.5,
