@@ -10,7 +10,6 @@ import {
   RefreshControl,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { Colors } from '@/constants/colors';
 import { CATEGORIES, EXPENSE_CATEGORY_KEYS, type CategoryKey } from '@/constants/categories';
@@ -180,23 +179,10 @@ export default function BudgetScreen() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: bg }} edges={['top', 'bottom']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: bg }} edges={['bottom']}>
       <View style={styles.navBar}>
-        <TouchableOpacity
-          onPress={() => router.navigate('/(tabs)' as never)}
-          style={styles.backBtn}
-          accessibilityRole="button"
-          accessibilityLabel={t('plan.backToDashboard')}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        >
-          <Svg width={22} height={22} viewBox="0 0 24 24">
-            <Path d="m15 18-6-6 6-6" stroke={Colors.accent} strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-          </Svg>
-          <Text style={[styles.backText, { color: Colors.accent }]}>{t('common.back')}</Text>
-        </TouchableOpacity>
+        {/* No back button: Plan is a top-level tab — return via the tab bar. */}
         <Text style={[styles.navTitle, { color: ink }]}>{t('plan.title')}</Text>
-        {/* Right spacer keeps the title centered; no Done action by design. */}
-        <View style={styles.navSpacer} />
       </View>
 
       <ScrollView
@@ -430,9 +416,6 @@ const styles = StyleSheet.create({
     borderBottomColor: 'rgba(139,111,71,0.15)',
   },
   navTitle: { fontSize: 16, fontFamily: 'InterSemiBold' },
-  backBtn: { flexDirection: 'row', alignItems: 'center', gap: 2, minWidth: 72 },
-  backText: { fontSize: 15, fontFamily: 'InterSemiBold' },
-  navSpacer: { minWidth: 72 },
   content: { padding: 16 },
   // Centered, width-capped column reads well on web; full-width on mobile.
   inner: { width: '100%', maxWidth: 600, alignSelf: 'center' },

@@ -64,7 +64,7 @@ export default function ChatScreen() {
   };
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: c.bg }]} edges={['top']}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: c.bg }]} edges={[]}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={84}>
         <View style={[styles.header, { borderBottomColor: c.hair }]}>
           <View style={[styles.aiAvatar, { backgroundColor: c.accent }]}>

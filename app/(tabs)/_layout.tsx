@@ -8,6 +8,7 @@ import { useAlerts } from '@/hooks/use-alerts';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { useTranslation, type TranslationKey } from '@/lib/i18n';
 import { ReadOnlyBanner, WalletSwitcher } from '@/components/WalletSwitcher';
+import { AppTopBar } from '@/components/AppTopBar';
 
 const Icon = ({ name, size = 18, color = 'currentColor', strokeWidth = 1.6 }: { name: string; size?: number; color?: string; strokeWidth?: number }) => {
   const paths: Record<string, React.ReactNode> = {
@@ -135,7 +136,7 @@ function MobileLayout() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-    <ReadOnlyBanner isDark={isDark} />
+    <AppTopBar />
     <Tabs
       screenOptions={{
         headerShown: false,

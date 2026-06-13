@@ -40,6 +40,10 @@ export const es: Messages = {
     darkMode: 'Modo oscuro',
     signOut: 'Cerrar sesión',
   },
+  topBar: {
+    brand: 'Mintly',
+    viewAlerts: 'Ver alertas',
+  },
   dashboard: {
     overview: 'RESUMEN',
     addExpense: 'Agregar gasto',
@@ -58,10 +62,6 @@ export const es: Messages = {
     noteEmpty: 'Tu nota mensual aparecerá cuando este mes tenga algo de actividad.',
     noteFailed: 'La nota de este mes no se generó{{reason}}. Se reintentará durante la noche.',
     noteError: 'No se pudo cargar tu nota mensual. {{error}}',
-    greetingMorning: 'BUENOS DÍAS',
-    greetingAfternoon: 'BUENAS TARDES',
-    greetingEvening: 'BUENAS NOCHES',
-    greetingNamed: '{{greeting}}, {{name}}',
     openAccountMenu: 'Abrir menú de cuenta',
     spentThisPeriod: 'GASTADO EN ESTE PERÍODO',
     projected: 'PROYECTADO',
@@ -97,7 +97,6 @@ export const es: Messages = {
   },
   plan: {
     title: 'Plan',
-    backToDashboard: 'Volver al panel',
     carriedOver: 'Trasladado del mes pasado. Cualquier cambio lo guarda para {{month}}.',
     saveError: 'No se pudo guardar tu último cambio. Ajusta un valor para reintentar.',
     totalBudget: 'PRESUPUESTO TOTAL',
@@ -239,7 +238,7 @@ export const es: Messages = {
     sharedBy: 'Compartida por {{owner}}',
     owner: 'Propietario',
     member: 'Miembro',
-    viewingReadOnly: 'Viendo {{name}} — solo lectura',
+    viewingReadOnly: 'Viendo {{name}} · Acceso de solo lectura',
   },
   filters: {
     allTime: 'Todo el tiempo',

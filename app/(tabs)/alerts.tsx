@@ -20,7 +20,7 @@ export default function AlertsScreen() {
   const { t, language } = useTranslation();
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: c.bg }]} edges={['top']}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: c.bg }]} edges={[]}>
       <RefreshableScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={[styles.headerSub, { color: c.dim }]}>{t('alerts.inbox')}</Text>
         <Text style={[styles.headerTitle, { color: c.ink }]}>{t('alerts.title')}</Text>

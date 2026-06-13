@@ -157,7 +157,7 @@ export default function TransactionsScreen() {
   }, [transactions]);
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: c.bg }]} edges={['top']}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: c.bg }]} edges={[]}>
       <View>
         <View style={styles.header}>
           <Text style={[styles.headerSub, { color: c.dim }]}>{t('transactions.activity')}</Text>

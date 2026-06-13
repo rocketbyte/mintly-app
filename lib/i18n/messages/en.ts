@@ -42,6 +42,10 @@ export const en = {
     darkMode: 'Dark mode',
     signOut: 'Sign out',
   },
+  topBar: {
+    brand: 'Mintly',
+    viewAlerts: 'View alerts',
+  },
   dashboard: {
     overview: 'OVERVIEW',
     addExpense: 'Add expense',
@@ -60,10 +64,6 @@ export const en = {
     noteEmpty: 'Your monthly note will appear once this month has some activity.',
     noteFailed: "This month's note didn't generate{{reason}}. It'll retry overnight.",
     noteError: "Couldn't load your monthly note. {{error}}",
-    greetingMorning: 'GOOD MORNING',
-    greetingAfternoon: 'GOOD AFTERNOON',
-    greetingEvening: 'GOOD EVENING',
-    greetingNamed: '{{greeting}}, {{name}}',
     openAccountMenu: 'Open account menu',
     spentThisPeriod: 'SPENT THIS PERIOD',
     projected: 'PROJECTED',
@@ -99,7 +99,6 @@ export const en = {
   },
   plan: {
     title: 'Plan',
-    backToDashboard: 'Back to dashboard',
     carriedOver: 'Carried over from last month. Any change saves it for {{month}}.',
     saveError: 'Couldn’t save your last change. Adjust a value to try again.',
     totalBudget: 'TOTAL BUDGET',
@@ -241,7 +240,7 @@ export const en = {
     sharedBy: 'Shared by {{owner}}',
     owner: 'Owner',
     member: 'Member',
-    viewingReadOnly: 'Viewing {{name}} — read only',
+    viewingReadOnly: "Viewing {{name}} · Read-only access",
   },
   filters: {
     allTime: 'All time',

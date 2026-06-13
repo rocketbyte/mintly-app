@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { RefreshableScrollView } from '@/components/AppRefreshControl';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { CATEGORIES, type CategoryKey } from '@/constants/categories';
 import { useThemeColors } from '@/constants/theme';
@@ -9,14 +8,12 @@ import { fmt } from '@/components/primitives';
 import { DonutChart } from '@/components/charts/DonutChart';
 import TransactionItem from '@/components/TransactionItem';
 import { LinkGmailCard } from '@/components/LinkGmailCard';
-import { WalletSwitcher } from '@/components/WalletSwitcher';
 import { useWalletContext } from '@/hooks/use-wallets';
 import { PeriodPicker } from '@/components/dashboard/PeriodPicker';
-import { HeaderMenu } from '@/components/dashboard/HeaderMenu';
 import { useDashboardData, type CategorySpend } from '@/hooks/use-dashboard-data';
 import { describePeriod, utcYesterdayDate } from '@/lib/period';
 import { useTranslation, useCategoryLabel } from '@/lib/i18n';
-import { useIsAdmin, useMe } from '@/hooks/use-me';
+import { useIsAdmin } from '@/hooks/use-me';
 import type { Transaction } from '@/types';
 import type { AnalysisSuggestion, TransactionAnalysis } from '@/types/analysis.types';
 import { useLatestAnalysis } from '@/hooks/use-latest-analysis';
@@ -89,15 +86,9 @@ export function MobileDashboard({ withSafeArea = true }: MobileDashboardProps) {
     </RefreshableScrollView>
   );
 
-  if (!withSafeArea) {
-    return <View style={{ flex: 1, backgroundColor: c.bg }}>{content}</View>;
-  }
-
-  return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={['top']}>
-      {content}
-    </SafeAreaView>
-  );
+  // The fixed app top bar owns the top safe-area inset, so the dashboard never
+  // adds its own (the `withSafeArea` prop is retained for call-site stability).
+  return <View style={{ flex: 1, backgroundColor: c.bg }}>{content}</View>;
 }
 
 interface ThemeProps {
@@ -109,57 +100,16 @@ interface HeaderProps {
 }
 
 function Header({ data }: HeaderProps) {
-  const c = useThemeColors(data.isDark);
-  const { t } = useTranslation();
-  const displayName = useMe().data?.displayName ?? '';
-  const [menuVisible, setMenuVisible] = useState(false);
-  const firstName = displayName.trim().split(/\s+/)[0] ?? '';
-  const initials =
-    displayName
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase() ?? '')
-      .join('') || '·';
-  const hour = new Date().getHours();
-  const timeGreeting =
-    hour < 12 ? t('dashboard.greetingMorning')
-    : hour < 18 ? t('dashboard.greetingAfternoon')
-    : t('dashboard.greetingEvening');
-  const greeting = firstName
-    ? t('dashboard.greetingNamed', { greeting: timeGreeting, name: firstName.toUpperCase() })
-    : timeGreeting;
+  // Wallet identity, the account menu, and the read-only notice now live in the
+  // fixed app top bar; the dashboard header keeps only the period picker.
   return (
-    <View style={styles.headerColumn}>
-      <WalletSwitcher isDark={data.isDark} />
-      <View style={styles.header}>
-        <View style={{ flexShrink: 1 }}>
-          <Text style={[styles.headerSub, { color: c.dim }]}>{greeting}</Text>
-          {/* The period's long label IS the picker trigger (tap to change). */}
-          <PeriodPicker
-            variant="inline"
-            isDark={data.isDark}
-            period={data.period}
-            onChange={data.setPeriod}
-          />
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('dashboard.openAccountMenu')}
-          onPress={() => setMenuVisible(true)}
-          style={({ pressed }) => [
-            styles.avatar,
-            { backgroundColor: c.accent, opacity: pressed ? 0.85 : 1 },
-          ]}
-        >
-          <Text style={styles.avatarText}>{initials}</Text>
-        </Pressable>
-      </View>
-      <HeaderMenu
-        visible={menuVisible}
-        onClose={() => setMenuVisible(false)}
+    <View style={styles.header}>
+      {/* The period's long label IS the picker trigger (tap to change). */}
+      <PeriodPicker
+        variant="inline"
         isDark={data.isDark}
+        period={data.period}
+        onChange={data.setPeriod}
       />
     </View>
   );
@@ -671,18 +621,12 @@ function RecentTransactionsList({ isDark, transactions }: RecentTransactionsList
 const styles = StyleSheet.create({
   scroll: { paddingHorizontal: 16, paddingBottom: 20 },
 
-  headerColumn: { gap: 8 },
   header: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-end',
-    paddingTop: 8,
+    alignItems: 'center',
+    paddingTop: 10,
     paddingBottom: 12,
-    gap: 12,
   },
-  headerSub: { fontSize: 12, fontFamily: 'InterMedium', letterSpacing: 0.5, marginBottom: 2 },
-  avatar: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-  avatarText: { color: '#FFF', fontSize: 13, fontFamily: 'InterBold', letterSpacing: 0.3 },
 
   card: {
     borderRadius: 24,
