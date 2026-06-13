@@ -35,16 +35,30 @@ export function walletDisplayName(wallet: Wallet | null): string {
 }
 
 /**
- * Header pill showing the acting wallet; tapping opens a sheet listing every
- * wallet the user can switch into. Renders nothing when there is only one
- * wallet (no memberships) — most users never see it.
+ * Pill showing the acting wallet, on every surface (native, mobile web, and —
+ * via the sidebar — desktop web) so the user always knows whose data they are
+ * viewing. With more than one wallet it is tappable and opens a picker sheet;
+ * with a single wallet it renders as a static "My Wallet" label (no chevron,
+ * no interaction).
  */
 export function WalletSwitcher({ isDark }: { isDark: boolean }) {
   const t = useThemeColors(isDark);
   const { wallets, activeWallet, canSwitch, switchWallet } = useWalletContext();
   const [open, setOpen] = useState(false);
 
-  if (!canSwitch) return null;
+  const pillBg = isDark ? 'rgba(139,111,71,0.18)' : '#F3EDE2';
+
+  // Single-wallet users get a non-interactive label — informative, no picker.
+  if (!canSwitch) {
+    return (
+      <View style={[styles.pill, { backgroundColor: pillBg }]}>
+        <WalletIcon color={t.accent} />
+        <Text style={[styles.pillText, { color: t.ink }]} numberOfLines={1}>
+          {walletDisplayName(activeWallet)}
+        </Text>
+      </View>
+    );
+  }
 
   return (
     <>
@@ -54,7 +68,7 @@ export function WalletSwitcher({ isDark }: { isDark: boolean }) {
         onPress={() => setOpen(true)}
         style={({ pressed }) => [
           styles.pill,
-          { backgroundColor: isDark ? 'rgba(139,111,71,0.18)' : '#F3EDE2', opacity: pressed ? 0.8 : 1 },
+          { backgroundColor: pillBg, opacity: pressed ? 0.8 : 1 },
         ]}
       >
         <WalletIcon color={t.accent} />
