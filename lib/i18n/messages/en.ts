@@ -112,6 +112,7 @@ export const en = {
     categoryLimits: 'MONTHLY CATEGORY LIMITS',
     allocHint: '{{allocated}} of {{total}} · {{unallocated}} left',
     setTotalFirst: 'Set a total budget above to allocate category limits.',
+    noCategoryBudgets: 'This wallet has no category budgets set.',
     alerts: 'ALERTS',
     alertOverBudget: 'Over-budget category alerts',
     alertOverBudgetSub: 'Notify when any category exceeds its limit',

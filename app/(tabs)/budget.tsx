@@ -98,6 +98,13 @@ export default function BudgetScreen() {
   const unallocated = Math.max(0, total - allocated);
   const headroomFor = (key: string) => Math.max(0, total - (allocated - (catBudgets[key] ?? 0)));
 
+  // Guests (read-only members) see only the categories the owner actually
+  // budgeted — the server lists exactly those in `budget.categories`. The owner
+  // keeps the full catalog so they can give any category a budget.
+  const visibleCategories = isReadOnly
+    ? EXPENSE_CATEGORIES.filter((c) => budget?.categories.some((bc) => bc.category === c.key))
+    : EXPENSE_CATEGORIES;
+
   // Load all editable controls from a budget snapshot.
   const hydrateFrom = useCallback((b: Budget) => {
     setTotal(b.totalBudget ?? 0);
@@ -299,7 +306,7 @@ export default function BudgetScreen() {
                 </Text>
               )}
             </View>
-            {EXPENSE_CATEGORIES.map((cat) => {
+            {visibleCategories.map((cat) => {
               // Max for this slider is its headroom: the total minus what every
               // other category already takes, so the sum can't exceed the total.
               const catMax = headroomFor(cat.key);
@@ -343,6 +350,11 @@ export default function BudgetScreen() {
             {total <= 0 && !isReadOnly && (
               <Text style={[styles.helpText, { color: Colors.muted }]}>
                 {t('plan.setTotalFirst')}
+              </Text>
+            )}
+            {isReadOnly && visibleCategories.length === 0 && (
+              <Text style={[styles.helpText, { color: Colors.muted }]}>
+                {t('plan.noCategoryBudgets')}
               </Text>
             )}
           </View>

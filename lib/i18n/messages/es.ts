@@ -110,6 +110,7 @@ export const es: Messages = {
     categoryLimits: 'LÍMITES MENSUALES POR CATEGORÍA',
     allocHint: '{{allocated}} de {{total}} · {{unallocated}} restante',
     setTotalFirst: 'Define un presupuesto total arriba para asignar límites por categoría.',
+    noCategoryBudgets: 'Esta cartera no tiene presupuestos por categoría.',
     alerts: 'ALERTAS',
     alertOverBudget: 'Alertas de categoría sobre el presupuesto',
     alertOverBudgetSub: 'Avisar cuando una categoría supere su límite',
