@@ -79,6 +79,8 @@ export function MobileDashboard({ withSafeArea = true }: MobileDashboardProps) {
         isDark={data.isDark}
         categories={data.categoryBreakdown}
         periodLabel={describePeriod(data.period)}
+        budgetPercent={data.pct}
+        hasBudget={data.budgetHidden || data.budgetLimit > 0}
       />
       <TipsList isDark={data.isDark} />
       <RecentTransactionsList isDark={data.isDark} transactions={recent} />
@@ -378,13 +380,18 @@ function AiNote({ isDark }: ThemeProps) {
 interface CategoriesDonutProps extends ThemeProps {
   categories: CategorySpend[];
   periodLabel: string;
+  /** Budget fill percentage (0–100+); masked-safe (server progress for members). */
+  budgetPercent: number;
+  /** Whether a budget exists for the period — drives the donut-center summary. */
+  hasBudget: boolean;
 }
 
-function CategoriesDonut({ isDark, categories, periodLabel }: CategoriesDonutProps) {
+function CategoriesDonut({ isDark, categories, periodLabel, budgetPercent, hasBudget }: CategoriesDonutProps) {
   const c = useThemeColors(isDark);
   const { t } = useTranslation();
   const categoryLabel = useCategoryLabel();
   const total = categories.reduce((s, cat) => s + cat.spent, 0);
+  const overBudget = budgetPercent > 100;
 
   return (
     <View style={[styles.card, { backgroundColor: c.card, borderColor: c.hair }]}>
@@ -407,14 +414,16 @@ function CategoriesDonut({ isDark, categories, periodLabel }: CategoriesDonutPro
             thickness={18}
             center={
               <View style={{ alignItems: 'center' }}>
-                <Text style={[styles.donutSub, { color: c.dim }]}>{t('dashboard.spentCaps')}</Text>
                 <Text
-                  style={[styles.donutTotal, { color: c.ink }]}
+                  style={[styles.donutTotal, { color: hasBudget && overBudget ? c.neg : c.ink }]}
                   numberOfLines={1}
                   adjustsFontSizeToFit
                 >
-                  {fmt(total, { cents: false })}
+                  {hasBudget ? `${Math.round(budgetPercent)}%` : fmt(total, { cents: false })}
                 </Text>
+                {hasBudget && (
+                  <Text style={[styles.donutCaption, { color: c.dim }]}>{t('dashboard.budgetCaps')}</Text>
+                )}
               </View>
             }
           />
@@ -687,8 +696,8 @@ const styles = StyleSheet.create({
   legendLabel: { flex: 1, fontSize: 13, fontFamily: 'Inter' },
   legendShare: { fontSize: 11, fontFamily: 'InterMedium', width: 32, textAlign: 'right' },
   legendAmt: { fontSize: 13, minWidth: 52, textAlign: 'right' },
-  donutSub: { fontSize: 10, fontFamily: 'InterBold', letterSpacing: 0.5, textTransform: 'uppercase' },
   donutTotal: { fontSize: 20, fontFamily: 'InterBold', letterSpacing: -0.5, lineHeight: 24, maxWidth: 86 },
+  donutCaption: { fontSize: 9, fontFamily: 'InterBold', letterSpacing: 0.6, textTransform: 'uppercase', marginTop: 1 },
   donutEmpty: { fontSize: 13, fontFamily: 'Inter', paddingVertical: 8 },
 
   tipHeader: {

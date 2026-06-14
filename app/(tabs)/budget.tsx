@@ -8,6 +8,9 @@ import {
   Switch,
   ScrollView,
   RefreshControl,
+  ActivityIndicator,
+  Platform,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path, Rect } from 'react-native-svg';
@@ -22,6 +25,8 @@ import { useCurrentBudget, useSaveBudget } from '@/hooks/useBudget';
 import { useWalletContext } from '@/hooks/use-wallets';
 import { MembersSection } from '@/components/MembersSection';
 import { useTenant } from '@/hooks/use-me';
+import { useGmailStatus } from '@/hooks/use-gmail-status';
+import { useUnlinkGmail } from '@/hooks/use-unlink-gmail';
 import { useUpdateLanguage } from '@/hooks/use-language';
 import { useTranslation, useMonthName, useCategoryLabel, SUPPORTED_LANGUAGES, LANGUAGE_LABELS } from '@/lib/i18n';
 import { queryClient } from '@/lib/query-client';
@@ -34,6 +39,32 @@ const DAYS_IN_MONTH = 30;
 const EXPENSE_CATEGORIES = EXPENSE_CATEGORY_KEYS.map((k) => CATEGORIES[k]);
 
 const clamp = (value: number, max: number) => Math.max(0, Math.min(max, value));
+
+/**
+ * Confirms a destructive action. Native uses `Alert.alert`; web (where
+ * `Alert` is a no-op) falls through to `window.confirm`. Mirrors the
+ * account-menu sign-out confirmation pattern.
+ */
+function confirmDestructive(
+  message: string,
+  confirmLabel: string,
+  cancelLabel: string,
+  onConfirm: () => void,
+) {
+  if (Platform.OS === 'web') {
+    if (typeof window !== 'undefined' && window.confirm(message)) onConfirm();
+    return;
+  }
+  Alert.alert(
+    message,
+    undefined,
+    [
+      { text: cancelLabel, style: 'cancel' },
+      { text: confirmLabel, style: 'destructive', onPress: onConfirm },
+    ],
+    { cancelable: true },
+  );
+}
 
 function LockIcon({ locked, color }: { locked: boolean; color: string }) {
   return (
@@ -67,6 +98,19 @@ export default function BudgetScreen() {
   const save = useSaveBudget();
   // Member context: every control is read-only; budget numbers may be masked.
   const { isReadOnly, budgetHidden } = useWalletContext();
+
+  // Email-sync connection (owner-only). The status is the data owner's account;
+  // members never see this section (gated by !isReadOnly below).
+  const gmailStatus = useGmailStatus().data ?? null;
+  const unlinkGmail = useUnlinkGmail();
+  const handleDisconnectEmail = () => {
+    confirmDestructive(
+      t('plan.disconnectConfirm'),
+      t('plan.disconnect'),
+      t('common.cancel'),
+      () => unlinkGmail.mutate(),
+    );
+  };
 
   // The manually-entered total is the cap; it is the max for every category
   // slider (min 0). `totalInput` mirrors the text field while editing.
@@ -402,6 +446,39 @@ export default function BudgetScreen() {
             })}
             <Text style={[styles.helpText, { color: Colors.muted }]}>{t('plan.languageHelp')}</Text>
           </View>
+
+          {/* Email sync — owner-only, shown once an account is actively linked.
+              Lets the user sever the connection so the backend stops reading
+              their email. Members never see this (their data owner's account). */}
+          {!isReadOnly && gmailStatus?.isActive && (
+            <View style={[styles.section, { backgroundColor: sectionBg }]}>
+              <Text style={[styles.sectionLabel, { color: Colors.muted }]}>{t('plan.emailSync')}</Text>
+              <View style={styles.accountRow}>
+                <Text style={[styles.accountLabel, { color: Colors.muted }]}>{t('plan.connectedEmail')}</Text>
+                <Text style={[styles.accountValue, { color: ink }]} numberOfLines={1}>{gmailStatus.email}</Text>
+              </View>
+              <Text style={[styles.helpText, { color: Colors.muted, marginTop: 0, marginBottom: 12 }]}>
+                {t('plan.emailSyncHelp')}
+              </Text>
+              <TouchableOpacity
+                style={[styles.signOutBtn, { borderColor: c.hair }]}
+                onPress={handleDisconnectEmail}
+                disabled={unlinkGmail.isPending}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel={t('plan.disconnect')}
+              >
+                {unlinkGmail.isPending ? (
+                  <ActivityIndicator color={Colors.neg} />
+                ) : (
+                  <Text style={[styles.signOutText, { color: Colors.neg }]}>{t('plan.disconnect')}</Text>
+                )}
+              </TouchableOpacity>
+              {unlinkGmail.isError && (
+                <Text style={[styles.helpText, { color: Colors.neg }]}>{t('plan.disconnectError')}</Text>
+              )}
+            </View>
+          )}
 
           <View style={[styles.section, { backgroundColor: sectionBg }]}>
             <Text style={[styles.sectionLabel, { color: Colors.muted }]}>{t('plan.account')}</Text>

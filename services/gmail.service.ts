@@ -25,3 +25,12 @@ export async function startEmailConnect(
 ): Promise<ConnectEmailResponse> {
   return apiClient.post<ConnectEmailResponse>('/auth/connect', { email, provider });
 }
+
+/**
+ * Disconnects the signed-in user's own Gmail account, stopping the backend
+ * sync workflow that reads their email. The server derives the user from the
+ * bearer token (the path is fixed at `/me`), so no id is sent or trusted.
+ */
+export async function unlinkMyGmail(): Promise<void> {
+  await apiClient.del<{ status: string; message: string }>('/gmail/unlink/me');
+}
