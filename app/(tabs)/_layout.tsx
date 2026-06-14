@@ -101,8 +101,15 @@ function WebLayout() {
             style={[webStyles.navItem]}
             onPress={() => router.push('/(tabs)/budget' as any)}
           >
-            <Icon name="settings" size={16} color={c.dim} strokeWidth={1.6} />
+            <Icon name="chart" size={16} color={c.dim} strokeWidth={1.6} />
             <Text style={[webStyles.navLabel, { color: c.dim }]}>{t('nav.plan')}</Text>
+          </Pressable>
+          <Pressable
+            style={[webStyles.navItem]}
+            onPress={() => router.push('/settings' as any)}
+          >
+            <Icon name="settings" size={16} color={c.dim} strokeWidth={1.6} />
+            <Text style={[webStyles.navLabel, { color: c.dim }]}>{t('nav.settings')}</Text>
           </Pressable>
           <Pressable style={[webStyles.navItem]} onPress={toggleDark}>
             <Icon name={isDark ? 'sun' : 'moon'} size={16} color={c.dim} strokeWidth={1.6} />
@@ -175,7 +182,7 @@ function MobileLayout() {
           </View>
         ),
       }} />
-      <Tabs.Screen name="budget"       options={{ title: t('nav.plan'),     tabBarIcon: (p) => <TabIcon name="settings" {...p} /> }} />
+      <Tabs.Screen name="budget"       options={{ title: t('nav.plan'),     tabBarIcon: (p) => <TabIcon name="chart" {...p} /> }} />
     </Tabs>
     </View>
   );

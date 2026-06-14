@@ -102,6 +102,11 @@ export default function RootLayout() {
             <Stack.Screen name="(auth)" />
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="onboarding" options={{ presentation: 'fullScreenModal' }} />
+            {/* Settings is opened from the top-bar avatar (a peer action, not a
+                content drill-down), so it cross-fades instead of the default
+                slide-from-right — matching the soft tab transition rather than
+                implying hierarchy. */}
+            <Stack.Screen name="settings" options={{ animation: 'fade' }} />
           </Stack>
           <StatusBar style="auto" />
         </ThemeProvider>

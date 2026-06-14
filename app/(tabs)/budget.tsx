@@ -8,9 +8,6 @@ import {
   Switch,
   ScrollView,
   RefreshControl,
-  ActivityIndicator,
-  Platform,
-  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path, Rect } from 'react-native-svg';
@@ -24,11 +21,7 @@ import { CategoryBadge } from '@/components/CategoryBadge';
 import { useCurrentBudget, useSaveBudget } from '@/hooks/useBudget';
 import { useWalletContext } from '@/hooks/use-wallets';
 import { MembersSection } from '@/components/MembersSection';
-import { useTenant } from '@/hooks/use-me';
-import { useGmailStatus } from '@/hooks/use-gmail-status';
-import { useUnlinkGmail } from '@/hooks/use-unlink-gmail';
-import { useUpdateLanguage } from '@/hooks/use-language';
-import { useTranslation, useMonthName, useCategoryLabel, SUPPORTED_LANGUAGES, LANGUAGE_LABELS } from '@/lib/i18n';
+import { useTranslation, useMonthName, useCategoryLabel } from '@/lib/i18n';
 import { queryClient } from '@/lib/query-client';
 import { budgetKeys } from '@/lib/query-keys';
 import type { Budget } from '@/types';
@@ -40,32 +33,6 @@ const EXPENSE_CATEGORIES = EXPENSE_CATEGORY_KEYS.map((k) => CATEGORIES[k]);
 
 const clamp = (value: number, max: number) => Math.max(0, Math.min(max, value));
 
-/**
- * Confirms a destructive action. Native uses `Alert.alert`; web (where
- * `Alert` is a no-op) falls through to `window.confirm`. Mirrors the
- * account-menu sign-out confirmation pattern.
- */
-function confirmDestructive(
-  message: string,
-  confirmLabel: string,
-  cancelLabel: string,
-  onConfirm: () => void,
-) {
-  if (Platform.OS === 'web') {
-    if (typeof window !== 'undefined' && window.confirm(message)) onConfirm();
-    return;
-  }
-  Alert.alert(
-    message,
-    undefined,
-    [
-      { text: cancelLabel, style: 'cancel' },
-      { text: confirmLabel, style: 'destructive', onPress: onConfirm },
-    ],
-    { cancelable: true },
-  );
-}
-
 function LockIcon({ locked, color }: { locked: boolean; color: string }) {
   return (
     <Svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
@@ -75,42 +42,18 @@ function LockIcon({ locked, color }: { locked: boolean; color: string }) {
   );
 }
 
-function CheckIcon({ color }: { color: string }) {
-  return (
-    <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
-      <Path d="M20 6 9 17l-5-5" />
-    </Svg>
-  );
-}
-
 export default function BudgetScreen() {
   const isDark = useAppStore((s) => s.isDark);
-  const signOut = useAppStore((s) => s.signOut);
-  const user = useTenant().data ?? null;
   const c = useThemeColors(isDark);
 
-  const { t, language } = useTranslation();
+  const { t } = useTranslation();
   const monthName = useMonthName();
   const categoryLabel = useCategoryLabel();
-  const updateLanguage = useUpdateLanguage();
 
   const { data: budget } = useCurrentBudget();
   const save = useSaveBudget();
   // Member context: every control is read-only; budget numbers may be masked.
   const { isReadOnly, budgetHidden } = useWalletContext();
-
-  // Email-sync connection (owner-only). The status is the data owner's account;
-  // members never see this section (gated by !isReadOnly below).
-  const gmailStatus = useGmailStatus().data ?? null;
-  const unlinkGmail = useUnlinkGmail();
-  const handleDisconnectEmail = () => {
-    confirmDestructive(
-      t('plan.disconnectConfirm'),
-      t('plan.disconnect'),
-      t('common.cancel'),
-      () => unlinkGmail.mutate(),
-    );
-  };
 
   // The manually-entered total is the cap; it is the max for every category
   // slider (min 0). `totalInput` mirrors the text field while editing.
@@ -423,80 +366,6 @@ export default function BudgetScreen() {
             ))}
           </View>}
 
-          {/* Language is a personal preference — editable for members too, not
-              gated by isReadOnly like the wallet's budget controls. */}
-          <View style={[styles.section, { backgroundColor: sectionBg }]}>
-            <Text style={[styles.sectionLabel, { color: Colors.muted }]}>{t('plan.language')}</Text>
-            {SUPPORTED_LANGUAGES.map((lang) => {
-              const active = language === lang;
-              return (
-                <TouchableOpacity
-                  key={lang}
-                  style={styles.langRow}
-                  onPress={() => { if (!active) updateLanguage.mutate(lang); }}
-                  disabled={active || updateLanguage.isPending}
-                  activeOpacity={0.7}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
-                >
-                  <Text style={[styles.langLabel, { color: ink }]}>{LANGUAGE_LABELS[lang].nativeLabel}</Text>
-                  {active && <CheckIcon color={Colors.accent} />}
-                </TouchableOpacity>
-              );
-            })}
-            <Text style={[styles.helpText, { color: Colors.muted }]}>{t('plan.languageHelp')}</Text>
-          </View>
-
-          {/* Email sync — owner-only, shown once an account is actively linked.
-              Lets the user sever the connection so the backend stops reading
-              their email. Members never see this (their data owner's account). */}
-          {!isReadOnly && gmailStatus?.isActive && (
-            <View style={[styles.section, { backgroundColor: sectionBg }]}>
-              <Text style={[styles.sectionLabel, { color: Colors.muted }]}>{t('plan.emailSync')}</Text>
-              <View style={styles.accountRow}>
-                <Text style={[styles.accountLabel, { color: Colors.muted }]}>{t('plan.connectedEmail')}</Text>
-                <Text style={[styles.accountValue, { color: ink }]} numberOfLines={1}>{gmailStatus.email}</Text>
-              </View>
-              <Text style={[styles.helpText, { color: Colors.muted, marginTop: 0, marginBottom: 12 }]}>
-                {t('plan.emailSyncHelp')}
-              </Text>
-              <TouchableOpacity
-                style={[styles.signOutBtn, { borderColor: c.hair }]}
-                onPress={handleDisconnectEmail}
-                disabled={unlinkGmail.isPending}
-                activeOpacity={0.7}
-                accessibilityRole="button"
-                accessibilityLabel={t('plan.disconnect')}
-              >
-                {unlinkGmail.isPending ? (
-                  <ActivityIndicator color={Colors.neg} />
-                ) : (
-                  <Text style={[styles.signOutText, { color: Colors.neg }]}>{t('plan.disconnect')}</Text>
-                )}
-              </TouchableOpacity>
-              {unlinkGmail.isError && (
-                <Text style={[styles.helpText, { color: Colors.neg }]}>{t('plan.disconnectError')}</Text>
-              )}
-            </View>
-          )}
-
-          <View style={[styles.section, { backgroundColor: sectionBg }]}>
-            <Text style={[styles.sectionLabel, { color: Colors.muted }]}>{t('plan.account')}</Text>
-            {user?.email && (
-              <View style={styles.accountRow}>
-                <Text style={[styles.accountLabel, { color: Colors.muted }]}>{t('plan.signedInAs')}</Text>
-                <Text style={[styles.accountValue, { color: ink }]}>{user.email}</Text>
-              </View>
-            )}
-            <TouchableOpacity
-              style={[styles.signOutBtn, { borderColor: c.hair }]}
-              onPress={() => { void signOut(); }}
-              activeOpacity={0.7}
-            >
-              <Text style={[styles.signOutText, { color: ink }]}>{t('plan.signOut')}</Text>
-            </TouchableOpacity>
-          </View>
-
           <View style={{ height: 40 }} />
         </View>
       </ScrollView>
@@ -580,30 +449,4 @@ const styles = StyleSheet.create({
   },
   toggleLabel: { fontSize: 14, fontFamily: 'InterMedium', marginBottom: 2 },
   toggleSub: { fontSize: 12, fontFamily: 'Inter' },
-  langRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 12,
-    borderBottomWidth: 0.5,
-    borderBottomColor: 'rgba(0,0,0,0.05)',
-  },
-  langLabel: { fontSize: 15, fontFamily: 'InterMedium' },
-  accountRow: { marginBottom: 14 },
-  accountLabel: {
-    fontSize: 11,
-    fontFamily: 'InterSemiBold',
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-    marginBottom: 4,
-  },
-  accountValue: { fontSize: 14, fontFamily: 'InterMedium' },
-  signOutBtn: {
-    height: 44,
-    borderRadius: 12,
-    borderWidth: 0.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  signOutText: { fontSize: 14, fontFamily: 'InterSemiBold' },
 });

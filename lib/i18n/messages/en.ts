@@ -33,6 +33,7 @@ export const en = {
     mintly: 'Mintly',
     alerts: 'Alerts',
     plan: 'Plan',
+    settings: 'Settings',
     overview: 'Overview',
     logOut: 'Log out',
     dashboard: 'Dashboard',
@@ -45,6 +46,13 @@ export const en = {
   topBar: {
     brand: 'Mintly',
     viewAlerts: 'View alerts',
+  },
+  settings: {
+    title: 'Account & Settings',
+    openSettings: 'Open settings',
+    appearance: 'APPEARANCE',
+    darkMode: 'Dark mode',
+    darkModeSub: 'Use a darker theme across the app.',
   },
   dashboard: {
     overview: 'OVERVIEW',

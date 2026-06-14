@@ -31,6 +31,7 @@ export const es: Messages = {
     mintly: 'Mintly',
     alerts: 'Alertas',
     plan: 'Plan',
+    settings: 'Ajustes',
     overview: 'Resumen',
     logOut: 'Cerrar sesión',
     dashboard: 'Panel',
@@ -43,6 +44,13 @@ export const es: Messages = {
   topBar: {
     brand: 'Mintly',
     viewAlerts: 'Ver alertas',
+  },
+  settings: {
+    title: 'Cuenta y ajustes',
+    openSettings: 'Abrir ajustes',
+    appearance: 'APARIENCIA',
+    darkMode: 'Modo oscuro',
+    darkModeSub: 'Usa un tema más oscuro en toda la app.',
   },
   dashboard: {
     overview: 'RESUMEN',

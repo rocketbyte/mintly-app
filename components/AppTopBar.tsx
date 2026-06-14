@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -11,7 +11,6 @@ import { useAlerts } from '@/hooks/use-alerts';
 import { useMe } from '@/hooks/use-me';
 import { selectUnreadAlerts, useAppStore } from '@/store';
 import { WalletSwitcher, walletDisplayName } from '@/components/WalletSwitcher';
-import { HeaderMenu } from '@/components/dashboard/HeaderMenu';
 
 function BellIcon({ color }: { color: string }) {
   return (
@@ -48,7 +47,6 @@ export function AppTopBar() {
   const { activeWallet, isReadOnly } = useWalletContext();
   const unread = selectUnreadAlerts(useAlerts());
   const displayName = useMe().data?.displayName ?? '';
-  const [menuVisible, setMenuVisible] = useState(false);
 
   const initials =
     displayName
@@ -92,8 +90,8 @@ export function AppTopBar() {
 
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={t('dashboard.openAccountMenu')}
-            onPress={() => setMenuVisible(true)}
+            accessibilityLabel={t('settings.openSettings')}
+            onPress={() => router.push('/settings' as never)}
             style={({ pressed }) => [styles.avatar, { backgroundColor: c.accent, opacity: pressed ? 0.85 : 1 }]}
           >
             <Text style={styles.avatarText}>{initials}</Text>
@@ -109,8 +107,6 @@ export function AppTopBar() {
           </Text>
         </View>
       )}
-
-      <HeaderMenu visible={menuVisible} onClose={() => setMenuVisible(false)} isDark={isDark} />
     </SafeAreaView>
   );
 }
