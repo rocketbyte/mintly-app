@@ -9,6 +9,7 @@ import { CategoryBadge } from '@/components/CategoryBadge';
 import { resolveCategory } from '@/constants/categories';
 import type { CategoryKey } from '@/constants/categories';
 import { useTranslation, useCategoryLabel, type TranslationKey } from '@/lib/i18n';
+import { PinIcon, RepeatIcon } from '@/components/icons';
 import type { SupportedCategory } from '@/types';
 
 /** Date-scope options. Ids match the screen's existing filter logic. */
@@ -17,43 +18,61 @@ export const DATE_FILTER_OPTIONS = [
   { id: '7d', labelKey: 'filters.last7days' },
   { id: '30d', labelKey: 'filters.last30days' },
   { id: 'mtd', labelKey: 'filters.thisMonth' },
+  { id: 'lastMonth', labelKey: 'filters.lastMonth' },
 ] as const satisfies ReadonlyArray<{ id: string; labelKey: TranslationKey }>;
 
 export type DateFilterId = (typeof DATE_FILTER_OPTIONS)[number]['id'];
+
+/** Transaction-type options: all rows, fixed expenses only, or recurrent only. */
+export const TYPE_FILTER_OPTIONS = [
+  { id: 'all', labelKey: 'filters.allTypes' },
+  { id: 'fixed', labelKey: 'filters.fixedExpenses' },
+  { id: 'recurrent', labelKey: 'filters.recurrent' },
+] as const satisfies ReadonlyArray<{ id: string; labelKey: TranslationKey }>;
+
+export type TypeFilterId = (typeof TYPE_FILTER_OPTIONS)[number]['id'];
 
 interface TransactionFiltersBarProps {
   isDark: boolean;
   dateFilter: string;
   catFilter: string;
+  typeFilter: string;
   supportedCategories: SupportedCategory[];
   onChangeDate: (id: DateFilterId) => void;
   onChangeCategory: (key: string) => void;
+  onChangeType: (id: TypeFilterId) => void;
 }
 
 /**
- * Mobile transaction filters: two compact dropdown pills (Date, Category) under
- * the search bar, each opening the shared bottom sheet. Replaces the previous
- * two stacked horizontal chip rows — the long category scroll in particular —
- * with one tidy row that reflects the active selection and clears in a tap.
+ * Mobile transaction filters: compact dropdown pills (Date, Category, Type)
+ * under the search bar, each opening the shared bottom sheet. Replaces the
+ * previous two stacked horizontal chip rows — the long category scroll in
+ * particular — with one tidy row that reflects the active selection and clears
+ * in a tap.
  */
 export function TransactionFiltersBar({
   isDark,
   dateFilter,
   catFilter,
+  typeFilter,
   supportedCategories,
   onChangeDate,
   onChangeCategory,
+  onChangeType,
 }: TransactionFiltersBarProps) {
   const t = useThemeColors(isDark);
   const { t: tr } = useTranslation();
   const categoryLabel = useCategoryLabel();
   const [dateOpen, setDateOpen] = useState(false);
   const [catOpen, setCatOpen] = useState(false);
+  const [typeOpen, setTypeOpen] = useState(false);
 
   const dateOption = DATE_FILTER_OPTIONS.find((o) => o.id === dateFilter) ?? DATE_FILTER_OPTIONS[3];
   const dateActive = dateFilter !== 'all';
   const catActive = catFilter !== 'all';
   const selectedCat = catActive ? resolveCategory(catFilter) : null;
+  const typeOption = TYPE_FILTER_OPTIONS.find((o) => o.id === typeFilter) ?? TYPE_FILTER_OPTIONS[0];
+  const typeActive = typeFilter !== 'all';
 
   return (
     <View style={styles.row}>
@@ -88,6 +107,28 @@ export function TransactionFiltersBar({
           )
         }
         label={selectedCat ? categoryLabel(selectedCat.key) : tr('filters.category')}
+      />
+
+      {/* Type pill (fixed / recurrent) */}
+      <FilterPill
+        t={t}
+        active={typeActive}
+        onPress={() => setTypeOpen(true)}
+        onClear={typeActive ? () => onChangeType('all') : undefined}
+        clearLabel={tr('filters.clearType')}
+        icon={
+          typeFilter === 'fixed' ? (
+            <PinIcon color={t.accent} size={15} />
+          ) : typeFilter === 'recurrent' ? (
+            <RepeatIcon color={t.accent} size={15} />
+          ) : (
+            <Svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke={t.dim} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+              <Path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3" />
+              <Path d="M1 14h6M9 8h6M17 16h6" />
+            </Svg>
+          )
+        }
+        label={typeActive ? tr(typeOption.labelKey) : tr('filters.type')}
       />
 
       {/* Date sheet */}
@@ -149,6 +190,33 @@ export function TransactionFiltersBar({
           ))}
         </Animated.ScrollView>
       </BottomSheet>
+
+      {/* Type sheet */}
+      <BottomSheet visible={typeOpen} onClose={() => setTypeOpen(false)} isDark={isDark}>
+        <SheetHeader t={t} label={tr('filters.type')} />
+        <Animated.View entering={FadeIn.duration(160)} style={styles.list}>
+          {TYPE_FILTER_OPTIONS.map((o) => (
+            <OptionRow
+              key={o.id}
+              t={t}
+              isDark={isDark}
+              label={tr(o.labelKey)}
+              selected={o.id === typeFilter}
+              onPress={() => {
+                onChangeType(o.id);
+                setTypeOpen(false);
+              }}
+              leading={
+                o.id === 'fixed' ? (
+                  <PinIcon color={o.id === typeFilter ? t.accent : t.dim} size={18} />
+                ) : o.id === 'recurrent' ? (
+                  <RepeatIcon color={o.id === typeFilter ? t.accent : t.dim} size={18} />
+                ) : undefined
+              }
+            />
+          ))}
+        </Animated.View>
+      </BottomSheet>
     </View>
   );
 }
@@ -168,9 +236,11 @@ interface FilterPillProps {
   icon: React.ReactNode;
   onPress: () => void;
   onClear?: () => void;
+  /** Accessibility label for the clear control; defaults to the category one. */
+  clearLabel?: string;
 }
 
-function FilterPill({ t, active, label, icon, onPress, onClear }: FilterPillProps) {
+function FilterPill({ t, active, label, icon, onPress, onClear, clearLabel }: FilterPillProps) {
   const { t: tr } = useTranslation();
   return (
     <Pressable
@@ -191,7 +261,7 @@ function FilterPill({ t, active, label, icon, onPress, onClear }: FilterPillProp
         {label}
       </Text>
       {onClear ? (
-        <Pressable onPress={onClear} hitSlop={8} accessibilityLabel={tr('filters.clearCategory')}>
+        <Pressable onPress={onClear} hitSlop={8} accessibilityLabel={clearLabel ?? tr('filters.clearCategory')}>
           <Svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
             <Path d="M18 6L6 18M6 6l12 12" />
           </Svg>
@@ -274,6 +344,8 @@ const styles = StyleSheet.create({
     borderRadius: 100,
     borderWidth: 0.5,
     maxWidth: '60%',
+    // Three pills share the row now — let each compress instead of overflowing.
+    flexShrink: 1,
   },
   pillPressed: { opacity: 0.6 },
   pillText: { fontSize: 13, fontFamily: 'InterMedium', flexShrink: 1 },

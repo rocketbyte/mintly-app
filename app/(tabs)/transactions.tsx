@@ -15,7 +15,7 @@ import {
   useDeleteTransaction,
 } from '@/hooks/use-transactions';
 import { fmt } from '@/components/primitives';
-import { format, subDays, startOfMonth, type Locale } from 'date-fns';
+import { format, subDays, startOfMonth, endOfMonth, subMonths, type Locale } from 'date-fns';
 import { es as esDateFns } from 'date-fns/locale';
 import { localDateOf, localTimeOf, toIsoDate } from '@/lib/period';
 import { useTranslation, useCategoryLabel } from '@/lib/i18n';
@@ -39,10 +39,13 @@ function weekdayDate(iso: string, locale?: Locale) {
 /**
  * Maps the screen's filter UI state to the server query params. Date ids map to
  * an inclusive [startDate, endDate] (YYYY-MM-DD); `all` omits the date bounds.
+ * The type filter maps to the flag params (`isFixedExpense` / `isRecurrent`);
+ * only `true` is ever sent — "all" simply omits both.
  */
 function buildTransactionFilters(
   dateFilter: string,
   catFilter: string,
+  typeFilter: string,
   search: string,
 ): TransactionQuery {
   const now = new Date();
@@ -57,12 +60,18 @@ function buildTransactionFilters(
   } else if (dateFilter === 'mtd') {
     startDate = toIsoDate(startOfMonth(now));
     endDate = toIsoDate(now);
+  } else if (dateFilter === 'lastMonth') {
+    const prev = subMonths(now, 1);
+    startDate = toIsoDate(startOfMonth(prev));
+    endDate = toIsoDate(endOfMonth(prev));
   }
   return {
     category: catFilter !== 'all' ? catFilter : undefined,
     search: search.trim() || undefined,
     startDate,
     endDate,
+    isFixedExpense: typeFilter === 'fixed' ? true : undefined,
+    isRecurrent: typeFilter === 'recurrent' ? true : undefined,
   };
 }
 
@@ -77,14 +86,15 @@ export default function TransactionsScreen() {
 
   const [dateFilter, setDateFilter] = useState('mtd');
   const [catFilter,  setCatFilter]  = useState('all');
+  const [typeFilter, setTypeFilter] = useState('all');
   const [query,      setQuery]      = useState('');
   const debouncedQuery = useDebouncedValue(query, 250);
 
   // Server-side filter params; changing any starts a fresh paginated query that
   // fetches only matching rows (no client-side over-fetch + in-memory filtering).
   const filters = useMemo(
-    () => buildTransactionFilters(dateFilter, catFilter, debouncedQuery),
-    [dateFilter, catFilter, debouncedQuery],
+    () => buildTransactionFilters(dateFilter, catFilter, typeFilter, debouncedQuery),
+    [dateFilter, catFilter, typeFilter, debouncedQuery],
   );
 
   const { transactions, fetchNextPage, hasNextPage, isFetchingNextPage } = useTransactions(filters);
@@ -184,9 +194,11 @@ export default function TransactionsScreen() {
           isDark={isDark}
           dateFilter={dateFilter}
           catFilter={catFilter}
+          typeFilter={typeFilter}
           supportedCategories={supportedCategories}
           onChangeDate={setDateFilter}
           onChangeCategory={setCatFilter}
+          onChangeType={setTypeFilter}
         />
       </View>
 

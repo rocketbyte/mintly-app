@@ -15,6 +15,8 @@ export interface TransactionQuery {
   search?: string;
   startDate?: string;
   endDate?: string;
+  isFixedExpense?: boolean;
+  isRecurrent?: boolean;
   limit?: number;
   offset?: number;
 }
@@ -30,6 +32,8 @@ export async function getTransactions(params?: TransactionQuery): Promise<Transa
   if (params?.search) search.set('search', params.search);
   if (params?.startDate) search.set('startDate', params.startDate);
   if (params?.endDate) search.set('endDate', params.endDate);
+  if (params?.isFixedExpense != null) search.set('isFixedExpense', String(params.isFixedExpense));
+  if (params?.isRecurrent != null) search.set('isRecurrent', String(params.isRecurrent));
   if (params?.limit != null) search.set('limit', String(params.limit));
   if (params?.offset != null) search.set('offset', String(params.offset));
 
