@@ -13,6 +13,7 @@ import {
   AppearanceSection,
   LanguageSection,
   EmailSyncSection,
+  SenderWatchlistSection,
 } from '@/components/settings/sections';
 
 /**
@@ -51,6 +52,7 @@ export default function SettingsScreen() {
           <AppearanceSection isDark={isDark} />
           <LanguageSection isDark={isDark} />
           <EmailSyncSection isDark={isDark} />
+          <SenderWatchlistSection isDark={isDark} />
           <View style={{ height: 40 }} />
         </View>
       </ScrollView>

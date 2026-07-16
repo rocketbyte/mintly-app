@@ -1,5 +1,5 @@
-import React from 'react';
-import { ActivityIndicator, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
+import React, { useState } from 'react';
+import { ActivityIndicator, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { Colors } from '@/constants/colors';
@@ -10,6 +10,7 @@ import { useWalletContext } from '@/hooks/use-wallets';
 import { useGmailStatus } from '@/hooks/use-gmail-status';
 import { useUnlinkGmail } from '@/hooks/use-unlink-gmail';
 import { useUpdateLanguage } from '@/hooks/use-language';
+import { useSenders, useAddSender, useRemoveSender } from '@/hooks/use-senders';
 import { useTranslation, SUPPORTED_LANGUAGES, LANGUAGE_LABELS } from '@/lib/i18n';
 import { confirmDestructive } from '@/lib/confirm';
 
@@ -162,6 +163,113 @@ export function EmailSyncSection({ isDark }: SectionProps) {
   );
 }
 
+/**
+ * The tenant's watched bank senders. Only email from these senders is analyzed
+ * for transactions, so the section warns loudly when the list is empty (which
+ * pauses detection entirely). Writes are owner-only; members can look but the
+ * add/remove controls are hidden (the API also rejects member writes).
+ */
+export function SenderWatchlistSection({ isDark }: SectionProps) {
+  const c = useThemeColors(isDark);
+  const { t } = useTranslation();
+  const { isReadOnly } = useWalletContext();
+  const senders = useSenders();
+  const addSender = useAddSender();
+  const removeSender = useRemoveSender();
+  const [value, setValue] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = () => {
+    const trimmed = value.trim();
+    if (!trimmed || addSender.isPending) return;
+    setError(null);
+    addSender.mutate(trimmed, {
+      onSuccess: () => setValue(''),
+      onError: (err) => {
+        setError(
+          (err as { status?: number }).status === 400
+            ? t('senders.invalidValue')
+            : t('senders.addError'),
+        );
+      },
+    });
+  };
+
+  const list = senders.data ?? [];
+
+  return (
+    <View style={[styles.section, { backgroundColor: c.card, borderColor: c.hair }]}>
+      <Text style={[styles.sectionLabel, { color: Colors.muted }]}>{t('senders.title')}</Text>
+      <Text style={[styles.helpText, { color: Colors.muted, marginTop: 0, marginBottom: 12 }]}>
+        {t('senders.help')}
+      </Text>
+
+      {!senders.isLoading && list.length === 0 && (
+        <View style={styles.senderWarning}>
+          <Text style={[styles.senderWarningText, { color: '#8A5A00' }]}>
+            {t('senders.emptyWarning')}
+          </Text>
+        </View>
+      )}
+
+      {list.map((sender) => (
+        <View key={sender.id} style={[styles.senderRow, { borderBottomColor: c.hair }]}>
+          <Text style={[styles.senderValue, { color: c.ink }]} numberOfLines={1}>
+            {sender.value}
+          </Text>
+          <Text style={[styles.senderKind, { color: Colors.muted }]}>
+            {sender.kind === 'domain' ? t('senders.kindDomain') : t('senders.kindAddress')}
+          </Text>
+          {!isReadOnly && (
+            <TouchableOpacity
+              onPress={() => removeSender.mutate(sender.id)}
+              disabled={removeSender.isPending}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityRole="button"
+              accessibilityLabel={t('senders.remove', { value: sender.value })}
+            >
+              <Text style={{ color: Colors.neg, fontSize: 15 }}>✕</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      ))}
+
+      {!isReadOnly && (
+        <>
+          <View style={styles.senderAddRow}>
+            <TextInput
+              style={[styles.senderInput, { color: c.ink, borderColor: c.hair }]}
+              placeholder={t('senders.placeholder')}
+              placeholderTextColor={Colors.muted}
+              value={value}
+              onChangeText={(text) => { setValue(text); if (error) setError(null); }}
+              onSubmitEditing={submit}
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="email-address"
+              accessibilityLabel={t('senders.placeholder')}
+            />
+            <TouchableOpacity
+              style={[styles.senderAddBtn, { backgroundColor: Colors.accent, opacity: value.trim() ? 1 : 0.5 }]}
+              onPress={submit}
+              disabled={!value.trim() || addSender.isPending}
+              accessibilityRole="button"
+              accessibilityLabel={t('senders.add')}
+            >
+              {addSender.isPending ? (
+                <ActivityIndicator color="#FFF" size="small" />
+              ) : (
+                <Text style={styles.senderAddBtnText}>{t('senders.add')}</Text>
+              )}
+            </TouchableOpacity>
+          </View>
+          {error && <Text style={[styles.helpText, { color: Colors.neg }]}>{error}</Text>}
+        </>
+      )}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   section: {
     borderRadius: 16,
@@ -189,4 +297,38 @@ const styles = StyleSheet.create({
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4 },
   toggleLabel: { fontSize: 14, fontFamily: 'InterMedium', marginBottom: 2 },
   toggleSub: { fontSize: 12, fontFamily: 'Inter' },
+  senderWarning: {
+    backgroundColor: 'rgba(230, 160, 30, 0.14)',
+    borderRadius: 10,
+    padding: 12,
+    marginBottom: 12,
+  },
+  senderWarningText: { fontSize: 12, fontFamily: 'InterMedium', lineHeight: 17 },
+  senderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 10,
+    borderBottomWidth: 0.5,
+  },
+  senderValue: { flex: 1, fontSize: 14, fontFamily: 'InterMedium' },
+  senderKind: { fontSize: 11, fontFamily: 'Inter', textTransform: 'lowercase' },
+  senderAddRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  senderInput: {
+    flex: 1,
+    height: 40,
+    borderRadius: 10,
+    borderWidth: 0.5,
+    paddingHorizontal: 12,
+    fontSize: 14,
+    fontFamily: 'Inter',
+  },
+  senderAddBtn: {
+    height: 40,
+    borderRadius: 10,
+    paddingHorizontal: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  senderAddBtnText: { color: '#FFF', fontSize: 13, fontFamily: 'InterSemiBold' },
 });

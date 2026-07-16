@@ -3,7 +3,9 @@ import {
   View,
   Text,
   StyleSheet,
+  TextInput,
   TouchableOpacity,
+  ActivityIndicator,
   Dimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -12,6 +14,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Colors } from '@/constants/colors';
 import { useTranslation, type TranslationKey } from '@/lib/i18n';
 import { useAppStore } from '@/store';
+import { useAddSender } from '@/hooks/use-senders';
+import type { WatchedSender } from '@/services';
 
 const { width } = Dimensions.get('window');
 
@@ -23,12 +27,91 @@ const STEP_VISUALS: {
   titleKey: TranslationKey;
   subKey: TranslationKey;
   hasActions?: boolean;
+  hasSenders?: boolean;
 }[] = [
   { emoji: '✨', color: '#8B6F47', titleKey: 'onboarding.step1Title', subKey: 'onboarding.step1Sub' },
   { emoji: '📧', color: '#5C7A9A', titleKey: 'onboarding.step2Title', subKey: 'onboarding.step2Sub', hasActions: true },
+  { emoji: '🏦', color: '#9A7A5C', titleKey: 'onboarding.sendersTitle', subKey: 'onboarding.sendersSub', hasSenders: true },
   { emoji: '💬', color: '#7A5C9A', titleKey: 'onboarding.step3Title', subKey: 'onboarding.step3Sub' },
   { emoji: '📊', color: '#5C9A8A', titleKey: 'onboarding.step4Title', subKey: 'onboarding.step4Sub' },
 ];
+
+/**
+ * Bank-senders capture inside onboarding: each submitted address/domain is
+ * saved to the watchlist immediately (`source: onboarding`) and shown as a
+ * chip. Only email from watched senders is analyzed, so this step is what
+ * turns transaction detection on for a brand-new account.
+ */
+function SenderCapture({ color }: { color: string }) {
+  const { t } = useTranslation();
+  const addSender = useAddSender('onboarding');
+  const [value, setValue] = useState('');
+  const [added, setAdded] = useState<WatchedSender[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = () => {
+    const trimmed = value.trim();
+    if (!trimmed || addSender.isPending) return;
+    setError(null);
+    addSender.mutate(trimmed, {
+      onSuccess: (sender) => {
+        setAdded((current) =>
+          current.some((s) => s.id === sender.id) ? current : [...current, sender],
+        );
+        setValue('');
+      },
+      onError: (err) => {
+        setError(
+          (err as { status?: number }).status === 400
+            ? t('senders.invalidValue')
+            : t('senders.addError'),
+        );
+      },
+    });
+  };
+
+  return (
+    <View style={styles.senderCapture}>
+      <View style={styles.senderInputRow}>
+        <TextInput
+          style={[styles.senderInput, { borderColor: color }]}
+          placeholder={t('senders.placeholder')}
+          placeholderTextColor={Colors.muted}
+          value={value}
+          onChangeText={(text) => { setValue(text); if (error) setError(null); }}
+          onSubmitEditing={submit}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="email-address"
+          accessibilityLabel={t('senders.placeholder')}
+        />
+        <TouchableOpacity
+          style={[styles.senderAddBtn, { backgroundColor: color, opacity: value.trim() ? 1 : 0.5 }]}
+          onPress={submit}
+          disabled={!value.trim() || addSender.isPending}
+          accessibilityRole="button"
+          accessibilityLabel={t('senders.add')}
+        >
+          {addSender.isPending ? (
+            <ActivityIndicator color="#FFF" size="small" />
+          ) : (
+            <Text style={styles.senderAddText}>{t('senders.add')}</Text>
+          )}
+        </TouchableOpacity>
+      </View>
+      {error && <Text style={styles.senderError}>{error}</Text>}
+      <View style={styles.senderChips}>
+        {added.map((sender) => (
+          <View key={sender.id} style={[styles.senderChip, { borderColor: color }]}>
+            <Text style={[styles.senderChipText, { color }]} numberOfLines={1}>
+              ✓ {sender.value}
+            </Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
 
 export default function OnboardingScreen() {
   const [step, setStep] = useState(0);
@@ -62,6 +145,8 @@ export default function OnboardingScreen() {
         <Text style={[styles.stepSubtitle, { color: Colors.muted }]}>
           {t(current.subKey)}
         </Text>
+
+        {current.hasSenders && <SenderCapture color={current.color} />}
 
         {current.hasActions && (
           <View style={styles.connectBtns}>
@@ -184,4 +269,40 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: 'InterSemiBold',
   },
+  senderCapture: { alignSelf: 'stretch', marginTop: 28 },
+  senderInputRow: { flexDirection: 'row', gap: 8 },
+  senderInput: {
+    flex: 1,
+    height: 46,
+    borderWidth: 1.5,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    fontSize: 15,
+    fontFamily: 'Inter',
+    color: Colors.ink,
+  },
+  senderAddBtn: {
+    height: 46,
+    borderRadius: 14,
+    paddingHorizontal: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  senderAddText: { color: '#FFF', fontSize: 14, fontFamily: 'InterSemiBold' },
+  senderError: { color: '#B5483C', fontSize: 12, fontFamily: 'Inter', marginTop: 8 },
+  senderChips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 14,
+    justifyContent: 'center',
+  },
+  senderChip: {
+    borderWidth: 1,
+    borderRadius: 100,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    maxWidth: '100%',
+  },
+  senderChipText: { fontSize: 13, fontFamily: 'InterMedium' },
 });

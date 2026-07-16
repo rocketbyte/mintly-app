@@ -7,3 +7,4 @@ export * from './budgets.service';
 export * from './alerts.service';
 export * from './analysis.service';
 export * from './wallets.service';
+export * from './senders.service';

@@ -74,3 +74,8 @@ export const gmailKeys = {
   all: ['gmail'] as const,
   statusMe: () => [...gmailKeys.all, 'status', 'me'] as const,
 };
+
+export const senderKeys = {
+  all: ['senders'] as const,
+  list: () => [...senderKeys.all, 'list'] as const,
+};
