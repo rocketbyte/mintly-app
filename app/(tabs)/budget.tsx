@@ -71,7 +71,7 @@ export default function BudgetScreen() {
 
   const bg = isDark ? Colors.backgroundDark : Colors.background;
   const ink = isDark ? Colors.inkDark : Colors.ink;
-  const sectionBg = isDark ? '#1A1A1A' : '#FFF';
+  const sectionBg = c.card;
 
   const totalSpent = budget?.totalSpent ?? 0;
   const remaining = total - totalSpent;
@@ -196,7 +196,7 @@ export default function BudgetScreen() {
       >
         <View style={styles.inner}>
           {budget?.isCarriedForward && (
-            <View style={[styles.banner, { backgroundColor: isDark ? '#23211B' : '#F4EEDF' }]}>
+            <View style={[styles.banner, { backgroundColor: c.warnBg }]}>
               <Text style={[styles.bannerText, { color: ink }]}>
                 {t('plan.carriedOver', { month: monthLabel })}
               </Text>
@@ -204,7 +204,7 @@ export default function BudgetScreen() {
           )}
 
           {save.isError && (
-            <View style={[styles.banner, { backgroundColor: isDark ? '#3A2222' : '#F6E2E2' }]}>
+            <View style={[styles.banner, { backgroundColor: c.negBg }]}>
               <Text style={[styles.bannerText, { color: Colors.neg }]}>
                 {t('plan.saveError')}
               </Text>
@@ -267,7 +267,7 @@ export default function BudgetScreen() {
             </View>
             {budgetHidden && (
               <View style={styles.maskedRow}>
-                <View style={[styles.maskedBarTrack, styles.maskedBarFlex, { backgroundColor: isDark ? 'rgba(245,241,232,0.12)' : '#E5DDD0' }]}>
+                <View style={[styles.maskedBarTrack, styles.maskedBarFlex, { backgroundColor: c.track }]}>
                   <View style={[styles.maskedBarFill, { backgroundColor: Colors.accent, width: `${Math.min(100, budget?.progressPercent ?? 0)}%` }]} />
                 </View>
                 <Text style={[styles.maskedPercent, { color: (budget?.progressPercent ?? 0) > 100 ? Colors.neg : Colors.muted }]}>
@@ -302,7 +302,7 @@ export default function BudgetScreen() {
               return (
                 <View key={cat.key} style={styles.catRow}>
                   <View style={styles.catHeader}>
-                    <CategoryBadge category={cat.key} size={36} radius={10} />
+                    <CategoryBadge category={cat.key} size={36} radius={10} dark={isDark} />
                     <Text style={[styles.catName, { color: ink }]}>{categoryLabel(cat.key)}</Text>
                     <Text style={[styles.catValue, { color: ink }]}>
                       {budgetHidden ? '•••' : fmt(value, { cents: false })}
@@ -310,7 +310,7 @@ export default function BudgetScreen() {
                   </View>
                   {budgetHidden ? (
                     <View style={styles.maskedRow}>
-                      <View style={[styles.maskedBarTrack, styles.maskedBarFlex, { backgroundColor: isDark ? 'rgba(245,241,232,0.12)' : '#E5DDD0' }]}>
+                      <View style={[styles.maskedBarTrack, styles.maskedBarFlex, { backgroundColor: c.track }]}>
                         <View style={[styles.maskedBarFill, { backgroundColor: cat.color, width: `${Math.min(100, serverCat?.progressPercent ?? 0)}%` }]} />
                       </View>
                       <Text style={[styles.maskedPercent, { color: (serverCat?.progressPercent ?? 0) > 100 ? Colors.neg : Colors.muted }]}>
@@ -328,7 +328,7 @@ export default function BudgetScreen() {
                     onSlidingComplete={(v) => commitCat(cat.key, v)}
                     fillColor={cat.color}
                     thumbColor={cat.color}
-                    trackColor={isDark ? 'rgba(245,241,232,0.12)' : '#E5DDD0'}
+                    trackColor={c.track}
                   />
                   )}
                 </View>
@@ -381,7 +381,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 12,
     borderBottomWidth: 0.5,
-    borderBottomColor: 'rgba(139,111,71,0.15)',
+    borderBottomColor: 'rgba(18,38,30,0.08)',
   },
   navTitle: { fontSize: 16, fontFamily: 'InterSemiBold' },
   content: { padding: 16 },

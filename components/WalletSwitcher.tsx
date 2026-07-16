@@ -51,7 +51,7 @@ export function WalletSwitcher({ isDark }: { isDark: boolean }) {
   const { wallets, activeWallet, canSwitch, switchWallet } = useWalletContext();
   const [open, setOpen] = useState(false);
 
-  const pillBg = isDark ? 'rgba(139,111,71,0.18)' : '#F3EDE2';
+  const pillBg = c.accentTint;
 
   // Single-wallet users get a non-interactive label — informative, no picker.
   if (!canSwitch) {
@@ -101,7 +101,7 @@ export function WalletSwitcher({ isDark }: { isDark: boolean }) {
                   styles.row,
                   {
                     backgroundColor: active
-                      ? isDark ? 'rgba(139,111,71,0.18)' : '#F3EDE2'
+                      ? c.accentTint
                       : pressed ? (isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)') : 'transparent',
                     borderColor: c.hair,
                   },
@@ -148,7 +148,7 @@ export function ReadOnlyBanner({ isDark }: { isDark: boolean }) {
   // when the banner is actually visible; sibling SafeAreaViews below adjust
   // to zero automatically (safe-area-context measures actual intersection).
   return (
-    <SafeAreaView edges={['top']} style={{ backgroundColor: isDark ? 'rgba(139,111,71,0.22)' : '#F3EDE2' }}>
+    <SafeAreaView edges={['top']} style={{ backgroundColor: c.accentTint }}>
       <View style={[styles.banner, { borderColor: c.hair }]}>
         <WalletIcon color={c.accent} />
         <Text style={[styles.bannerText, { color: c.ink }]} numberOfLines={1}>

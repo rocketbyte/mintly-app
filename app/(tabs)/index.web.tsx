@@ -12,14 +12,37 @@ import { MobileDashboard } from '@/components/dashboard/MobileDashboard';
 import { useDashboardData } from '@/hooks/use-dashboard-data';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { useLatestMonthlyAnalysis } from '@/hooks/use-latest-monthly-analysis';
-import { describePeriod, describePeriodLong } from '@/lib/period';
+import { format } from 'date-fns';
+import { es as esDateFns } from 'date-fns/locale';
+import { describePeriod, describePeriodLong, localDateOf, toIsoDate, type DatePeriod } from '@/lib/period';
 import { useTranslation, useCategoryLabel } from '@/lib/i18n';
-import type { BudgetCategory } from '@/types';
+import type { BudgetCategory, Transaction } from '@/types';
 
-const TREND = [
-  120, 95, 180, 210, 145, 130, 95, 220, 310, 180, 205, 135, 185, 415, 155,
-  112, 98, 205, 240, 175, 130, 115, 92, 87, 175, 238, 205, 95, 145, 125,
-];
+/**
+ * Real daily expense totals across the dashboard period (up to today). The
+ * dashboard query returns the whole period (limit 200), so summing client-side
+ * is faithful for personal volumes; days without spending plot as zero.
+ */
+function dailySpendSeries(transactions: Transaction[], period: DatePeriod) {
+  const today = toIsoDate(new Date());
+  const end = period.endDate < today ? period.endDate : today;
+  const days: string[] = [];
+  let cursor = Date.UTC(+period.startDate.slice(0, 4), +period.startDate.slice(5, 7) - 1, +period.startDate.slice(8, 10));
+  const endMs = Date.UTC(+end.slice(0, 4), +end.slice(5, 7) - 1, +end.slice(8, 10));
+  while (cursor <= endMs && days.length < 92) {
+    days.push(new Date(cursor).toISOString().slice(0, 10));
+    cursor += 86_400_000;
+  }
+  const totals = new Map<string, number>();
+  for (const tx of transactions) {
+    if (tx.amount >= 0) continue;
+    const day = localDateOf(tx.transactionDate);
+    totals.set(day, (totals.get(day) ?? 0) + Math.abs(tx.amount));
+  }
+  const points = days.map((d) => totals.get(d) ?? 0);
+  // AreaChart needs at least two points to draw a segment.
+  return { days, points: points.length === 1 ? [points[0], points[0]] : points };
+}
 
 export default function DashboardScreenWeb() {
   const { isDesktop } = useBreakpoint();
@@ -36,7 +59,7 @@ function DesktopDashboard() {
         <LinkGmailCard isDark={data.isDark} />
         <KpiRow data={data} />
         <View style={styles.row2}>
-          <ChartCard isDark={data.isDark} />
+          <ChartCard data={data} />
           <AiNote isDark={data.isDark} />
         </View>
         <View style={styles.row2}>
@@ -70,11 +93,11 @@ function TopBar({ data }: TopBarProps) {
       <View style={styles.topBarActions}>
         <PeriodPicker isDark={data.isDark} period={data.period} onChange={data.setPeriod} />
         <Pressable
-          style={[styles.addBtn, { backgroundColor: c.ink }]}
+          style={[styles.addBtn, { backgroundColor: c.accent }]}
           onPress={() => router.push('/(tabs)/chat' as any)}
         >
-          <Text style={{ color: c.bg, fontSize: 14 }}>+</Text>
-          <Text style={[styles.addBtnText, { color: c.bg }]}>{t('dashboard.addExpense')}</Text>
+          <Text style={{ color: '#FFF', fontSize: 14 }}>+</Text>
+          <Text style={[styles.addBtnText, { color: '#FFF' }]}>{t('dashboard.addExpense')}</Text>
         </Pressable>
       </View>
     </View>
@@ -103,7 +126,7 @@ function KpiRow({ data }: KpiRowProps) {
       label: t('dashboard.income'),
       value: fmt(balance?.credits ?? 0, { cents: false }),
       sub: `${periodLabel}`,
-      color: c.ink,
+      color: c.pos,
     },
     {
       label: t('dashboard.expenses'),
@@ -127,29 +150,38 @@ function KpiRow({ data }: KpiRowProps) {
   );
 }
 
-function ChartCard({ isDark }: ThemeProps) {
-  const c = useThemeColors(isDark);
-  const { t } = useTranslation();
-  const fill = isDark ? 'rgba(184,150,107,0.18)' : 'rgba(139,111,71,0.14)';
+function ChartCard({ data }: { data: ReturnType<typeof useDashboardData> }) {
+  const c = useThemeColors(data.isDark);
+  const { t, language } = useTranslation();
+  const dfnsLocale = language === 'es' ? esDateFns : undefined;
   const [chartWidth, setChartWidth] = React.useState(0);
+  const { days, points } = React.useMemo(
+    () => dailySpendSeries(data.transactions, data.period),
+    [data.transactions, data.period],
+  );
+  const labelFor = (iso: string) =>
+    format(new Date(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)), 'MMM d', { locale: dfnsLocale });
+  const labelDays = [0, Math.floor(days.length / 3), Math.floor((2 * days.length) / 3), days.length - 1]
+    .filter((v, i, arr) => v >= 0 && arr.indexOf(v) === i)
+    .map((i) => days[i]);
   return (
     <View style={[styles.chartCard, { backgroundColor: c.card, borderColor: c.hair }]}>
       <View style={styles.cardHeader}>
         <Text style={[styles.cardTitle, { color: c.ink }]}>{t('dashboard.dailySpend')}</Text>
-        <Text style={[styles.cardSub, { color: c.dim, fontFamily: 'JetBrainsMono' }]}>{t('dashboard.days30')}</Text>
+        <Text style={[styles.cardSub, { color: c.dim, fontFamily: 'JetBrainsMono' }]}>{describePeriod(data.period)}</Text>
       </View>
       <View
         style={{ width: '100%' }}
         onLayout={(e) => setChartWidth(e.nativeEvent.layout.width)}
       >
-        {chartWidth > 0 && (
-          <AreaChart points={TREND} width={chartWidth} height={160} color={c.accent} fill={fill} />
+        {chartWidth > 0 && days.length > 0 && (
+          <AreaChart points={points} width={chartWidth} height={160} color={c.accent} fill={c.accentTint} />
         )}
       </View>
       <View style={styles.chartLabels}>
-        {['Mar 20', 'Apr 1', 'Apr 10', t('common.today')].map((label) => (
-          <Text key={label} style={[styles.chartLabel, { color: c.dim, fontFamily: 'JetBrainsMono' }]}>
-            {label}
+        {labelDays.map((day) => (
+          <Text key={day} style={[styles.chartLabel, { color: c.dim, fontFamily: 'JetBrainsMono' }]}>
+            {labelFor(day)}
           </Text>
         ))}
       </View>
@@ -217,7 +249,7 @@ function CategoriesCard({ isDark, categories }: CategoriesCardProps) {
   const c = useThemeColors(isDark);
   const { t } = useTranslation();
   const categoryLabel = useCategoryLabel();
-  const barBg = isDark ? 'rgba(245,241,232,0.06)' : '#EEE8DF';
+  const barBg = c.track;
 
   return (
     <View style={[styles.halfCard, { backgroundColor: c.card, borderColor: c.hair }]}>

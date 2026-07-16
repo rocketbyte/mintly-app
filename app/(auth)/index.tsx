@@ -122,12 +122,12 @@ export default function AuthScreen() {
 
           <View style={styles.fieldBlock}>
             <TouchableOpacity
-              style={[styles.submitBtn, { backgroundColor: c.ink, opacity: form.step ? 0.7 : 1 }]}
+              style={[styles.submitBtn, { backgroundColor: c.accent, opacity: form.step ? 0.7 : 1 }]}
               onPress={form.submit}
               disabled={!!form.step}
               activeOpacity={0.85}
             >
-              <Text style={[styles.submitBtnText, { color: c.bg }]}>{submitLabel}</Text>
+              <Text style={[styles.submitBtnText, { color: '#FFF' }]}>{submitLabel}</Text>
             </TouchableOpacity>
           </View>
 
@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
   errorText: {
     fontSize: 12.5,
     fontFamily: 'InterMedium',
-    color: '#9A5C5C',
+    color: '#D25459',
     marginTop: -4,
     marginBottom: 10,
     marginLeft: 2,

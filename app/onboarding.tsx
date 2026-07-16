@@ -29,11 +29,11 @@ const STEP_VISUALS: {
   hasActions?: boolean;
   hasSenders?: boolean;
 }[] = [
-  { emoji: '✨', color: '#8B6F47', titleKey: 'onboarding.step1Title', subKey: 'onboarding.step1Sub' },
-  { emoji: '📧', color: '#5C7A9A', titleKey: 'onboarding.step2Title', subKey: 'onboarding.step2Sub', hasActions: true },
-  { emoji: '🏦', color: '#9A7A5C', titleKey: 'onboarding.sendersTitle', subKey: 'onboarding.sendersSub', hasSenders: true },
-  { emoji: '💬', color: '#7A5C9A', titleKey: 'onboarding.step3Title', subKey: 'onboarding.step3Sub' },
-  { emoji: '📊', color: '#5C9A8A', titleKey: 'onboarding.step4Title', subKey: 'onboarding.step4Sub' },
+  { emoji: '✨', color: '#0C8A62', titleKey: 'onboarding.step1Title', subKey: 'onboarding.step1Sub' },
+  { emoji: '📧', color: '#4C7FD0', titleKey: 'onboarding.step2Title', subKey: 'onboarding.step2Sub', hasActions: true },
+  { emoji: '🏦', color: '#3D9E96', titleKey: 'onboarding.sendersTitle', subKey: 'onboarding.sendersSub', hasSenders: true },
+  { emoji: '💬', color: '#9E5FD0', titleKey: 'onboarding.step3Title', subKey: 'onboarding.step3Sub' },
+  { emoji: '📊', color: '#2EA8C9', titleKey: 'onboarding.step4Title', subKey: 'onboarding.step4Sub' },
 ];
 
 /**
@@ -169,7 +169,7 @@ export default function OnboardingScreen() {
             style={[
               styles.dot,
               {
-                backgroundColor: i === step ? current.color : (isDark ? '#333' : '#DDD'),
+                backgroundColor: i === step ? current.color : (isDark ? Colors.trackDark : Colors.track),
                 width: i === step ? 20 : 8,
               },
             ]}
@@ -289,7 +289,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   senderAddText: { color: '#FFF', fontSize: 14, fontFamily: 'InterSemiBold' },
-  senderError: { color: '#B5483C', fontSize: 12, fontFamily: 'Inter', marginTop: 8 },
+  senderError: { color: '#D25459', fontSize: 12, fontFamily: 'Inter', marginTop: 8 },
   senderChips: {
     flexDirection: 'row',
     flexWrap: 'wrap',

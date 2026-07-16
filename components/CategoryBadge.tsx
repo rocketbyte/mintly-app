@@ -10,6 +10,8 @@ interface CategoryBadgeProps {
   size?: number;
   /** Corner radius in px. */
   radius?: number;
+  /** Dark mode: tint becomes the category color at low alpha instead of the light pastel. */
+  dark?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -19,13 +21,14 @@ interface CategoryBadgeProps {
  * the transactions list both render through this component, backed by the
  * single `CATEGORIES` map, so the same category always looks identical.
  */
-export function CategoryBadge({ category, size = 40, radius = 12, style }: CategoryBadgeProps) {
+export function CategoryBadge({ category, size = 40, radius = 12, dark = false, style }: CategoryBadgeProps) {
   const cat = resolveCategory(category);
+  const tint = dark ? `${cat.color}2E` : cat.tint;
   return (
     <View
       style={[
         styles.tile,
-        { width: size, height: size, borderRadius: radius, backgroundColor: cat.tint },
+        { width: size, height: size, borderRadius: radius, backgroundColor: tint },
         style,
       ]}
     >

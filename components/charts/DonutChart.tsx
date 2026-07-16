@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
+import { Colors } from '@/constants/colors';
 
 interface Segment {
   value: number;
@@ -13,6 +14,8 @@ interface DonutChartProps {
   size?: number;
   thickness?: number;
   center?: React.ReactNode;
+  /** Empty-track ring color; pass the theme `track` token for dark mode. */
+  trackColor?: string;
 }
 
 export const DonutChart: React.FC<DonutChartProps> = ({
@@ -20,6 +23,7 @@ export const DonutChart: React.FC<DonutChartProps> = ({
   size = 180,
   thickness = 22,
   center,
+  trackColor = Colors.track,
 }) => {
   const r = (size - thickness) / 2;
   const cx = size / 2;
@@ -32,7 +36,7 @@ export const DonutChart: React.FC<DonutChartProps> = ({
   return (
     <View style={{ width: size, height: size }}>
       <Svg width={size} height={size} style={{ transform: [{ rotate: '-90deg' }] }}>
-        <Circle cx={cx} cy={cy} r={r} stroke="#EEE8DF" strokeWidth={thickness} fill="none" />
+        <Circle cx={cx} cy={cy} r={r} stroke={trackColor} strokeWidth={thickness} fill="none" />
         {segments.map((seg, i) => {
           const len = (seg.value / total) * circumference;
           const dash = Math.max(0, len - 2);

@@ -40,7 +40,7 @@ export function Slider({
   onChange,
   onSlidingComplete,
   fillColor = Colors.accent,
-  trackColor = '#E5DDD0',
+  trackColor = Colors.track,
   thumbColor = Colors.accent,
   disabled = false,
 }: SliderProps) {

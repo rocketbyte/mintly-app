@@ -26,7 +26,7 @@ interface CardProps {
 }
 
 export const Card: React.FC<CardProps> = ({ children, style, dark, onPress }) => {
-  const bg = dark ? '#242424' : '#FFFFFF';
+  const bg = dark ? Colors.cardDark : Colors.card;
   const content = (
     <View style={[styles.card, { backgroundColor: bg }, style]}>
       {children}
@@ -69,7 +69,7 @@ export const Chip: React.FC<ChipProps> = ({ label, active, onPress, dark, style 
     style={[
       styles.chip,
       {
-        backgroundColor: active ? Colors.accent : (dark ? '#333' : '#F0EDE7'),
+        backgroundColor: active ? Colors.accent : (dark ? Colors.trackDark : Colors.track),
         borderColor: active ? Colors.accent : 'transparent',
       },
       style,

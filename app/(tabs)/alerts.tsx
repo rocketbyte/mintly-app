@@ -9,7 +9,7 @@ import { RefreshableScrollView } from '@/components/AppRefreshControl';
 
 const ALERT_ICONS: Record<string, string> = { over: '⚠️', large: '⚡', low: '📉', tip: '💡' };
 const ALERT_COLORS: Record<string, string> = {
-  over: '#9A5C5C', large: '#8B6F47', low: '#C49A6C', tip: '#8B6F47',
+  over: '#D25459', large: '#0C8A62', low: '#C07E0D', tip: '#0C8A62',
 };
 
 export default function AlertsScreen() {

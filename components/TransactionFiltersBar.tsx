@@ -98,7 +98,7 @@ export function TransactionFiltersBar({
         onClear={catActive ? () => onChangeCategory('all') : undefined}
         icon={
           selectedCat ? (
-            <CategoryBadge category={selectedCat.key} size={18} radius={6} />
+            <CategoryBadge category={selectedCat.key} size={18} radius={6} dark={isDark} />
           ) : (
             <Svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke={t.dim} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
               <Path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
@@ -185,7 +185,7 @@ export function TransactionFiltersBar({
                 onChangeCategory(c.key);
                 setCatOpen(false);
               }}
-              leading={<CategoryBadge category={c.key} size={28} radius={8} />}
+              leading={<CategoryBadge category={c.key} size={28} radius={8} dark={isDark} />}
             />
           ))}
         </Animated.ScrollView>
@@ -221,13 +221,7 @@ export function TransactionFiltersBar({
   );
 }
 
-interface ThemeColors {
-  ink: string;
-  dim: string;
-  card: string;
-  hair: string;
-  accent: string;
-}
+type ThemeColors = ReturnType<typeof useThemeColors>;
 
 interface FilterPillProps {
   t: ThemeColors;
@@ -301,7 +295,7 @@ function OptionRow({ t, isDark, label, selected, onPress, leading }: OptionRowPr
       onPress={onPress}
       style={({ pressed }) => [
         styles.optRow,
-        selected && { backgroundColor: isDark ? 'rgba(245,241,232,0.06)' : '#F2EDE4' },
+        selected && { backgroundColor: t.field },
         pressed && styles.pillPressed,
       ]}
     >

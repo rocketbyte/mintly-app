@@ -206,7 +206,7 @@ export function SenderWatchlistSection({ isDark }: SectionProps) {
 
       {!senders.isLoading && list.length === 0 && (
         <View style={styles.senderWarning}>
-          <Text style={[styles.senderWarningText, { color: '#8A5A00' }]}>
+          <Text style={[styles.senderWarningText, { color: '#7A5410' }]}>
             {t('senders.emptyWarning')}
           </Text>
         </View>
@@ -298,7 +298,7 @@ const styles = StyleSheet.create({
   toggleLabel: { fontSize: 14, fontFamily: 'InterMedium', marginBottom: 2 },
   toggleSub: { fontSize: 12, fontFamily: 'Inter' },
   senderWarning: {
-    backgroundColor: 'rgba(230, 160, 30, 0.14)',
+    backgroundColor: 'rgba(192,126,13,0.14)',
     borderRadius: 10,
     padding: 12,
     marginBottom: 12,

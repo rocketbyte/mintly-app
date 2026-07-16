@@ -68,7 +68,7 @@ export function TransactionActionsMenu({
   const [convertOp, setConvertOp] = useState<ConvertOp>('multiply');
 
   const visible = transaction !== null;
-  const fieldBg = isDark ? 'rgba(245,241,232,0.06)' : '#F2EDE4';
+  const fieldBg = t.field;
 
   // Always reopen on the main step; never leak the previous row's category view.
   useEffect(() => {
@@ -213,14 +213,14 @@ export function TransactionActionsMenu({
                 icon={<RepeatIcon color={isRecurrent ? t.accent : t.ink} size={18} />}
               />
               <MenuRow
-                color="#9A5C5C"
+                color="#D25459"
                 label={tr('txActions.delete')}
                 destructive
                 onPress={() => {
                   onClose();
                   onDelete(transaction.id, transaction.merchant);
                 }}
-                icon={<TrashIcon color="#9A5C5C" size={18} />}
+                icon={<TrashIcon color="#D25459" size={18} />}
               />
             </Animated.View>
           ) : view === 'comment' ? (
@@ -228,7 +228,7 @@ export function TransactionActionsMenu({
               <TextInput
                 style={[
                   styles.commentInput,
-                  { color: t.ink, backgroundColor: isDark ? 'rgba(245,241,232,0.06)' : '#F2EDE4' },
+                  { color: t.ink, backgroundColor: t.field },
                 ]}
                 value={noteDraft}
                 onChangeText={setNoteDraft}
@@ -242,13 +242,13 @@ export function TransactionActionsMenu({
                 onPress={handleSaveComment}
                 style={({ pressed }) => [
                   styles.saveBtn,
-                  { backgroundColor: t.ink },
+                  { backgroundColor: t.accent },
                   pressed && styles.rowPressed,
                 ]}
                 accessibilityRole="button"
                 accessibilityLabel={tr('txActions.saveComment')}
               >
-                <Text style={[styles.saveBtnText, { color: t.card }]}>{tr('common.save')}</Text>
+                <Text style={[styles.saveBtnText, { color: '#FFF' }]}>{tr('common.save')}</Text>
               </Pressable>
             </Animated.View>
           ) : view === 'convert' ? (
@@ -299,12 +299,12 @@ export function TransactionActionsMenu({
                 disabled={!convertValid}
                 style={({ pressed }) => [
                   styles.saveBtn,
-                  { backgroundColor: t.ink, opacity: !convertValid ? 0.4 : pressed ? 0.8 : 1 },
+                  { backgroundColor: t.accent, opacity: !convertValid ? 0.4 : pressed ? 0.8 : 1 },
                 ]}
                 accessibilityRole="button"
                 accessibilityLabel={tr('txActions.convertAmount')}
               >
-                <Text style={[styles.saveBtnText, { color: t.card }]}>{tr('txActions.convert')}</Text>
+                <Text style={[styles.saveBtnText, { color: '#FFF' }]}>{tr('txActions.convert')}</Text>
               </Pressable>
             </Animated.View>
           ) : (
@@ -322,11 +322,11 @@ export function TransactionActionsMenu({
                     onPress={() => handlePickCategory(c.key)}
                     style={({ pressed }) => [
                       styles.catRow,
-                      selected && { backgroundColor: isDark ? 'rgba(245,241,232,0.06)' : '#F2EDE4' },
+                      selected && { backgroundColor: t.field },
                       pressed && styles.rowPressed,
                     ]}
                   >
-                    <CategoryBadge category={c.key} size={32} radius={9} />
+                    <CategoryBadge category={c.key} size={32} radius={9} dark={isDark} />
                     <Text style={[styles.catLabel, { color: t.ink }]} numberOfLines={1}>
                       {categoryLabel(c.key)}
                     </Text>

@@ -174,7 +174,7 @@ export default function TransactionsScreen() {
           <Text style={[styles.headerTitle, { color: c.ink }]}>{t('transactions.title')}</Text>
         </View>
 
-        <View style={[styles.searchBar, { backgroundColor: isDark ? 'rgba(245,241,232,0.06)' : '#EEE8DF' }]}>
+        <View style={[styles.searchBar, { backgroundColor: c.field }]}>
           <Text style={{ fontSize: 14, marginRight: 8, color: c.dim }}>⌕</Text>
           <TextInput
             style={[styles.searchInput, { color: c.ink }]}
@@ -216,7 +216,7 @@ export default function TransactionsScreen() {
           onEndReached={loadMore}
           onEndReachedThreshold={0.3}
           ListFooterComponent={isFetchingNextPage ? (
-            <ActivityIndicator style={{ paddingVertical: 16 }} color="#8A8275" />
+            <ActivityIndicator style={{ paddingVertical: 16 }} color="#64766D" />
           ) : null}
           renderSectionHeader={({ section }) => {
             const dayTotal = section.data.reduce((s, tx) => s + (tx.amount < 0 ? tx.amount : 0), 0);
@@ -239,7 +239,7 @@ export default function TransactionsScreen() {
                 isLast && styles.txLast,
               ]}>
                 <View style={[styles.txInner, !isLast && { borderBottomWidth: 0.5, borderBottomColor: c.hair }]}>
-                  <CategoryBadge category={item.category} size={38} radius={10} />
+                  <CategoryBadge category={item.category} size={38} radius={10} dark={isDark} />
 
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <View style={styles.txMerchantRow}>
@@ -265,7 +265,7 @@ export default function TransactionsScreen() {
 
                   <Text style={[
                     styles.amount,
-                    { color: item.amount > 0 ? c.pos : c.ink, fontFamily: 'JetBrainsMonoMedium' },
+                    { color: item.amount > 0 ? c.pos : c.neg, fontFamily: 'JetBrainsMonoMedium' },
                   ]}>
                     {fmt(item.amount, { sign: item.amount > 0 })}
                   </Text>

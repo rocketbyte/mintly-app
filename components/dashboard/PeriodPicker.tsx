@@ -97,7 +97,7 @@ export function PeriodPicker({ isDark, period, onChange, variant = 'chip' }: Per
                 onPress={() => handleSelect(candidate)}
                 style={({ pressed }) => [
                   styles.row,
-                  isActive && { backgroundColor: isDark ? 'rgba(245,241,232,0.06)' : '#F2EDE4' },
+                  isActive && { backgroundColor: t.field },
                   pressed && styles.rowPressed,
                 ]}
               >

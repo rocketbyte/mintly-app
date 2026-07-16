@@ -21,17 +21,19 @@ const TransactionItem: React.FC<TransactionItemProps> = ({ transaction, dark, on
 
   return (
     <TouchableOpacity
-      style={[styles.container, { backgroundColor: dark ? '#1E1E1E' : '#FFF' }]}
+      style={[styles.container, { backgroundColor: dark ? Colors.cardDark : Colors.card }]}
       onPress={onPress}
       activeOpacity={0.75}
     >
-      <CategoryBadge category={transaction.category} size={42} radius={12} style={styles.tileSpacing} />
+      <CategoryBadge category={transaction.category} size={42} radius={12} dark={dark} style={styles.tileSpacing} />
 
       <View style={styles.info}>
         <Text style={[styles.merchant, { color: dark ? Colors.inkDark : Colors.ink }]} numberOfLines={1}>
           {transaction.merchant}
         </Text>
-        <Text style={[styles.meta, { color: Colors.muted }]}>
+        <Text style={[styles.meta, { color: dark ? Colors.mutedDark : Colors.muted }]} numberOfLines={1}>
+          {cat.label}
+          {' · '}
           {showDate
             ? format(new Date(transaction.transactionDate), 'MMM d')
             : localTimeOf(transaction.transactionDate)}
@@ -40,13 +42,9 @@ const TransactionItem: React.FC<TransactionItemProps> = ({ transaction, dark, on
       </View>
 
       <View style={styles.right}>
-        <Text style={[
-          styles.amount,
-          { color: isIncome ? Colors.success : (dark ? Colors.inkDark : Colors.ink) },
-        ]}>
+        <Text style={[styles.amount, { color: isIncome ? Colors.pos : Colors.neg }]}>
           {isIncome ? '+' : '−'}{fmt(Math.abs(transaction.amount))}
         </Text>
-        <Text style={[styles.catLabel, { color: Colors.muted }]}>{cat.label}</Text>
       </View>
     </TouchableOpacity>
   );
@@ -81,14 +79,10 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   amount: {
-    fontSize: 15,
-    fontWeight: '600',
+    fontSize: 14,
+    fontFamily: 'JetBrainsMonoMedium',
     fontVariant: ['tabular-nums'],
     letterSpacing: -0.3,
-    marginBottom: 2,
-  },
-  catLabel: {
-    fontSize: 11,
   },
 });
 

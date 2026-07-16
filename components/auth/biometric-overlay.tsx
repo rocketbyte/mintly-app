@@ -35,9 +35,9 @@ export function BiometricOverlay({ step, dark, onDone }: BiometricOverlayProps) 
 
   if (!step) return null;
 
-  const card = dark ? '#1A1A1A' : '#FFF';
-  const ink = dark ? '#F5F1E8' : '#1A1A1A';
-  const dim = dark ? '#8C8577' : '#8A8275';
+  const card = dark ? '#151C19' : '#FFF';
+  const ink = dark ? '#EAF2EE' : '#12261E';
+  const dim = dark ? '#8B9C93' : '#64766D';
 
   return (
     <Modal transparent animationType="fade" visible={!!step} onRequestClose={onDone}>
@@ -48,10 +48,10 @@ export function BiometricOverlay({ step, dark, onDone }: BiometricOverlayProps) 
               <Animated.View
                 style={[
                   styles.faceIdRing,
-                  { borderColor: '#8B6F47', transform: [{ scale: pulseAnim }] },
+                  { borderColor: '#0C8A62', transform: [{ scale: pulseAnim }] },
                 ]}
               >
-                <FaceIDIcon color="#8B6F47" size={34} />
+                <FaceIDIcon color="#0C8A62" size={34} />
               </Animated.View>
               <Text style={[styles.title, { color: ink }]}>{t('biometric.authenticating')}</Text>
               <Text style={[styles.subtitle, { color: dim }]}>{t('biometric.lookAtDevice')}</Text>
@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: '#4A7A5C',
+    backgroundColor: '#1FA05C',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 14,

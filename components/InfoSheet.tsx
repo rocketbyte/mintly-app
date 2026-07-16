@@ -44,7 +44,7 @@ export function InfoSheet({ content, isDark, onClose }: InfoSheetProps) {
       {content && (
         <View style={styles.wrap}>
           <View style={styles.header}>
-            <View style={[styles.iconCircle, { backgroundColor: isDark ? 'rgba(245,241,232,0.06)' : '#F2EDE4' }]}>
+            <View style={[styles.iconCircle, { backgroundColor: c.field }]}>
               <InfoIcon color={c.accent} size={22} />
             </View>
             <Text style={[styles.title, { color: c.ink }]}>{content.title}</Text>
@@ -53,7 +53,7 @@ export function InfoSheet({ content, isDark, onClose }: InfoSheetProps) {
           <Text style={[styles.body, { color: c.dim }]}>{content.body}</Text>
 
           {content.footer && (
-            <View style={[styles.footer, { backgroundColor: isDark ? 'rgba(184,150,107,0.14)' : 'rgba(139,111,71,0.10)' }]}>
+            <View style={[styles.footer, { backgroundColor: c.accentTint }]}>
               <Text style={[styles.footerText, { color: c.ink }]}>
                 {content.footer.lead}
                 {content.footer.value != null && (
@@ -66,11 +66,11 @@ export function InfoSheet({ content, isDark, onClose }: InfoSheetProps) {
 
           <Pressable
             onPress={onClose}
-            style={({ pressed }) => [styles.button, { backgroundColor: c.ink, opacity: pressed ? 0.85 : 1 }]}
+            style={({ pressed }) => [styles.button, { backgroundColor: c.accent, opacity: pressed ? 0.85 : 1 }]}
             accessibilityRole="button"
             accessibilityLabel={t('common.gotIt')}
           >
-            <Text style={[styles.buttonText, { color: c.card }]}>{t('common.gotIt')}</Text>
+            <Text style={[styles.buttonText, { color: '#FFF' }]}>{t('common.gotIt')}</Text>
           </Pressable>
         </View>
       )}

@@ -95,11 +95,11 @@ export default function ChatScreen() {
           ))}
           {isListening && (
             <View style={[styles.bubbleRow, { justifyContent: 'flex-end' }]}>
-              <View style={[styles.bubble, { backgroundColor: c.ink, flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
+              <View style={[styles.bubble, { backgroundColor: c.accent, flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
                 {[0, 1, 2, 3, 4].map((i) => (
-                  <View key={i} style={[styles.bar, { backgroundColor: c.bg }]} />
+                  <View key={i} style={[styles.bar, { backgroundColor: '#FFF' }]} />
                 ))}
-                <Text style={{ color: c.bg, fontSize: 13, fontFamily: 'Inter' }}>{t('chat.listening')}</Text>
+                <Text style={{ color: '#FFF', fontSize: 13, fontFamily: 'Inter' }}>{t('chat.listening')}</Text>
               </View>
             </View>
           )}
@@ -127,7 +127,7 @@ export default function ChatScreen() {
             <TouchableOpacity
               onPress={handleMic}
               style={[styles.micBtn, {
-                backgroundColor: isListening ? '#9A5C5C' : c.card,
+                backgroundColor: isListening ? '#D25459' : c.card,
                 shadowColor: '#000', shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0.08, shadowRadius: 4, elevation: 1,
               }]}
             >
@@ -153,7 +153,7 @@ export default function ChatScreen() {
             onPress={() => send(draft)}
             disabled={!draft.trim() || isStreaming}
             style={[styles.sendBtn, {
-              backgroundColor: draft.trim() && !isStreaming ? c.accent : (isDark ? '#2A2A2A' : '#EDE4D5'),
+              backgroundColor: draft.trim() && !isStreaming ? c.accent : c.field,
             }]}
           >
             <Text style={{ color: '#FFF', fontSize: 16 }}>➤</Text>
@@ -186,21 +186,21 @@ const Bubble = ({ msg, c, isDark, isStreaming }: BubbleProps) => {
         <View style={[
           styles.bubble,
           isUser
-            ? { backgroundColor: c.ink, borderBottomRightRadius: 4 }
+            ? { backgroundColor: c.accent, borderBottomRightRadius: 4 }
             : { backgroundColor: c.card, borderBottomLeftRadius: 4, borderWidth: 0.5, borderColor: c.hair },
         ]}>
           {showTypingDots ? (
             <TypingDots color={c.dim} />
           ) : (
-            <Text style={[styles.bubbleText, { color: isUser ? c.bg : c.ink }]} selectable>
+            <Text style={[styles.bubbleText, { color: isUser ? '#FFF' : c.ink }]} selectable>
               {msg.text}
               {!isUser && isStreaming ? <Text style={{ color: c.dim }}>▍</Text> : null}
             </Text>
           )}
         </View>
         {msg.receipt && (
-          <View style={[styles.receipt, { backgroundColor: isDark ? 'rgba(245,241,232,0.05)' : '#FAF7F2', borderColor: c.hair }]}>
-            <CategoryBadge category={msg.receipt.category ?? 'other'} size={32} radius={8} />
+          <View style={[styles.receipt, { backgroundColor: c.field, borderColor: c.hair }]}>
+            <CategoryBadge category={msg.receipt.category ?? 'other'} size={32} radius={8} dark={isDark} />
             <View style={{ flex: 1 }}>
               <Text style={[styles.receiptMerchant, { color: c.ink }]}>{msg.receipt.merchant}</Text>
               <Text style={[styles.receiptCat, { color: c.dim, fontFamily: 'JetBrainsMono' }]}>

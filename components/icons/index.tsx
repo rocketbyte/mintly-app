@@ -36,14 +36,14 @@ export const CheckIcon = ({ color = '#fff', size = 28 }: StrokeIconProps) => (
   </Svg>
 );
 
-export const MailIcon = ({ color = '#8A8275', size = 16 }: StrokeIconProps) => (
+export const MailIcon = ({ color = '#64766D', size = 16 }: StrokeIconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
     <Path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
     <Path d="M22 6l-10 7L2 6" />
   </Svg>
 );
 
-export const WalletIcon = ({ color = '#8A8275', size = 14 }: StrokeIconProps) => (
+export const WalletIcon = ({ color = '#64766D', size = 14 }: StrokeIconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
     <Path d="M20 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z" />
     <Path d="M16 3l-4 4-4-4" />
@@ -51,7 +51,7 @@ export const WalletIcon = ({ color = '#8A8275', size = 14 }: StrokeIconProps) =>
   </Svg>
 );
 
-export const TrashIcon = ({ color = '#8A8275', size = 16 }: StrokeIconProps) => (
+export const TrashIcon = ({ color = '#64766D', size = 16 }: StrokeIconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
     <Path d="M3 6h18" />
     <Path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
@@ -72,7 +72,7 @@ export const PlusIcon = ({ color = '#fff', size = 22 }: StrokeIconProps) => (
   </Svg>
 );
 
-export const MoreIcon = ({ color = '#8A8275', size = 18 }: StrokeIconProps) => (
+export const MoreIcon = ({ color = '#64766D', size = 18 }: StrokeIconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
     <Circle cx="12" cy="5" r="1.4" fill={color} stroke="none" />
     <Circle cx="12" cy="12" r="1.4" fill={color} stroke="none" />
@@ -81,7 +81,7 @@ export const MoreIcon = ({ color = '#8A8275', size = 18 }: StrokeIconProps) => (
 );
 
 /** Pin / thumbtack — marks a transaction as a recurring fixed expense. */
-export const PinIcon = ({ color = '#8A8275', size = 16 }: StrokeIconProps) => (
+export const PinIcon = ({ color = '#64766D', size = 16 }: StrokeIconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
     <Path d="M9 4h6l-1 5 3 3v2H7v-2l3-3-1-5z" />
     <Path d="M12 14v6" />
@@ -89,7 +89,7 @@ export const PinIcon = ({ color = '#8A8275', size = 16 }: StrokeIconProps) => (
 );
 
 /** Info — circled "i", used in the option explanation sheet. */
-export const InfoIcon = ({ color = '#8A8275', size = 20 }: StrokeIconProps) => (
+export const InfoIcon = ({ color = '#64766D', size = 20 }: StrokeIconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
     <Circle cx="12" cy="12" r="9" />
     <Path d="M12 11v5" />
@@ -98,7 +98,7 @@ export const InfoIcon = ({ color = '#8A8275', size = 20 }: StrokeIconProps) => (
 );
 
 /** Repeat / loop — marks a transaction as recurrent (re-created monthly). */
-export const RepeatIcon = ({ color = '#8A8275', size = 16 }: StrokeIconProps) => (
+export const RepeatIcon = ({ color = '#64766D', size = 16 }: StrokeIconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
     <Path d="M17 1l4 4-4 4" />
     <Path d="M3 11V9a4 4 0 0 1 4-4h14" />

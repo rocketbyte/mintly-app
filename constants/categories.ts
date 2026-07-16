@@ -30,21 +30,21 @@ export interface Category {
  * are presentation only; the `key` is the stored/contract value.
  */
 export const CATEGORIES: Record<CategoryKey, Category> = {
-  food:          { key: 'food',          label: 'Food & Dining',     color: '#B8826B', tint: '#F4E4D6', emoji: '🍽️', icon: 'restaurant' },
-  groceries:     { key: 'groceries',     label: 'Groceries',         color: '#7B8F5A', tint: '#E8EEDB', emoji: '🛒', icon: 'cart' },
-  transport:     { key: 'transport',     label: 'Transport',         color: '#5C7A9A', tint: '#DCE6F0', emoji: '🚗', icon: 'car' },
-  travel:        { key: 'travel',        label: 'Travel',            color: '#4A8A9A', tint: '#D6ECF0', emoji: '✈️', icon: 'airplane' },
-  shopping:      { key: 'shopping',      label: 'Shopping',          color: '#C49A6C', tint: '#F4E8D6', emoji: '🛍️', icon: 'bag' },
-  bills:         { key: 'bills',         label: 'Bills & Utilities', color: '#8B6F47', tint: '#EDE4D5', emoji: '🧾', icon: 'receipt' },
-  housing:       { key: 'housing',       label: 'Housing & Rent',    color: '#9A5C5C', tint: '#F0DCDC', emoji: '🏠', icon: 'home' },
-  health:        { key: 'health',        label: 'Health',            color: '#5C9A8A', tint: '#DCF0EB', emoji: '💊', icon: 'medical' },
-  entertainment: { key: 'entertainment', label: 'Entertainment',     color: '#7A5C9A', tint: '#E6DCF0', emoji: '🎬', icon: 'film' },
-  subscriptions: { key: 'subscriptions', label: 'Subscriptions',     color: '#6C6CA8', tint: '#E0E0F2', emoji: '🔁', icon: 'repeat' },
-  education:     { key: 'education',     label: 'Education',         color: '#B5923F', tint: '#F2E8CF', emoji: '🎓', icon: 'school' },
-  personal:      { key: 'personal',      label: 'Personal',          color: '#B56C8A', tint: '#F2DCE8', emoji: '🧴', icon: 'sparkles' },
-  income:        { key: 'income',        label: 'Income',            color: '#4A7A5C', tint: '#D6EBDC', emoji: '💰', icon: 'trending-up' },
-  transfer:      { key: 'transfer',      label: 'Transfer',          color: '#6C8296', tint: '#DEE7EE', emoji: '🔄', icon: 'swap-horizontal' },
-  other:         { key: 'other',         label: 'Other',             color: '#8A8275', tint: '#EDEAE4', emoji: '📦', icon: 'ellipsis-horizontal' },
+  food:          { key: 'food',          label: 'Food & Dining',     color: '#E1704F', tint: '#FBE9E2', emoji: '🍽️', icon: 'restaurant' },
+  groceries:     { key: 'groceries',     label: 'Groceries',         color: '#5FA352', tint: '#E9F3E3', emoji: '🛒', icon: 'cart' },
+  transport:     { key: 'transport',     label: 'Transport',         color: '#4E85DB', tint: '#E7EDFB', emoji: '🚗', icon: 'car' },
+  travel:        { key: 'travel',        label: 'Travel',            color: '#2EA8C9', tint: '#E1F3F8', emoji: '✈️', icon: 'airplane' },
+  shopping:      { key: 'shopping',      label: 'Shopping',          color: '#DB6890', tint: '#FAE8EE', emoji: '🛍️', icon: 'bag' },
+  bills:         { key: 'bills',         label: 'Bills & Utilities', color: '#3D9E96', tint: '#E1F2F0', emoji: '🧾', icon: 'receipt' },
+  housing:       { key: 'housing',       label: 'Housing & Rent',    color: '#D08A3E', tint: '#F9EDDE', emoji: '🏠', icon: 'home' },
+  health:        { key: 'health',        label: 'Health',            color: '#D95861', tint: '#FAE5E6', emoji: '💊', icon: 'medical' },
+  entertainment: { key: 'entertainment', label: 'Entertainment',     color: '#9E5FD0', tint: '#F1E9FA', emoji: '🎬', icon: 'film' },
+  subscriptions: { key: 'subscriptions', label: 'Subscriptions',     color: '#7A74D9', tint: '#EBEAF9', emoji: '🔁', icon: 'repeat' },
+  education:     { key: 'education',     label: 'Education',         color: '#B7952E', tint: '#F6EFDA', emoji: '🎓', icon: 'school' },
+  personal:      { key: 'personal',      label: 'Personal',          color: '#BD6BB4', tint: '#F7E9F5', emoji: '🧴', icon: 'sparkles' },
+  income:        { key: 'income',        label: 'Income',            color: '#1FA05C', tint: '#E2F4E9', emoji: '💰', icon: 'trending-up' },
+  transfer:      { key: 'transfer',      label: 'Transfer',          color: '#7C93A8', tint: '#EAEFF3', emoji: '🔄', icon: 'swap-horizontal' },
+  other:         { key: 'other',         label: 'Other',             color: '#8C948E', tint: '#EDEFEE', emoji: '📦', icon: 'ellipsis-horizontal' },
 };
 
 export const CATEGORY_LIST = Object.values(CATEGORIES);

@@ -98,7 +98,7 @@ export function AddTransactionSheet({
     });
   };
 
-  const fieldBg = isDark ? 'rgba(245,241,232,0.06)' : '#F2EDE4';
+  const fieldBg = t.field;
 
   return (
     <BottomSheet visible={visible} onClose={onClose} isDark={isDark}>
@@ -176,7 +176,7 @@ export function AddTransactionSheet({
             onPress={() => setView('category')}
             style={({ pressed }) => [styles.pickerRow, { backgroundColor: fieldBg }, pressed && styles.pressed]}
           >
-            <CategoryBadge category={selectedCat.key} size={28} radius={8} />
+            <CategoryBadge category={selectedCat.key} size={28} radius={8} dark={isDark} />
             <Text style={[styles.pickerLabel, { color: t.ink }]} numberOfLines={1}>
               {categoryLabel(selectedCat.key)}
             </Text>
@@ -220,15 +220,15 @@ export function AddTransactionSheet({
             disabled={!valid || submitting}
             style={({ pressed }) => [
               styles.submitBtn,
-              { backgroundColor: t.ink, opacity: !valid ? 0.4 : pressed ? 0.8 : 1 },
+              { backgroundColor: t.accent, opacity: !valid ? 0.4 : pressed ? 0.8 : 1 },
             ]}
             accessibilityRole="button"
             accessibilityLabel={tr('transactions.addTransaction')}
           >
             {submitting ? (
-              <ActivityIndicator color={t.card} />
+              <ActivityIndicator color="#FFF" />
             ) : (
-              <Text style={[styles.submitText, { color: t.card }]}>{tr('transactions.addTransaction')}</Text>
+              <Text style={[styles.submitText, { color: '#FFF' }]}>{tr('transactions.addTransaction')}</Text>
             )}
           </Pressable>
         </Animated.View>
@@ -254,7 +254,7 @@ export function AddTransactionSheet({
                   pressed && styles.pressed,
                 ]}
               >
-                <CategoryBadge category={c.key} size={32} radius={9} />
+                <CategoryBadge category={c.key} size={32} radius={9} dark={isDark} />
                 <Text style={[styles.catLabel, { color: t.ink }]} numberOfLines={1}>
                   {categoryLabel(c.key)}
                 </Text>

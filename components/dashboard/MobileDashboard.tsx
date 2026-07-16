@@ -27,9 +27,6 @@ import { useDashboardStatExplanations, type DashboardStatKey } from '@/constants
 
 const RECENT_LIMIT = 4;
 
-/** Amber for the "near" spending-pace band (theme has only pos/neg). */
-const PACE_AMBER = '#D99A00';
-
 const URGENCY_ICON: Record<AnalysisSuggestion['urgency'], string> = {
   urgent: '🚨',
   warn: '⚠️',
@@ -72,8 +69,8 @@ export function MobileDashboard({ withSafeArea = true }: MobileDashboardProps) {
     >
       <Header data={data} />
       {!isReadOnly && <LinkGmailCard isDark={data.isDark} />}
-      <BalanceCard data={data} />
       <BudgetHero data={data} />
+      <BalanceCard data={data} />
       <AiNote isDark={data.isDark} />
       <CategoriesDonut
         isDark={data.isDark}
@@ -164,12 +161,12 @@ function BudgetHero({ data }: DashboardCardProps) {
   const c = useThemeColors(data.isDark);
   const { t } = useTranslation();
   const statExplanations = useDashboardStatExplanations();
-  const stackedBg = data.isDark ? 'rgba(245,241,232,0.06)' : '#EEE8DF';
+  const stackedBg = c.track;
   // Colour the daily average by how the projected month-end spend tracks the
   // budget: green under, amber slightly over, red well over, neutral if no budget.
   const paceColor =
     data.paceStatus === 'under' ? c.pos
-    : data.paceStatus === 'near' ? PACE_AMBER
+    : data.paceStatus === 'near' ? c.warn
     : data.paceStatus === 'over' ? c.neg
     : c.ink;
   const stats: { key: DashboardStatKey; label: string; value: string; color: string }[] = [
@@ -412,6 +409,7 @@ function CategoriesDonut({ isDark, categories, periodLabel, budgetPercent, hasBu
             }))}
             size={130}
             thickness={18}
+            trackColor={c.track}
             center={
               <View style={{ alignItems: 'center' }}>
                 <Text

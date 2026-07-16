@@ -45,7 +45,7 @@ export function RecentTransactionsCard({
               !isLast && { borderBottomColor: c.hair, borderBottomWidth: 0.5 },
             ]}
           >
-            <CategoryBadge category={tx.category} size={30} radius={8} />
+            <CategoryBadge category={tx.category} size={30} radius={8} dark={isDark} />
             <View style={styles.rowMain}>
               <Text style={[styles.merchant, { color: c.ink }]} numberOfLines={1}>
                 {tx.merchant}
@@ -57,7 +57,7 @@ export function RecentTransactionsCard({
             <Text
               style={[
                 styles.amount,
-                { color: tx.amount > 0 ? '#4A7A5C' : c.ink, fontFamily: 'JetBrainsMonoMedium' },
+                { color: tx.amount > 0 ? c.pos : c.neg, fontFamily: 'JetBrainsMonoMedium' },
               ]}
             >
               {fmt(tx.amount, { sign: tx.amount > 0 })}

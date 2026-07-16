@@ -57,7 +57,7 @@ export function AppTopBar() {
       .map((part) => part[0]?.toUpperCase() ?? '')
       .join('') || '·';
 
-  const readOnlyBg = isDark ? 'rgba(139,111,71,0.18)' : '#F3EDE2';
+  const readOnlyBg = c.accentTint;
 
   return (
     <SafeAreaView edges={['top']} style={{ backgroundColor: c.bg }}>
@@ -130,7 +130,7 @@ const styles = StyleSheet.create({
   iconBtn: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
   badge: {
     position: 'absolute', top: 0, right: 0,
-    backgroundColor: '#9A5C5C', borderRadius: 8,
+    backgroundColor: '#D25459', borderRadius: 8,
     minWidth: 16, height: 16, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3,
   },
   badgeText: { color: '#FFF', fontSize: 9, fontFamily: 'InterBold' },

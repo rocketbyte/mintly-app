@@ -12,7 +12,7 @@ interface BrandPanelProps {
 
 export function BrandPanel({ isDark }: BrandPanelProps) {
   const t = useThemeColors(isDark);
-  const background = isDark ? '#1A1A1A' : '#F3EDE2';
+  const background = isDark ? t.card : t.accentTint;
 
   return (
     <View style={[styles.panel, { backgroundColor: background, borderRightColor: t.hair }]}>
@@ -43,7 +43,7 @@ export function BrandPanel({ isDark }: BrandPanelProps) {
         </View>
       </View>
 
-      <View style={[styles.quoteCard, { backgroundColor: isDark ? 'rgba(245,241,232,0.04)' : '#FFF', borderColor: t.hair }]}>
+      <View style={[styles.quoteCard, { backgroundColor: isDark ? t.field : t.card, borderColor: t.hair }]}>
         <View style={styles.quoteCardHeader}>
           <View style={[styles.quoteIcon, { backgroundColor: t.accent }]}>
             <SparkleIcon color="#fff" size={11} />

@@ -30,9 +30,9 @@ const URGENCY_RANK: Record<AnalysisSuggestion['urgency'], number> = {
 };
 
 const URGENCY_TINT: Record<AnalysisSuggestion['urgency'], string> = {
-  urgent: '#E5484D',
-  warn: '#F5A524',
-  info: '#3E63DD',
+  urgent: '#D25459',
+  warn: '#C07E0D',
+  info: '#4C7FD0',
 };
 
 type LoadState =
@@ -171,7 +171,7 @@ function Body({ analysis, isDark }: { analysis: TransactionAnalysis; isDark: boo
   return (
     <RefreshableScrollView style={{ flex: 1 }} contentContainerStyle={styles.scroll}>
       <Text style={[styles.headerDate, { color: t.dim }]}>{analysis.analysisDate}</Text>
-      <Text style={[styles.headerStatus, { color: isFailed ? '#E5484D' : t.ink }]}>
+      <Text style={[styles.headerStatus, { color: isFailed ? '#D25459' : t.ink }]}>
         {isFailed ? tr('analysis.didNotComplete') : tr('analysis.yesterdaysAnalysis')}
       </Text>
 

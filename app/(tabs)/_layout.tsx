@@ -1,5 +1,7 @@
 import { Platform, View, Text, StyleSheet, TouchableOpacity, Pressable } from 'react-native';
 import { Tabs, Slot, usePathname, router } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import Svg, { Path } from 'react-native-svg';
 import { Colors } from '@/constants/colors';
 import { useThemeColors } from '@/constants/theme';
@@ -74,7 +76,7 @@ function WebLayout() {
                 onPress={() => router.push(item.route as any)}
                 style={[
                   webStyles.navItem,
-                  { backgroundColor: on ? (isDark ? 'rgba(139,111,71,0.18)' : '#F3EDE2') : 'transparent' },
+                  { backgroundColor: on ? c.accentTint : 'transparent' },
                 ]}
               >
                 <Icon
@@ -131,20 +133,80 @@ function WebLayout() {
   );
 }
 
+/**
+ * Minimal text tab bar from the mint redesign: no icons — each tab is its
+ * label, the active one marked by a leading accent dot (accentLight in dark
+ * mode for contrast), inactive ones ink at half opacity. The bar sits on the
+ * translucent glass surface with no top border, exactly as in the design.
+ */
+function MintTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
+  const isDark = useAppStore((s) => s.isDark);
+  const c = useThemeColors(isDark);
+  const insets = useSafeAreaInsets();
+  const unread = selectUnreadAlerts(useAlerts());
+  const activeColor = isDark ? Colors.accentLight : Colors.accent;
+
+  return (
+    <View
+      style={[
+        mobileStyles.bar,
+        {
+          backgroundColor: isDark ? Colors.glassDark : Colors.glass,
+          paddingBottom: Math.max(insets.bottom, 14),
+        },
+      ]}
+    >
+      {state.routes.map((route, index) => {
+        const { options } = descriptors[route.key];
+        const label = options.title ?? route.name;
+        const focused = state.index === index;
+        const onPress = () => {
+          const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+          if (!focused && !event.defaultPrevented) navigation.navigate(route.name as never);
+        };
+        return (
+          <Pressable
+            key={route.key}
+            onPress={onPress}
+            style={mobileStyles.tab}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: focused }}
+            accessibilityLabel={label}
+          >
+            <View style={mobileStyles.tabInner}>
+              {focused && <View style={[mobileStyles.activeDot, { backgroundColor: activeColor }]} />}
+              <Text
+                style={[
+                  mobileStyles.tabLabel,
+                  focused ? { color: activeColor } : { color: c.ink, opacity: 0.5 },
+                ]}
+                numberOfLines={1}
+              >
+                {label}
+              </Text>
+              {route.name === 'alerts' && unread > 0 && (
+                <View style={mobileStyles.badge}>
+                  <Text style={mobileStyles.badgeText}>{unread}</Text>
+                </View>
+              )}
+            </View>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 function MobileLayout() {
   const isDark = useAppStore((s) => s.isDark);
   const c = useThemeColors(isDark);
   const { t } = useTranslation();
-  const unread = selectUnreadAlerts(useAlerts());
-
-  const TabIcon = ({ name, focused, color }: { name: string; focused: boolean; color: string }) => (
-    <Icon name={name} size={22} color={color} strokeWidth={focused ? 2.2 : 1.6} />
-  );
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
     <AppTopBar />
     <Tabs
+      tabBar={(props) => <MintTabBar {...props} />}
       screenOptions={{
         headerShown: false,
         // Native tab transition: screens shift toward the tapped tab. ('fade' is the
@@ -153,36 +215,13 @@ function MobileLayout() {
         // Paint the scene container with the theme bg so the transition doesn't
         // flash the navigator's default white background between screens.
         sceneStyle: { backgroundColor: c.bg },
-        tabBarStyle: {
-          backgroundColor: isDark ? 'rgba(14,14,14,0.92)' : 'rgba(250,247,242,0.92)',
-          borderTopColor: c.hair,
-          borderTopWidth: 0.5,
-          paddingBottom: Platform.OS === 'ios' ? 20 : 8,
-          paddingTop: 6,
-          height: Platform.OS === 'ios' ? 84 : 64,
-        },
-        tabBarActiveTintColor: Colors.accent,
-        tabBarInactiveTintColor: isDark ? '#8C8577' : '#8A8275',
-        tabBarLabelStyle: { fontSize: 10, fontFamily: 'InterMedium', marginTop: 2 },
       }}
     >
-      <Tabs.Screen name="index"        options={{ title: t('nav.home'),     tabBarIcon: (p) => <TabIcon name="home"  {...p} /> }} />
-      <Tabs.Screen name="transactions" options={{ title: t('nav.activity'), tabBarIcon: (p) => <TabIcon name="list"  {...p} /> }} />
-      <Tabs.Screen name="chat"         options={{ title: t('nav.mintly'),    tabBarIcon: (p) => <TabIcon name="chat"  {...p} /> }} />
-      <Tabs.Screen name="alerts"       options={{
-        title: t('nav.alerts'),
-        tabBarIcon: ({ focused, color }) => (
-          <View>
-            <Icon name="bell" size={22} color={color} strokeWidth={focused ? 2.2 : 1.6} />
-            {unread > 0 && (
-              <View style={mobileStyles.badge}>
-                <Text style={mobileStyles.badgeText}>{unread}</Text>
-              </View>
-            )}
-          </View>
-        ),
-      }} />
-      <Tabs.Screen name="budget"       options={{ title: t('nav.plan'),     tabBarIcon: (p) => <TabIcon name="chart" {...p} /> }} />
+      <Tabs.Screen name="index"        options={{ title: t('nav.home') }} />
+      <Tabs.Screen name="transactions" options={{ title: t('nav.activity') }} />
+      <Tabs.Screen name="chat"         options={{ title: t('nav.mintly') }} />
+      <Tabs.Screen name="alerts"       options={{ title: t('nav.alerts') }} />
+      <Tabs.Screen name="budget"       options={{ title: t('nav.plan') }} />
     </Tabs>
     </View>
   );
@@ -214,17 +253,27 @@ const webStyles = StyleSheet.create({
   },
   navLabel: { flex: 1, fontSize: 13, fontFamily: 'Inter' },
   navBadge: {
-    backgroundColor: '#9A5C5C', borderRadius: 100,
+    backgroundColor: Colors.neg, borderRadius: 100,
     paddingHorizontal: 6, paddingVertical: 2,
   },
   navBadgeText: { color: '#FFF', fontSize: 10, fontFamily: 'InterBold' },
 });
 
 const mobileStyles = StyleSheet.create({
+  bar: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    alignItems: 'center',
+    paddingTop: 14,
+  },
+  tab: { flex: 1, alignItems: 'center', paddingVertical: 4 },
+  tabInner: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  activeDot: { width: 6, height: 6, borderRadius: 3 },
+  tabLabel: { fontSize: 12, fontFamily: 'InterSemiBold', letterSpacing: 0.2 },
   badge: {
-    position: 'absolute', top: -2, right: -6,
-    backgroundColor: '#9A5C5C', borderRadius: 8,
-    minWidth: 16, height: 16, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2,
+    position: 'absolute', top: -7, right: -14,
+    backgroundColor: Colors.neg, borderRadius: 8,
+    minWidth: 15, height: 15, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3,
   },
   badgeText: { color: '#FFF', fontSize: 9, fontFamily: 'InterBold' },
 });
