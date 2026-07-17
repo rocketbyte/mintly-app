@@ -59,6 +59,7 @@ function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
   const segments = useSegments();
   const authStatus = useAppStore((s) => s.authStatus);
   const isDark = useAppStore((s) => s.isDark);
+  const prefsHydrated = useAppStore((s) => s.prefsHydrated);
   const c = useThemeColors(isDark);
 
   const { phase, ready } = useBootstrapStatus(fontsLoaded);
@@ -83,11 +84,13 @@ function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
     }
   }, [authStatus, segments]);
 
-  // Hide the native splash once fonts are ready so the themed, phase-aware
-  // in-app overlay takes over. The overlay then holds until data settles.
+  // Hide the native splash only once fonts are loaded AND the persisted
+  // theme/language have hydrated, so the phase-aware overlay's first frame is
+  // already in the correct skin — no light→dark or wrong-language flash. The
+  // overlay then holds until data settles.
   useEffect(() => {
-    if (fontsLoaded) SplashScreen.hideAsync();
-  }, [fontsLoaded]);
+    if (fontsLoaded && prefsHydrated) SplashScreen.hideAsync();
+  }, [fontsLoaded, prefsHydrated]);
 
   return (
     <ThemeProvider value={navTheme}>

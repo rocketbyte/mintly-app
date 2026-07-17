@@ -1,29 +1,83 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
 import type { StateCreator } from 'zustand';
 import { getCurrentMonthPeriod, type DatePeriod } from '@/lib/period';
-import { resolveDeviceLanguage, type Language } from '@/lib/i18n';
+import { resolveDeviceLanguage, SUPPORTED_LANGUAGES, type Language } from '@/lib/i18n';
 import type { RootState, UiSlice } from '@/store/types';
 
-export const createUiSlice: StateCreator<RootState, [], [], UiSlice> = (set) => ({
-  // Active theme flag. Defaults to light so the very first render — before
-  // `/me` resolves — is light (the dark switch defaults off). Once `/me` loads,
-  // `useSyncTheme` overrides this with the saved account preference.
-  isDark: false,
-  setDark: (isDark) => set({ isDark }),
+const LANGUAGE_KEY = 'mintly.language';
+const THEME_KEY = 'mintly.theme';
 
-  // Active UI language. Seeds from the device locale so the very first render
-  // — before `/me` resolves — is already in the user's language. Once `/me`
-  // loads, `useSyncLanguage` overrides this with the saved account preference.
-  language: resolveDeviceLanguage(),
-  setLanguage: (language: Language) => set({ language }),
+// Same guard as the wallet slice: on web AsyncStorage is a localStorage shim
+// that dereferences `window`, which throws during Expo's Node-side static
+// export. Skip storage there and hydrate in the real browser/native.
+const canUseStorage = Platform.OS !== 'web' || typeof window !== 'undefined';
 
-  // Selected dashboard window. Pure UI state: it drives the query keys for the
-  // balance/dashboard-transactions queries, so changing it auto-refetches.
-  dashboardPeriod: getCurrentMonthPeriod(),
-  setDashboardPeriod: (period: DatePeriod) => set({ dashboardPeriod: period }),
+const isLanguage = (v: unknown): v is Language =>
+  typeof v === 'string' && (SUPPORTED_LANGUAGES as readonly string[]).includes(v);
 
-  // One-time, session-only "you've seen this" set for transaction-option
-  // explanations. Plain object so it resets with the store on app close.
-  seenExplanations: {},
-  markExplanationSeen: (key: string) =>
-    set((state) => ({ seenExplanations: { ...state.seenExplanations, [key]: true } })),
-});
+/**
+ * Presentation preferences (theme + language) plus the dashboard window.
+ *
+ * Theme and language are account-scoped on the backend (`/me`), but that value
+ * isn't known until after auth+network. To avoid a light→dark / wrong-language
+ * flash on launch, the last-known values are cached in AsyncStorage and
+ * hydrated here at store creation — before the first painted frame. `/me` later
+ * reconciles via `useSyncTheme` / `useSyncLanguage` (usually a no-op). The
+ * launch gate keeps the splash up until `prefsHydrated`, so the first visible
+ * frame is already in the correct theme and language.
+ */
+export const createUiSlice: StateCreator<RootState, [], [], UiSlice> = (set, get) => {
+  if (canUseStorage) {
+    void AsyncStorage.multiGet([LANGUAGE_KEY, THEME_KEY])
+      .then((entries) => {
+        const stored = Object.fromEntries(entries);
+        const language = stored[LANGUAGE_KEY];
+        const theme = stored[THEME_KEY];
+        const next: Partial<UiSlice> = { prefsHydrated: true };
+        if (isLanguage(language)) next.language = language;
+        if (theme === 'dark' || theme === 'light') next.isDark = theme === 'dark';
+        set(next);
+      })
+      .catch(() => {
+        // Unreadable storage just means we start from the device/default values.
+        set({ prefsHydrated: true });
+      });
+  }
+
+  return {
+    // Whether the persisted theme/language have been read from storage. The
+    // launch gate waits on this so the first frame paints in the right skin.
+    prefsHydrated: !canUseStorage,
+
+    // Active theme flag. Seeded light, overwritten by the persisted value at
+    // hydration and by the saved account preference once `/me` loads.
+    isDark: false,
+    setDark: (isDark) => {
+      if (isDark === get().isDark) return;
+      set({ isDark });
+      if (canUseStorage) void AsyncStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+    },
+
+    // Active UI language. Seeds from the device locale, overwritten by the
+    // persisted value at hydration and by the account preference once `/me`
+    // loads.
+    language: resolveDeviceLanguage(),
+    setLanguage: (language: Language) => {
+      if (language === get().language) return;
+      set({ language });
+      if (canUseStorage) void AsyncStorage.setItem(LANGUAGE_KEY, language);
+    },
+
+    // Selected dashboard window. Pure UI state: it drives the query keys for the
+    // balance/dashboard-transactions queries, so changing it auto-refetches.
+    dashboardPeriod: getCurrentMonthPeriod(),
+    setDashboardPeriod: (period: DatePeriod) => set({ dashboardPeriod: period }),
+
+    // One-time, session-only "you've seen this" set for transaction-option
+    // explanations. Plain object so it resets with the store on app close.
+    seenExplanations: {},
+    markExplanationSeen: (key: string) =>
+      set((state) => ({ seenExplanations: { ...state.seenExplanations, [key]: true } })),
+  };
+};

@@ -27,6 +27,13 @@ export interface ChatSlice {
 }
 
 export interface UiSlice {
+  /**
+   * True once the persisted theme/language have been read from local storage
+   * (or immediately when storage is unavailable). The launch gate waits on this
+   * so the first painted frame is already in the correct theme and language —
+   * no light→dark or wrong-language flash. See `createUiSlice`.
+   */
+  prefsHydrated: boolean;
   isDark: boolean;
   setDark: (isDark: boolean) => void;
   /**

@@ -28,6 +28,8 @@ const settled = (q: SettledFlags): boolean => q.isSuccess || q.isError;
  */
 export function resolveBootstrapPhase(input: {
   fontsLoaded: boolean;
+  /** Persisted theme/language read from storage — gates first paint so it's in the right skin. */
+  prefsHydrated: boolean;
   authStatus: AuthStatus;
   me: SettledFlags;
   /** Identity-stage dependents (tenant, wallets). */
@@ -35,7 +37,7 @@ export function resolveBootstrapPhase(input: {
   /** Dashboard first-paint dependents (balance, transactions, budget, …). */
   dataStage: SettledFlags[];
 }): { phase: BootstrapPhase; ready: boolean } {
-  if (!input.fontsLoaded) return { phase: 'preparing', ready: false };
+  if (!input.fontsLoaded || !input.prefsHydrated) return { phase: 'preparing', ready: false };
   if (input.authStatus === AuthStatus.Unknown) {
     return { phase: 'validating-session', ready: false };
   }

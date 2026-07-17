@@ -18,6 +18,7 @@ const failed: SettledFlags = { isSuccess: false, isError: true };
 function build(over: Partial<Parameters<typeof resolveBootstrapPhase>[0]>) {
   return resolveBootstrapPhase({
     fontsLoaded: true,
+    prefsHydrated: true,
     authStatus: AuthStatus.Authenticated,
     me: ok,
     walletStage: [ok, ok],
@@ -28,6 +29,11 @@ function build(over: Partial<Parameters<typeof resolveBootstrapPhase>[0]>) {
 
 test('preparing while fonts have not loaded', () => {
   const r = build({ fontsLoaded: false, authStatus: AuthStatus.Unknown });
+  assert.deepEqual(r, { phase: 'preparing', ready: false });
+});
+
+test('preparing while persisted prefs have not hydrated (even with fonts + auth)', () => {
+  const r = build({ prefsHydrated: false });
   assert.deepEqual(r, { phase: 'preparing', ready: false });
 });
 

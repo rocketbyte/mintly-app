@@ -28,6 +28,7 @@ export function useBootstrapStatus(fontsLoaded: boolean): {
 } {
   const authStatus = useAppStore((s) => s.authStatus);
   const period = useAppStore((s) => s.dashboardPeriod);
+  const prefsHydrated = useAppStore((s) => s.prefsHydrated);
 
   const me = useMe();
   const tenant = useTenant();
@@ -42,6 +43,7 @@ export function useBootstrapStatus(fontsLoaded: boolean): {
 
   return resolveBootstrapPhase({
     fontsLoaded,
+    prefsHydrated,
     authStatus,
     me,
     walletStage: [tenant, wallets],
