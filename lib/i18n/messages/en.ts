@@ -43,6 +43,12 @@ export const en = {
     darkMode: 'Dark mode',
     signOut: 'Sign out',
   },
+  bootstrap: {
+    preparing: 'Preparing the app…',
+    validatingSession: 'Validating your session…',
+    loadingWallet: 'Loading your wallet…',
+    loadingData: 'Loading your data…',
+  },
   topBar: {
     brand: 'Mintly',
     viewAlerts: 'View alerts',

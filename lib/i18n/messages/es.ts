@@ -41,6 +41,12 @@ export const es: Messages = {
     darkMode: 'Modo oscuro',
     signOut: 'Cerrar sesión',
   },
+  bootstrap: {
+    preparing: 'Preparando la app…',
+    validatingSession: 'Validando tu sesión…',
+    loadingWallet: 'Cargando tu billetera…',
+    loadingData: 'Cargando tus datos…',
+  },
   topBar: {
     brand: 'Mintly',
     viewAlerts: 'Ver alertas',

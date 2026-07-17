@@ -4,16 +4,20 @@ import { alertKeys } from '@/lib/query-keys';
 import { useSessionReady } from '@/hooks/use-me';
 import type { Alert } from '@/types';
 
-/** The caller's alerts. Empty array until loaded so callers can read it directly. */
-export function useAlerts(): Alert[] {
+/** The alerts query object — exposes load/settle state for the launch gate. */
+export function useAlertsQuery() {
   const ready = useSessionReady();
-  const { data } = useQuery<Alert[]>({
+  return useQuery<Alert[]>({
     queryKey: alertKeys.all,
     queryFn: getAlerts,
     enabled: ready,
     staleTime: 30_000,
   });
-  return data ?? [];
+}
+
+/** The caller's alerts. Empty array until loaded so callers can read it directly. */
+export function useAlerts(): Alert[] {
+  return useAlertsQuery().data ?? [];
 }
 
 /** Marks an alert read, flipping the flag optimistically in the alerts cache. */

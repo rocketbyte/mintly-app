@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
-import { View, ActivityIndicator, Text } from 'react-native';
 import { SplashScreen } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -22,6 +21,8 @@ import {
 import { useAppStore } from '@/store';
 import { useSyncLanguage } from '@/hooks/use-language';
 import { useSyncTheme } from '@/hooks/use-theme';
+import { useBootstrapStatus } from '@/hooks/use-bootstrap-status';
+import { BootstrapOverlay } from '@/components/BootstrapOverlay';
 import { AuthStatus } from '@/types';
 
 SplashScreen.preventAutoHideAsync();
@@ -46,35 +47,32 @@ function ThemeSync() {
   return null;
 }
 
-export default function RootLayout() {
+/**
+ * Navigation shell + launch gate. Lives inside the QueryClientProvider so the
+ * bootstrap status hook can start and observe the required first-paint queries.
+ * The Stack is always mounted (so route gating and query dedup work); the
+ * `BootstrapOverlay` covers it until the required data has settled, then fades
+ * out to reveal a fully-populated first screen.
+ */
+function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
   const router = useRouter();
   const segments = useSegments();
-  const { bootstrapAuth, authStatus, isDark } = useAppStore();
-  const t = useThemeColors(isDark);
+  const authStatus = useAppStore((s) => s.authStatus);
+  const isDark = useAppStore((s) => s.isDark);
+  const c = useThemeColors(isDark);
+
+  const { phase, ready } = useBootstrapStatus(fontsLoaded);
 
   // Theme the navigation container so transitions/mounts never flash the
   // navigator's default white background (especially noticeable in dark mode).
   const base = isDark ? DarkTheme : DefaultTheme;
   const navTheme: Theme = {
     ...base,
-    colors: { ...base.colors, background: t.bg, card: t.bg },
+    colors: { ...base.colors, background: c.bg, card: c.bg },
   };
 
-  const [fontsLoaded] = useFonts({
-    Inter: Inter_400Regular,
-    InterMedium: Inter_500Medium,
-    InterSemiBold: Inter_600SemiBold,
-    InterBold: Inter_700Bold,
-    JetBrainsMono: JetBrainsMono_400Regular,
-    JetBrainsMonoMedium: JetBrainsMono_500Medium,
-  });
-
-
-  useEffect(() => {
-    const unsubscribe = bootstrapAuth();
-    return unsubscribe;
-  }, []);
-
+  // Route gating — runs as soon as auth resolves, before the gate opens, so the
+  // correct group is mounted underneath the overlay when it fades.
   useEffect(() => {
     if (authStatus === AuthStatus.Unknown) return;
     const inAuthGroup = segments[0] === '(auth)';
@@ -85,39 +83,55 @@ export default function RootLayout() {
     }
   }, [authStatus, segments]);
 
+  // Hide the native splash once fonts are ready so the themed, phase-aware
+  // in-app overlay takes over. The overlay then holds until data settles.
   useEffect(() => {
-    if (fontsLoaded && authStatus !== AuthStatus.Unknown) SplashScreen.hideAsync();
-  }, [fontsLoaded, authStatus]);
-
-  if (!fontsLoaded || authStatus === AuthStatus.Unknown) {
-    return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: t.bg }}>
-        <ActivityIndicator size="large" color={t.accent} />
-        <Text style={{ marginTop: 12, color: t.dim, fontSize: 12 }}>
-          {!fontsLoaded ? 'Loading fonts…' : 'Connecting…'}
-        </Text>
-      </View>
-    );
-  }
+    if (fontsLoaded) SplashScreen.hideAsync();
+  }, [fontsLoaded]);
 
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: t.bg }}>
+    <ThemeProvider value={navTheme}>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }}>
+        <Stack.Screen name="(auth)" />
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="onboarding" options={{ presentation: 'fullScreenModal' }} />
+        {/* Settings is opened from the top-bar avatar (a peer action, not a
+            content drill-down), so it cross-fades instead of the default
+            slide-from-right — matching the soft tab transition rather than
+            implying hierarchy. */}
+        <Stack.Screen name="settings" options={{ animation: 'fade' }} />
+      </Stack>
+      <BootstrapOverlay phase={phase} active={!ready} />
+      <StatusBar style="auto" />
+    </ThemeProvider>
+  );
+}
+
+export default function RootLayout() {
+  const bootstrapAuth = useAppStore((s) => s.bootstrapAuth);
+  const isDark = useAppStore((s) => s.isDark);
+  const c = useThemeColors(isDark);
+
+  const [fontsLoaded] = useFonts({
+    Inter: Inter_400Regular,
+    InterMedium: Inter_500Medium,
+    InterSemiBold: Inter_600SemiBold,
+    InterBold: Inter_700Bold,
+    JetBrainsMono: JetBrainsMono_400Regular,
+    JetBrainsMonoMedium: JetBrainsMono_500Medium,
+  });
+
+  useEffect(() => {
+    const unsubscribe = bootstrapAuth();
+    return unsubscribe;
+  }, []);
+
+  return (
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: c.bg }}>
       <QueryClientProvider client={queryClient}>
         <LanguageSync />
         <ThemeSync />
-        <ThemeProvider value={navTheme}>
-          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.bg } }}>
-            <Stack.Screen name="(auth)" />
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="onboarding" options={{ presentation: 'fullScreenModal' }} />
-            {/* Settings is opened from the top-bar avatar (a peer action, not a
-                content drill-down), so it cross-fades instead of the default
-                slide-from-right — matching the soft tab transition rather than
-                implying hierarchy. */}
-            <Stack.Screen name="settings" options={{ animation: 'fade' }} />
-          </Stack>
-          <StatusBar style="auto" />
-        </ThemeProvider>
+        <RootNavigator fontsLoaded={fontsLoaded} />
       </QueryClientProvider>
     </GestureHandlerRootView>
   );
