@@ -48,11 +48,11 @@ export default function SettingsScreen() {
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.inner}>
-          <AccountSection isDark={isDark} />
           <AppearanceSection isDark={isDark} />
           <LanguageSection isDark={isDark} />
           <EmailSyncSection isDark={isDark} />
           <SenderWatchlistSection isDark={isDark} />
+          <AccountSection isDark={isDark} />
           <View style={{ height: 40 }} />
         </View>
       </ScrollView>

@@ -4,9 +4,11 @@ import { resolveDeviceLanguage, type Language } from '@/lib/i18n';
 import type { RootState, UiSlice } from '@/store/types';
 
 export const createUiSlice: StateCreator<RootState, [], [], UiSlice> = (set) => ({
+  // Active theme flag. Defaults to light so the very first render — before
+  // `/me` resolves — is light (the dark switch defaults off). Once `/me` loads,
+  // `useSyncTheme` overrides this with the saved account preference.
   isDark: false,
   setDark: (isDark) => set({ isDark }),
-  toggleDark: () => set((state) => ({ isDark: !state.isDark })),
 
   // Active UI language. Seeds from the device locale so the very first render
   // — before `/me` resolves — is already in the user's language. Once `/me`

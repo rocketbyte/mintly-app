@@ -29,7 +29,6 @@ export interface ChatSlice {
 export interface UiSlice {
   isDark: boolean;
   setDark: (isDark: boolean) => void;
-  toggleDark: () => void;
   /**
    * Active UI language. Initialized from the device locale (falling back to
    * English) and overridden by the saved per-account preference once `/me`

@@ -10,6 +10,7 @@ import { useWalletContext } from '@/hooks/use-wallets';
 import { useGmailStatus } from '@/hooks/use-gmail-status';
 import { useUnlinkGmail } from '@/hooks/use-unlink-gmail';
 import { useUpdateLanguage } from '@/hooks/use-language';
+import { useUpdateTheme } from '@/hooks/use-theme';
 import { useSenders, useAddSender, useRemoveSender } from '@/hooks/use-senders';
 import { useTranslation, SUPPORTED_LANGUAGES, LANGUAGE_LABELS } from '@/lib/i18n';
 import { confirmDestructive } from '@/lib/confirm';
@@ -26,7 +27,7 @@ interface SectionProps {
   isDark: boolean;
 }
 
-/** Signed-in identity + sign out. */
+/** Signed-in identity + sign out. Rendered last on the settings screen. */
 export function AccountSection({ isDark }: SectionProps) {
   const c = useThemeColors(isDark);
   const { t } = useTranslation();
@@ -61,7 +62,7 @@ export function AccountSection({ isDark }: SectionProps) {
 export function AppearanceSection({ isDark }: SectionProps) {
   const c = useThemeColors(isDark);
   const { t } = useTranslation();
-  const toggleDark = useAppStore((s) => s.toggleDark);
+  const updateTheme = useUpdateTheme();
 
   return (
     <View style={[styles.section, { backgroundColor: c.card, borderColor: c.hair }]}>
@@ -73,7 +74,7 @@ export function AppearanceSection({ isDark }: SectionProps) {
         </View>
         <Switch
           value={isDark}
-          onValueChange={toggleDark}
+          onValueChange={(value) => updateTheme.mutate(value ? 'dark' : 'light')}
           trackColor={{ false: '#CCC', true: Colors.accentLight }}
           thumbColor={Colors.accent}
           accessibilityLabel={t('settings.darkMode')}

@@ -7,6 +7,7 @@ import { Colors } from '@/constants/colors';
 import { useThemeColors } from '@/constants/theme';
 import { useAppStore, selectUnreadAlerts } from '@/store';
 import { useAlerts } from '@/hooks/use-alerts';
+import { useUpdateTheme } from '@/hooks/use-theme';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { useTranslation, type TranslationKey } from '@/lib/i18n';
 import { ReadOnlyBanner, WalletSwitcher } from '@/components/WalletSwitcher';
@@ -41,7 +42,7 @@ const WEB_NAV: { route: string; icon: string; labelKey: TranslationKey; badge?: 
 
 function WebLayout() {
   const isDark = useAppStore((s) => s.isDark);
-  const toggleDark = useAppStore((s) => s.toggleDark);
+  const updateTheme = useUpdateTheme();
   const signOut = useAppStore((s) => s.signOut);
   const c = useThemeColors(isDark);
   const { t } = useTranslation();
@@ -113,7 +114,7 @@ function WebLayout() {
             <Icon name="settings" size={16} color={c.dim} strokeWidth={1.6} />
             <Text style={[webStyles.navLabel, { color: c.dim }]}>{t('nav.settings')}</Text>
           </Pressable>
-          <Pressable style={[webStyles.navItem]} onPress={toggleDark}>
+          <Pressable style={[webStyles.navItem]} onPress={() => updateTheme.mutate(isDark ? 'light' : 'dark')}>
             <Icon name={isDark ? 'sun' : 'moon'} size={16} color={c.dim} strokeWidth={1.6} />
             <Text style={[webStyles.navLabel, { color: c.dim }]}>{isDark ? t('nav.lightMode') : t('nav.darkMode')}</Text>
           </Pressable>

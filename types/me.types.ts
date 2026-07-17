@@ -13,6 +13,9 @@ export interface MeIdentity {
  */
 export type UserRole = 'admin' | 'guest';
 
+/** Saved UI color theme. Absent means light (the dark switch defaults off). */
+export type Theme = 'light' | 'dark';
+
 export interface Me {
   id: string;
   email: string;
@@ -29,4 +32,9 @@ export interface Me {
    * chosen one — the client then falls back to the device locale, then English.
    */
   language?: Language;
+  /**
+   * Saved UI color theme ('light' | 'dark'). Absent when the user has never
+   * chosen one — the client then renders light (the dark switch defaults off).
+   */
+  theme?: Theme;
 }

@@ -115,7 +115,25 @@ export const createAuthSlice: StateCreator<RootState, [], [], AuthSlice> = (set,
       );
     }
 
-    const { GoogleSignin, statusCodes } = require('@react-native-google-signin/google-signin');
+    // Expo Go has no RNGoogleSignin native module — requiring the package there
+    // throws a fatal TurboModuleRegistry error before our catch can run. Detect
+    // the Go sandbox first and fail with guidance instead of a red screen.
+    const Constants = require('expo-constants').default;
+    if (Constants.appOwnership === 'expo') {
+      throw new Error(
+        'Google sign-in is not available in Expo Go. Run the development build (yarn ios / yarn android), or sign in with email & password here.',
+      );
+    }
+
+    let googleSigninModule;
+    try {
+      googleSigninModule = require('@react-native-google-signin/google-signin');
+    } catch {
+      throw new Error(
+        'The Google sign-in native module is missing from this build. Rebuild the app (npx expo run:ios) and try again.',
+      );
+    }
+    const { GoogleSignin, statusCodes } = googleSigninModule;
     GoogleSignin.configure({
       webClientId,
       iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,

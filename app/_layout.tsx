@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
-import { useColorScheme, View, ActivityIndicator, Text } from 'react-native';
+import { View, ActivityIndicator, Text } from 'react-native';
 import { SplashScreen } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -21,6 +21,7 @@ import {
 } from '@expo-google-fonts/jetbrains-mono';
 import { useAppStore } from '@/store';
 import { useSyncLanguage } from '@/hooks/use-language';
+import { useSyncTheme } from '@/hooks/use-theme';
 import { AuthStatus } from '@/types';
 
 SplashScreen.preventAutoHideAsync();
@@ -35,11 +36,20 @@ function LanguageSync() {
   return null;
 }
 
+/**
+ * Headless: pulls the saved per-account theme from `/me` into the store once
+ * authenticated. Lives inside the QueryClientProvider so it can read the `/me`
+ * query. The saved preference, not the OS scheme, is authoritative.
+ */
+function ThemeSync() {
+  useSyncTheme();
+  return null;
+}
+
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
   const router = useRouter();
   const segments = useSegments();
-  const { setDark, bootstrapAuth, authStatus, isDark } = useAppStore();
+  const { bootstrapAuth, authStatus, isDark } = useAppStore();
   const t = useThemeColors(isDark);
 
   // Theme the navigation container so transitions/mounts never flash the
@@ -59,9 +69,6 @@ export default function RootLayout() {
     JetBrainsMonoMedium: JetBrainsMono_500Medium,
   });
 
-  useEffect(() => {
-    setDark(colorScheme === 'dark');
-  }, [colorScheme]);
 
   useEffect(() => {
     const unsubscribe = bootstrapAuth();
@@ -97,6 +104,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: t.bg }}>
       <QueryClientProvider client={queryClient}>
         <LanguageSync />
+        <ThemeSync />
         <ThemeProvider value={navTheme}>
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.bg } }}>
             <Stack.Screen name="(auth)" />
