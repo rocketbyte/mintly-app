@@ -16,6 +16,19 @@ export type UserRole = 'admin' | 'guest';
 /** Saved UI color theme. Absent means light (the dark switch defaults off). */
 export type Theme = 'light' | 'dark';
 
+/**
+ * Per-account alert on/off flags, as returned fully-resolved by `GET /me`
+ * (every key present; an unset stored preference reports `true`). Preferences
+ * are personal to the account — in a shared wallet they govern only the owner's
+ * alerts, not the members'.
+ */
+export interface AlertPreferences {
+  overBudget: boolean;
+  largeTransaction: boolean;
+  lowBalance: boolean;
+  weeklySummary: boolean;
+}
+
 export interface Me {
   id: string;
   email: string;
@@ -37,4 +50,10 @@ export interface Me {
    * chosen one — the client then renders light (the dark switch defaults off).
    */
   theme?: Theme;
+  /**
+   * Per-account alert on/off flags, fully resolved (every key present). Present
+   * on every `GET /me`; older backends that predate the field may omit it, so
+   * clients treat a missing object as all-on.
+   */
+  alertPreferences?: AlertPreferences;
 }

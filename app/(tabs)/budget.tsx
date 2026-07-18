@@ -19,7 +19,9 @@ import { fmt } from '@/components/primitives';
 import { Slider } from '@/components/primitives/Slider';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import { useCurrentBudget, useSaveBudget } from '@/hooks/useBudget';
+import { useAlertPreferences, useUpdateAlertPreference } from '@/hooks/use-alert-preferences';
 import { useWalletContext } from '@/hooks/use-wallets';
+import type { AlertPreferences } from '@/types';
 import { MembersSection } from '@/components/MembersSection';
 import { useTranslation, useMonthName, useCategoryLabel } from '@/lib/i18n';
 import { queryClient } from '@/lib/query-client';
@@ -54,6 +56,11 @@ export default function BudgetScreen() {
   const save = useSaveBudget();
   // Member context: every control is read-only; budget numbers may be masked.
   const { isReadOnly, budgetHidden } = useWalletContext();
+
+  // Per-account alert toggles (persisted on /me). Over-budget is the only one
+  // the backend acts on today; the others persist as reserved config.
+  const alertPrefs = useAlertPreferences();
+  const updateAlertPref = useUpdateAlertPreference();
 
   // The manually-entered total is the cap; it is the max for every category
   // slider (min 0). `totalInput` mirrors the text field while editing.
@@ -350,18 +357,23 @@ export default function BudgetScreen() {
 
           {!isReadOnly && <View style={[styles.section, { backgroundColor: sectionBg }]}>
             <Text style={[styles.sectionLabel, { color: Colors.muted }]}>{t('plan.alerts')}</Text>
-            {[
-              { label: t('plan.alertOverBudget'), sub: t('plan.alertOverBudgetSub') },
-              { label: t('plan.alertLargeTx'), sub: t('plan.alertLargeTxSub') },
-              { label: t('plan.alertLowBalance'), sub: t('plan.alertLowBalanceSub') },
-              { label: t('plan.alertWeekly'), sub: t('plan.alertWeeklySub') },
-            ].map((item) => (
-              <View key={item.label} style={styles.toggleRow}>
+            {([
+              { key: 'overBudget', label: t('plan.alertOverBudget'), sub: t('plan.alertOverBudgetSub') },
+              { key: 'largeTransaction', label: t('plan.alertLargeTx'), sub: t('plan.alertLargeTxSub') },
+              { key: 'lowBalance', label: t('plan.alertLowBalance'), sub: t('plan.alertLowBalanceSub') },
+              { key: 'weeklySummary', label: t('plan.alertWeekly'), sub: t('plan.alertWeeklySub') },
+            ] as { key: keyof AlertPreferences; label: string; sub: string }[]).map((item) => (
+              <View key={item.key} style={styles.toggleRow}>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.toggleLabel, { color: ink }]}>{item.label}</Text>
                   <Text style={[styles.toggleSub, { color: Colors.muted }]}>{item.sub}</Text>
                 </View>
-                <Switch value trackColor={{ false: '#CCC', true: Colors.accentLight }} thumbColor={Colors.accent} />
+                <Switch
+                  value={alertPrefs[item.key]}
+                  onValueChange={(next) => updateAlertPref.mutate({ [item.key]: next })}
+                  trackColor={{ false: '#CCC', true: Colors.accentLight }}
+                  thumbColor={Colors.accent}
+                />
               </View>
             ))}
           </View>}

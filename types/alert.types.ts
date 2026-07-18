@@ -9,10 +9,12 @@ export type AlertKind = (typeof AlertKind)[keyof typeof AlertKind];
 
 export interface Alert {
   id: string;
-  user_id: string;
+  userId: string;
   kind: AlertKind;
   title: string;
   body: string;
   read: boolean;
-  created_at: string;
+  /** ISO timestamp set when the alert was first marked read; absent if unread. */
+  readAt?: string;
+  createdAt: string;
 }

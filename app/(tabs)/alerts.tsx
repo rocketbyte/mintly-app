@@ -53,7 +53,7 @@ export default function AlertsScreen() {
                       {alert.title}
                     </Text>
                     <Text style={[styles.alertWhen, { color: c.dim, fontFamily: 'JetBrainsMono' }]}>
-                      {new Date(alert.created_at).toLocaleDateString(DATE_LOCALES[language], { month: 'short', day: 'numeric' })}
+                      {new Date(alert.createdAt).toLocaleDateString(DATE_LOCALES[language], { month: 'short', day: 'numeric' })}
                     </Text>
                   </View>
                   <Text style={[styles.alertBody, { color: c.dim }]} numberOfLines={2}>{alert.body}</Text>
