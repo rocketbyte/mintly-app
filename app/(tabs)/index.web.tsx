@@ -16,7 +16,8 @@ import { format } from 'date-fns';
 import { es as esDateFns } from 'date-fns/locale';
 import { describePeriod, describePeriodLong, localDateOf, toIsoDate, type DatePeriod } from '@/lib/period';
 import { useTranslation, useCategoryLabel } from '@/lib/i18n';
-import type { BudgetCategory, Transaction } from '@/types';
+import type { CategoryRow } from '@/lib/dashboard-figures';
+import type { Transaction } from '@/types';
 
 /**
  * Real daily expense totals across the dashboard period (up to today). The
@@ -63,7 +64,7 @@ function DesktopDashboard() {
           <AiNote isDark={data.isDark} />
         </View>
         <View style={styles.row2}>
-          <CategoriesCard isDark={data.isDark} budgetLimit={data.budgetLimit} categories={data.topCategories} />
+          <CategoriesCard isDark={data.isDark} categories={data.categoryRows} />
           <RecentTransactionsCard isDark={data.isDark} transactions={data.transactions} />
         </View>
       </View>
@@ -112,7 +113,7 @@ function KpiRow({ data }: KpiRowProps) {
   const c = useThemeColors(data.isDark);
   const { t } = useTranslation();
   const balance = data.balance;
-  const net = data.remaining;
+  const net = data.balanceAmount;
   const periodLabel = describePeriod(data.period);
 
   const cards = [
@@ -120,6 +121,7 @@ function KpiRow({ data }: KpiRowProps) {
       label: t('dashboard.balance'),
       value: fmt(net, { cents: false }),
       sub: `${periodLabel} · ${balance?.count ?? 0} ${t('common.tx')}`,
+      note: data.balanceBasedOnIncome ? t('dashboard.basedOnIncome') : undefined,
       color: net >= 0 ? c.ink : c.neg,
     },
     {
@@ -131,7 +133,9 @@ function KpiRow({ data }: KpiRowProps) {
     {
       label: t('dashboard.expenses'),
       value: fmt(balance?.debits ?? 0, { cents: false }),
-      sub: `${t('common.of')} ${fmt(data.budgetLimit, { cents: false })}`,
+      sub: data.showProgress
+        ? `${t('common.of')} ${data.budgetHidden ? '•••' : fmt(data.budgetLimit, { cents: false })}`
+        : periodLabel,
       color: c.neg,
     },
     { label: t('dashboard.dailyAvg'), value: fmt(data.dailyAvg, { cents: false }), sub: t('dashboard.daysLeft', { count: data.daysLeft }), color: c.ink },
@@ -144,6 +148,7 @@ function KpiRow({ data }: KpiRowProps) {
           <Text style={[styles.kpiLabel, { color: c.dim }]}>{card.label}</Text>
           <Text style={[styles.kpiValue, { color: card.color }]}>{card.value}</Text>
           <Text style={[styles.kpiSub, { color: c.dim }]}>{card.sub}</Text>
+          {card.note && <Text style={[styles.kpiSub, { color: c.dim }]}>{card.note}</Text>}
         </View>
       ))}
     </View>
@@ -241,8 +246,7 @@ function AiNote({ isDark }: ThemeProps) {
 }
 
 interface CategoriesCardProps extends ThemeProps {
-  budgetLimit: number;
-  categories: BudgetCategory[];
+  categories: CategoryRow[];
 }
 
 function CategoriesCard({ isDark, categories }: CategoriesCardProps) {
@@ -256,12 +260,7 @@ function CategoriesCard({ isDark, categories }: CategoriesCardProps) {
       <Text style={[styles.cardTitle, { color: c.ink, marginBottom: 14 }]}>{t('dashboard.categories')}</Text>
       {categories.map((entry) => {
         const category = CATEGORIES[entry.category as CategoryKey];
-        // Budget may be masked (null) for members of a hidden-budget wallet;
-        // fall back to the server-computed fill so the bar still renders.
-        const percent = entry.budget != null && entry.budget > 0
-          ? (entry.spent / entry.budget) * 100
-          : entry.progressPercent ?? 0;
-        const over = percent > 100;
+        const over = (entry.percent ?? 0) > 100;
         return (
           <View key={entry.category} style={{ marginBottom: 12 }}>
             <View style={styles.catRow}>
@@ -270,21 +269,25 @@ function CategoriesCard({ isDark, categories }: CategoriesCardProps) {
                 <Text style={[styles.catName, { color: c.ink }]}>{categoryLabel(entry.category)}</Text>
               </View>
               <Text style={[styles.catAmt, { color: over ? c.neg : c.dim, fontFamily: 'JetBrainsMono' }]}>
-                {fmt(entry.spent, { cents: false })}{' '}
-                <Text style={{ opacity: 0.5 }}>/ {entry.budget == null ? '•••' : fmt(entry.budget, { cents: false })}</Text>
+                {fmt(entry.spent, { cents: false })}
+                {entry.budget !== undefined && (
+                  <Text style={{ opacity: 0.5 }}> / {entry.budget === null ? '•••' : fmt(entry.budget, { cents: false })}</Text>
+                )}
               </Text>
             </View>
-            <View style={[styles.barBg, { backgroundColor: barBg }]}>
-              <View
-                style={[
-                  styles.barFill,
-                  {
-                    width: `${Math.min(100, percent)}%` as any,
-                    backgroundColor: over ? c.neg : (category?.color ?? c.accent),
-                  },
-                ]}
-              />
-            </View>
+            {entry.percent !== null && (
+              <View style={[styles.barBg, { backgroundColor: barBg }]}>
+                <View
+                  style={[
+                    styles.barFill,
+                    {
+                      width: `${Math.min(100, entry.percent)}%` as any,
+                      backgroundColor: over ? c.neg : (category?.color ?? c.accent),
+                    },
+                  ]}
+                />
+              </View>
+            )}
           </View>
         );
       })}

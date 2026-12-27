@@ -64,6 +64,7 @@ export const es: Messages = {
     balance: 'Balance',
     income: 'Ingresos',
     expenses: 'Gastos',
+    basedOnIncome: 'Según los ingresos de este mes',
     dailyAvg: 'Promedio diario',
     fixed: 'Fijos',
     daysLeft: '{{count}}d restantes',

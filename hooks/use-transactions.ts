@@ -17,7 +17,8 @@ import {
   type TransactionQuery,
 } from '@/services';
 import { CATEGORY_LIST } from '@/constants/categories';
-import { balanceKeys, budgetKeys, dashboardKeys, fixedExpenseKeys, spendingPaceKeys, txKeys } from '@/lib/query-keys';
+import { dashboardKeys, txKeys } from '@/lib/query-keys';
+import { invalidateTransactionDependents } from '@/lib/invalidate-transactions';
 import { useSessionReady } from '@/hooks/use-me';
 import type {
   SupportedCategory,
@@ -189,20 +190,4 @@ function applyPatch(tx: Transaction, patch: TransactionUpdate): Transaction {
     next.amount = tx.amount < 0 ? -Math.abs(patch.amount) : Math.abs(patch.amount);
   }
   return next;
-}
-
-/**
- * After any transaction write, refetch everything derived from transactions:
- * the lists, balances, the dashboard, and the budget's spent totals. This is the
- * cross-screen consistency guarantee.
- */
-export function invalidateTransactionDependents(qc: QueryClient) {
-  qc.invalidateQueries({ queryKey: txKeys.all });
-  qc.invalidateQueries({ queryKey: balanceKeys.all });
-  qc.invalidateQueries({ queryKey: dashboardKeys.all });
-  qc.invalidateQueries({ queryKey: budgetKeys.current() });
-  // Marking a transaction fixed/unfixed changes the recurring-cost summary.
-  qc.invalidateQueries({ queryKey: fixedExpenseKeys.all });
-  // Any expense change shifts the spending pace / projection.
-  qc.invalidateQueries({ queryKey: spendingPaceKeys.all });
 }

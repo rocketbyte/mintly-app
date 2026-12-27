@@ -2,7 +2,7 @@ import type { StateCreator } from 'zustand';
 import type { StreamHandle } from '@/lib/api-client';
 import { createTransaction, streamChat } from '@/services';
 import { queryClient } from '@/lib/query-client';
-import { balanceKeys, budgetKeys, dashboardKeys, txKeys } from '@/lib/query-keys';
+import { invalidateTransactionDependents } from '@/lib/invalidate-transactions';
 import { parseExpenseFromText } from '@/lib/ai';
 import { ChatAuthor, TransactionSource, type ChatMessage } from '@/types';
 import type { ChatSlice, RootState } from '@/store/types';
@@ -98,12 +98,7 @@ export const createChatSlice: StateCreator<RootState, [], [], ChatSlice> = (set,
                   isFixedExpense: false,
                   isRecurrent: false,
                 })
-                  .then(() => {
-                    queryClient.invalidateQueries({ queryKey: txKeys.all });
-                    queryClient.invalidateQueries({ queryKey: balanceKeys.all });
-                    queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
-                    queryClient.invalidateQueries({ queryKey: budgetKeys.current() });
-                  })
+                  .then(() => invalidateTransactionDependents(queryClient))
                   .catch(() => {
                     // Best-effort auto-log; surfaced on next manual refresh if it failed.
                   });

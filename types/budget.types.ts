@@ -22,8 +22,10 @@ export interface Budget {
   isCarriedForward: boolean;
   totalBudget: number | null;
   totalSpent: number;
-  /** Remaining plan = totalBudget − totalSpent. Null when budget values are hidden. */
+  /** The higher of income and totalBudget, minus costs. Null when budget values are hidden. */
   balance: number | null;
+  /** Which of the two `balance` started from; absent when budget values are hidden. */
+  balanceBasis?: 'income' | 'budget';
   /** @deprecated Alias of totalBudget kept for back-compat. */
   limitAmount: number | null;
   /** When true, the cap and category limits are locked from edits. */

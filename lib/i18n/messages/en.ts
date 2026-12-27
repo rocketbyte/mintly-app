@@ -66,6 +66,7 @@ export const en = {
     balance: 'Balance',
     income: 'Income',
     expenses: 'Expenses',
+    basedOnIncome: 'Based on this month’s income',
     dailyAvg: 'Daily avg',
     fixed: 'Fixed',
     daysLeft: '{{count}}d left',
