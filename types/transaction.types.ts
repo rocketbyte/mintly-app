@@ -12,6 +12,9 @@ export type TransactionSource = (typeof TransactionSource)[keyof typeof Transact
 
 export type TransactionType = 'debit' | 'credit';
 
+/** `payment` settles a card's debt: neither income nor expense. */
+export type CardRole = 'purchase' | 'payment';
+
 export interface Transaction {
   id: string;
   userId: string;
@@ -29,6 +32,9 @@ export interface Transaction {
   isFixedExpense: boolean;
   /** User-marked recurrent transaction, re-created monthly by the backend job. */
   isRecurrent: boolean;
+  /** The credit card this transaction belongs to. */
+  creditCardId?: string;
+  cardRole?: CardRole;
   aiConfidence?: number;
   createdAt: string;
 }
@@ -56,6 +62,9 @@ export interface TransactionUpdate {
   isFixedExpense?: boolean;
   /** Marks the transaction recurrent (re-created monthly by the backend job). */
   isRecurrent?: boolean;
+  /** One of the wallet's cards; `null` removes the link. */
+  creditCardId?: string | null;
+  cardRole?: CardRole | null;
 }
 
 /** One supported category as served by `GET /transactions/categories`. */

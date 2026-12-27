@@ -181,6 +181,8 @@ function applyPatch(tx: Transaction, patch: TransactionUpdate): Transaction {
   if (patch.merchant !== undefined) next.merchant = patch.merchant;
   if (patch.isFixedExpense !== undefined) next.isFixedExpense = patch.isFixedExpense;
   if (patch.isRecurrent !== undefined) next.isRecurrent = patch.isRecurrent;
+  if (patch.creditCardId !== undefined) next.creditCardId = patch.creditCardId ?? undefined;
+  if (patch.cardRole !== undefined) next.cardRole = patch.cardRole ?? undefined;
   if (patch.transactionType !== undefined) {
     const isIncome = patch.transactionType === 'credit';
     next.isIncome = isIncome;

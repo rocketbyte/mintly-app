@@ -6,12 +6,13 @@ import Animated, { FadeIn, FadeInRight } from 'react-native-reanimated';
 import { useThemeColors } from '@/constants/theme';
 import { BottomSheet } from '@/components/BottomSheet';
 import { CategoryBadge } from '@/components/CategoryBadge';
-import { PinIcon, RepeatIcon, TrashIcon } from '@/components/icons';
+import { CardIcon, PinIcon, RepeatIcon, TrashIcon } from '@/components/icons';
+import { isCardPayment } from '@/lib/card-figures';
 import { fmt } from '@/components/primitives';
 import { resolveCategoryKey } from '@/constants/categories';
 import { useTranslation, useCategoryLabel } from '@/lib/i18n';
 import type { CategoryKey } from '@/constants/categories';
-import type { SupportedCategory, Transaction, TransactionType } from '@/types';
+import type { CreditCard, SupportedCategory, Transaction, TransactionType } from '@/types';
 
 type ConvertOp = 'multiply' | 'divide';
 
@@ -19,6 +20,8 @@ interface TransactionActionsMenuProps {
   /** The row the menu acts on, or `null` when closed. */
   transaction: Transaction | null;
   supportedCategories: SupportedCategory[];
+  /** The wallet's cards; with none, marking a card payment is not offered. */
+  cards: CreditCard[];
   isDark: boolean;
   onClose: () => void;
   onChangeType: (id: string, type: TransactionType) => void;
@@ -30,6 +33,10 @@ interface TransactionActionsMenuProps {
   onToggleFixedExpense: (id: string, next: boolean) => void;
   /** Toggles the recurrent flag; the backend re-creates recurrent rows monthly. */
   onToggleRecurrent: (id: string, next: boolean) => void;
+  /** Marks the expense as a payment to a card. */
+  onMarkCardPayment: (id: string, cardId: string) => void;
+  /** Clears the card and the payment mark. */
+  onRemoveCard: (id: string) => void;
   onDelete: (id: string, merchant: string) => void;
 }
 
@@ -49,6 +56,7 @@ function sanitizeRate(raw: string): string {
 export function TransactionActionsMenu({
   transaction,
   supportedCategories,
+  cards,
   isDark,
   onClose,
   onChangeType,
@@ -57,12 +65,14 @@ export function TransactionActionsMenu({
   onConvert,
   onToggleFixedExpense,
   onToggleRecurrent,
+  onMarkCardPayment,
+  onRemoveCard,
   onDelete,
 }: TransactionActionsMenuProps) {
   const t = useThemeColors(isDark);
   const { t: tr } = useTranslation();
   const categoryLabel = useCategoryLabel();
-  const [view, setView] = useState<'main' | 'category' | 'comment' | 'convert'>('main');
+  const [view, setView] = useState<'main' | 'category' | 'comment' | 'convert' | 'card'>('main');
   const [noteDraft, setNoteDraft] = useState('');
   const [convertRate, setConvertRate] = useState('');
   const [convertOp, setConvertOp] = useState<ConvertOp>('multiply');
@@ -82,6 +92,7 @@ export function TransactionActionsMenu({
   const hasNote = !!transaction.note?.trim();
   const isFixed = !!transaction.isFixedExpense;
   const isRecurrent = !!transaction.isRecurrent;
+  const isPayment = isCardPayment(transaction);
 
   const handleToggleType = () => {
     onChangeType(transaction.id, isIncome ? 'debit' : 'credit');
@@ -159,7 +170,9 @@ export function TransactionActionsMenu({
                   ? hasNote ? tr('txActions.editComment') : tr('txActions.addComment')
                   : view === 'convert'
                     ? tr('txActions.convertAmount')
-                    : transaction.merchant}
+                    : view === 'card'
+                      ? tr('txActions.chooseCard')
+                      : transaction.merchant}
             </Text>
           </View>
 
@@ -167,12 +180,15 @@ export function TransactionActionsMenu({
 
           {view === 'main' ? (
             <Animated.View key="main" entering={FadeIn.duration(160)}>
-              <MenuRow
-                color={t.ink}
-                label={isIncome ? tr('txActions.markAsExpense') : tr('txActions.markAsIncome')}
-                onPress={handleToggleType}
-                icon={<SwapIcon color={t.ink} />}
-              />
+              {/* A card payment is neither, whichever way it is marked. */}
+              {!isPayment && (
+                <MenuRow
+                  color={t.ink}
+                  label={isIncome ? tr('txActions.markAsExpense') : tr('txActions.markAsIncome')}
+                  onPress={handleToggleType}
+                  icon={<SwapIcon color={t.ink} />}
+                />
+              )}
               <MenuRow
                 color={t.ink}
                 label={tr('txActions.changeCategory')}
@@ -212,6 +228,27 @@ export function TransactionActionsMenu({
                 onPress={handleToggleRecurrent}
                 icon={<RepeatIcon color={isRecurrent ? t.accent : t.ink} size={18} />}
               />
+              {!isIncome && !isPayment && cards.length > 0 && (
+                <MenuRow
+                  color={t.ink}
+                  label={tr('txActions.markCardPayment')}
+                  onPress={() => setView('card')}
+                  icon={<CardIcon color={t.ink} size={18} />}
+                  trailingChevron
+                  chevronColor={t.dim}
+                />
+              )}
+              {(isPayment || !!transaction.creditCardId) && (
+                <MenuRow
+                  color={t.ink}
+                  label={isPayment ? tr('txActions.unmarkCardPayment') : tr('txActions.unlinkCard')}
+                  onPress={() => {
+                    onRemoveCard(transaction.id);
+                    onClose();
+                  }}
+                  icon={<CardIcon color={t.accent} size={18} />}
+                />
+              )}
               <MenuRow
                 color="#D25459"
                 label={tr('txActions.delete')}
@@ -223,6 +260,26 @@ export function TransactionActionsMenu({
                 icon={<TrashIcon color="#D25459" size={18} />}
               />
             </Animated.View>
+          ) : view === 'card' ? (
+            <Animated.ScrollView
+              key="card"
+              entering={FadeInRight.duration(190)}
+              style={styles.catScroll}
+              contentContainerStyle={styles.catContent}
+            >
+              {cards.map((card) => (
+                <MenuRow
+                  key={card.id}
+                  color={t.ink}
+                  label={`${card.name} •${card.lastFour}`}
+                  onPress={() => {
+                    onMarkCardPayment(transaction.id, card.id);
+                    onClose();
+                  }}
+                  icon={<CardIcon color={t.ink} size={18} />}
+                />
+              ))}
+            </Animated.ScrollView>
           ) : view === 'comment' ? (
             <Animated.View key="comment" entering={FadeInRight.duration(190)} style={styles.commentWrap}>
               <TextInput

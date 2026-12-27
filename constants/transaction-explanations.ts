@@ -12,7 +12,8 @@ export type ExplanationKey =
   | 'fixedExpense'
   | 'transactionType'
   | 'convert'
-  | 'category';
+  | 'category'
+  | 'cardPayment';
 
 export interface TransactionExplanation {
   title: string;
@@ -28,6 +29,7 @@ export function useTransactionExplanations(): Record<ExplanationKey, Transaction
       fixedExpense: { title: t('txExplain.fixedExpenseTitle'), body: t('txExplain.fixedExpenseBody') },
       transactionType: { title: t('txExplain.transactionTypeTitle'), body: t('txExplain.transactionTypeBody') },
       convert: { title: t('txExplain.convertTitle'), body: t('txExplain.convertBody') },
+      cardPayment: { title: t('txExplain.cardPaymentTitle'), body: t('txExplain.cardPaymentBody') },
       category: { title: t('txExplain.categoryTitle'), body: t('txExplain.categoryBody') },
     }),
     [t],

@@ -4,7 +4,8 @@ import { useCurrentBudget } from '@/hooks/useBudget';
 import { useBalance, useDashboardTransactions, useFixedExpensesSummary, useSpendingPace } from '@/hooks/use-balance';
 import type { SpendingPaceStatus } from '@/types';
 import { resolveCategoryKey, type CategoryKey } from '@/constants/categories';
-import { categoryRows, pickBalance, progressVisibility, type CategoryRow } from '@/lib/dashboard-figures';
+import { countsAsSpending } from '@/lib/card-figures';
+import { cardCostsInBalance, categoryRows, pickBalance, progressVisibility, type CategoryRow } from '@/lib/dashboard-figures';
 import type { Balance, Transaction } from '@/types';
 import type { DatePeriod } from '@/lib/period';
 
@@ -32,6 +33,8 @@ export interface DashboardData {
   balanceAmount: number;
   /** True when `balanceAmount` started from the month's income, not the budget. */
   balanceBasedOnIncome: boolean;
+  /** Estimated card interest and fees already taken off `balanceAmount`. */
+  cardCosts: number;
   /** False when the period spans months, has no budget, or has no known progress. */
   showProgress: boolean;
   daysLeft: number;
@@ -90,7 +93,7 @@ export function useDashboardData(): DashboardData {
       }
     } else {
       for (const tx of dashboardTransactions) {
-        if (tx.amount >= 0) continue;
+        if (!countsAsSpending(tx)) continue;
         const key = resolveCategoryKey(tx.category);
         sums.set(key, (sums.get(key) ?? 0) + Math.abs(tx.amount));
       }
@@ -141,6 +144,7 @@ export function useDashboardData(): DashboardData {
     budgetHidden,
     balanceAmount,
     balanceBasedOnIncome,
+    cardCosts: cardCostsInBalance(period, budget),
     showProgress: visibility.progress,
     daysLeft,
     dailyAvg,

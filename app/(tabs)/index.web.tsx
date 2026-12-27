@@ -8,6 +8,7 @@ import { AreaChart } from '@/components/charts/AreaChart';
 import { RecentTransactionsCard } from '@/components/dashboard/recent-transactions.web';
 import { PeriodPicker } from '@/components/dashboard/PeriodPicker';
 import { LinkGmailCard } from '@/components/LinkGmailCard';
+import { NextCardPayment } from '@/components/cards/NextCardPayment';
 import { MobileDashboard } from '@/components/dashboard/MobileDashboard';
 import { useDashboardData } from '@/hooks/use-dashboard-data';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
@@ -16,6 +17,7 @@ import { format } from 'date-fns';
 import { es as esDateFns } from 'date-fns/locale';
 import { describePeriod, describePeriodLong, localDateOf, toIsoDate, type DatePeriod } from '@/lib/period';
 import { useTranslation, useCategoryLabel } from '@/lib/i18n';
+import { countsAsSpending } from '@/lib/card-figures';
 import type { CategoryRow } from '@/lib/dashboard-figures';
 import type { Transaction } from '@/types';
 
@@ -36,7 +38,7 @@ function dailySpendSeries(transactions: Transaction[], period: DatePeriod) {
   }
   const totals = new Map<string, number>();
   for (const tx of transactions) {
-    if (tx.amount >= 0) continue;
+    if (!countsAsSpending(tx)) continue;
     const day = localDateOf(tx.transactionDate);
     totals.set(day, (totals.get(day) ?? 0) + Math.abs(tx.amount));
   }
@@ -58,6 +60,7 @@ function DesktopDashboard() {
       <View style={styles.main}>
         <TopBar data={data} />
         <LinkGmailCard isDark={data.isDark} />
+        <NextCardPayment isDark={data.isDark} />
         <KpiRow data={data} />
         <View style={styles.row2}>
           <ChartCard data={data} />
@@ -121,7 +124,10 @@ function KpiRow({ data }: KpiRowProps) {
       label: t('dashboard.balance'),
       value: fmt(net, { cents: false }),
       sub: `${periodLabel} · ${balance?.count ?? 0} ${t('common.tx')}`,
-      note: data.balanceBasedOnIncome ? t('dashboard.basedOnIncome') : undefined,
+      notes: [
+        data.balanceBasedOnIncome && t('dashboard.basedOnIncome'),
+        data.cardCosts > 0 && t('dashboard.cardCosts', { amount: fmt(data.cardCosts) }),
+      ].filter((note) => note !== false),
       color: net >= 0 ? c.ink : c.neg,
     },
     {
@@ -148,7 +154,7 @@ function KpiRow({ data }: KpiRowProps) {
           <Text style={[styles.kpiLabel, { color: c.dim }]}>{card.label}</Text>
           <Text style={[styles.kpiValue, { color: card.color }]}>{card.value}</Text>
           <Text style={[styles.kpiSub, { color: c.dim }]}>{card.sub}</Text>
-          {card.note && <Text style={[styles.kpiSub, { color: c.dim }]}>{card.note}</Text>}
+          {card.notes?.map((note) => <Text key={note} style={[styles.kpiSub, { color: c.dim }]}>{note}</Text>)}
         </View>
       ))}
     </View>

@@ -51,6 +51,13 @@ export const WalletIcon = ({ color = '#64766D', size = 14 }: StrokeIconProps) =>
   </Svg>
 );
 
+export const CardIcon = ({ color = '#64766D', size = 16 }: StrokeIconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
+    <Rect x={2} y={5} width={20} height={14} rx={2} />
+    <Path d="M2 10h20M6 15h4" />
+  </Svg>
+);
+
 export const TrashIcon = ({ color = '#64766D', size = 16 }: StrokeIconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
     <Path d="M3 6h18" />

@@ -14,6 +14,8 @@ import {
   useUpdateTransaction,
   useDeleteTransaction,
 } from '@/hooks/use-transactions';
+import { useCreditCards } from '@/hooks/use-credit-cards';
+import { countsAsSpending, isCardPayment } from '@/lib/card-figures';
 import { fmt } from '@/components/primitives';
 import { format, subDays, startOfMonth, endOfMonth, subMonths, type Locale } from 'date-fns';
 import { es as esDateFns } from 'date-fns/locale';
@@ -99,6 +101,7 @@ export default function TransactionsScreen() {
 
   const { transactions, fetchNextPage, hasNextPage, isFetchingNextPage } = useTransactions(filters);
   const supportedCategories = useSupportedCategories();
+  const cards = useCreditCards().data ?? [];
   const createTx = useCreateTransaction();
   const updateTx = useUpdateTransaction();
   const deleteTx = useDeleteTransaction();
@@ -219,7 +222,7 @@ export default function TransactionsScreen() {
             <ActivityIndicator style={{ paddingVertical: 16 }} color="#64766D" />
           ) : null}
           renderSectionHeader={({ section }) => {
-            const dayTotal = section.data.reduce((s, tx) => s + (tx.amount < 0 ? tx.amount : 0), 0);
+            const dayTotal = section.data.reduce((s, tx) => s + (countsAsSpending(tx) ? tx.amount : 0), 0);
             return (
               <View style={styles.dayHeader}>
                 <Text style={[styles.dayLabel, { color: c.dim }]}>{weekdayDate(section.title, dfnsLocale)}</Text>
@@ -259,13 +262,13 @@ export default function TransactionsScreen() {
                       )}
                     </View>
                     <Text style={[styles.catMeta, { color: c.dim }]}>
-                      {categoryLabel(item.category)} · {localTimeOf(item.transactionDate)}{item.note ? ` · ${item.note}` : ''}
+                      {isCardPayment(item) ? t('transactions.cardPayment') : categoryLabel(item.category)} · {localTimeOf(item.transactionDate)}{item.note ? ` · ${item.note}` : ''}
                     </Text>
                   </View>
 
                   <Text style={[
                     styles.amount,
-                    { color: item.amount > 0 ? c.pos : c.neg, fontFamily: 'JetBrainsMonoMedium' },
+                    { color: isCardPayment(item) ? c.ink : item.amount > 0 ? c.pos : c.neg, fontFamily: 'JetBrainsMonoMedium' },
                   ]}>
                     {fmt(item.amount, { sign: item.amount > 0 })}
                   </Text>
@@ -302,6 +305,7 @@ export default function TransactionsScreen() {
         visible={addOpen}
         isDark={isDark}
         supportedCategories={supportedCategories}
+        cards={cards}
         submitting={createTx.isPending}
         onClose={() => setAddOpen(false)}
         onSubmit={handleCreate}
@@ -310,6 +314,7 @@ export default function TransactionsScreen() {
       <TransactionActionsMenu
         transaction={menuTx}
         supportedCategories={supportedCategories}
+        cards={cards}
         isDark={isDark}
         onClose={() => setMenuTx(null)}
         onChangeType={(id, transactionType) => { updateTx.mutate({ id, patch: { transactionType } }); explain('transactionType'); }}
@@ -318,6 +323,9 @@ export default function TransactionsScreen() {
         onConvert={(id, amount) => { updateTx.mutate({ id, patch: { amount } }); explain('convert'); }}
         onToggleFixedExpense={(id, isFixedExpense) => { updateTx.mutate({ id, patch: { isFixedExpense } }); if (isFixedExpense) explain('fixedExpense'); }}
         onToggleRecurrent={(id, isRecurrent) => { updateTx.mutate({ id, patch: { isRecurrent } }); if (isRecurrent) explain('recurrent'); }}
+        onMarkCardPayment={(id, creditCardId) => { updateTx.mutate({ id, patch: { creditCardId, cardRole: 'payment' } }); explain('cardPayment'); }}
+        // Both, because a payment whose card was deleted has a role and no card.
+        onRemoveCard={(id) => updateTx.mutate({ id, patch: { creditCardId: null, cardRole: null } })}
         onDelete={confirmRemove}
       />
 
