@@ -1,6 +1,7 @@
 # clarify-dashboard-budget-status
 
-**Depends on** `correct-money-calculations`: both change the balance card and the budget bar.
+**Depends on** `add-credit-cards`: both change the dashboard, and that one already includes the
+balance and budget bar corrections.
 
 ## Why
 The dashboard figures are right, but the screen misleads. With a 25,000 budget, 2,000 of

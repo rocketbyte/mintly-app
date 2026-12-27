@@ -1,5 +1,8 @@
 # persist-navigation-state
 
+**Depends on** `clarify-dashboard-budget-status`: built on top of it, so all the screen changes stay
+together.
+
 ## Why
 Refreshing the page, or signing in from a link, loses the user's place. Filters, the
 dashboard period and the chat reset; deep links end on the dashboard; the back button
