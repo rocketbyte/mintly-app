@@ -24,6 +24,8 @@ export interface Budget {
   totalSpent: number;
   /** The higher of income and totalBudget, minus costs. Null when budget values are hidden. */
   balance: number | null;
+  /** The month's estimated card interest and fees, already taken off `balance`. */
+  cardCosts?: number;
   /** Which of the two `balance` started from; absent when budget values are hidden. */
   balanceBasis?: 'income' | 'budget';
   /** @deprecated Alias of totalBudget kept for back-compat. */

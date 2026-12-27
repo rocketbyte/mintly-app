@@ -5,6 +5,7 @@ import { format } from 'date-fns';
 import { es as esDateFns } from 'date-fns/locale';
 import { useThemeColors } from '@/constants/theme';
 import { useTranslation, useCategoryLabel } from '@/lib/i18n';
+import { isCardPayment } from '@/lib/card-figures';
 import { fmt } from '@/components/primitives';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import type { Transaction } from '@/types';
@@ -57,7 +58,7 @@ export function RecentTransactionsCard({
             <Text
               style={[
                 styles.amount,
-                { color: tx.amount > 0 ? c.pos : c.neg, fontFamily: 'JetBrainsMonoMedium' },
+                { color: isCardPayment(tx) ? c.ink : tx.amount > 0 ? c.pos : c.neg, fontFamily: 'JetBrainsMonoMedium' },
               ]}
             >
               {fmt(tx.amount, { sign: tx.amount > 0 })}

@@ -29,6 +29,14 @@ function budgetCovers(period: DatePeriod, budget: Budget | null, now: Date): bud
   );
 }
 
+function showsBudgetBalance(
+  period: DatePeriod,
+  budget: Budget | null,
+  now: Date,
+): budget is Budget & { balance: number } {
+  return budgetCovers(period, budget, now) && !!budget.totalBudget && budget.balance != null;
+}
+
 /**
  * The budget balance for the current month; otherwise the period's income minus
  * expenses (also without a budget, or when its values are hidden).
@@ -39,10 +47,19 @@ export function pickBalance(
   budget: Budget | null,
   now: Date = new Date(),
 ): { amount: number; basedOnIncome: boolean } {
-  if (budgetCovers(period, budget, now) && budget.totalBudget && budget.balance != null) {
+  if (showsBudgetBalance(period, budget, now)) {
     return { amount: budget.balance, basedOnIncome: budget.balanceBasis === 'income' };
   }
   return { amount: totals?.balance ?? 0, basedOnIncome: false };
+}
+
+/** Card interest and fees inside the balance `pickBalance` shows; 0 when there are none. */
+export function cardCostsInBalance(
+  period: DatePeriod,
+  budget: Budget | null,
+  now: Date = new Date(),
+): number {
+  return showsBudgetBalance(period, budget, now) ? budget.cardCosts ?? 0 : 0;
 }
 
 /** Whether budget progress, and the current month's pace against it, apply to the period. */

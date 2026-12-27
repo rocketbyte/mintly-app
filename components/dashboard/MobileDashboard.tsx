@@ -9,6 +9,7 @@ import { DonutChart } from '@/components/charts/DonutChart';
 import TransactionItem from '@/components/TransactionItem';
 import { LinkGmailCard } from '@/components/LinkGmailCard';
 import { useWalletContext } from '@/hooks/use-wallets';
+import { NextCardPayment } from '@/components/cards/NextCardPayment';
 import { PeriodPicker } from '@/components/dashboard/PeriodPicker';
 import { useDashboardData, type CategorySpend } from '@/hooks/use-dashboard-data';
 import { describePeriod, utcYesterdayDate } from '@/lib/period';
@@ -69,6 +70,7 @@ export function MobileDashboard({ withSafeArea = true }: MobileDashboardProps) {
     >
       <Header data={data} />
       {!isReadOnly && <LinkGmailCard isDark={data.isDark} />}
+      <NextCardPayment isDark={data.isDark} />
       <BudgetHero data={data} />
       <BalanceCard data={data} />
       <AiNote isDark={data.isDark} />
@@ -141,6 +143,11 @@ function BalanceCard({ data }: DashboardCardProps) {
       </View>
       {data.balanceBasedOnIncome && (
         <Text style={[styles.basisNote, { color: c.dim }]}>{t('dashboard.basedOnIncome')}</Text>
+      )}
+      {data.cardCosts > 0 && (
+        <Text style={[styles.basisNote, { color: c.dim }]}>
+          {t('dashboard.cardCosts', { amount: fmt(data.cardCosts) })}
+        </Text>
       )}
       <View style={styles.balanceSplit}>
         <View>

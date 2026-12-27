@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { QueryClient } from '@tanstack/react-query';
 
 import { invalidateTransactionDependents } from '@/lib/invalidate-transactions';
-import { balanceKeys, budgetKeys, dashboardKeys, fixedExpenseKeys, spendingPaceKeys, txKeys } from '@/lib/query-keys';
+import { balanceKeys, budgetKeys, creditCardKeys, dashboardKeys, fixedExpenseKeys, spendingPaceKeys, txKeys } from '@/lib/query-keys';
 
-test('a transaction write marks every derived figure stale, pace and fixed totals included', () => {
+test('a transaction write marks every derived figure stale, pace, fixed totals and cards included', () => {
   const qc = new QueryClient();
   const keys = [
     txKeys.categories(),
@@ -14,6 +14,8 @@ test('a transaction write marks every derived figure stale, pace and fixed total
     budgetKeys.current(),
     fixedExpenseKeys.summary(),
     spendingPaceKeys.range(),
+    creditCardKeys.list(),
+    creditCardKeys.preview('c1', 100),
   ];
   for (const key of keys) qc.setQueryData(key, {});
 

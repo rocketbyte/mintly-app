@@ -1,3 +1,4 @@
+import { countsAsSpending } from '@/lib/card-figures';
 import type { Alert, Transaction } from '@/types';
 
 /**
@@ -7,7 +8,7 @@ import type { Alert, Transaction } from '@/types';
  */
 
 export const selectTotalSpent = (transactions: Transaction[]): number =>
-  transactions.filter((tx) => tx.amount < 0).reduce((sum, tx) => sum + Math.abs(tx.amount), 0);
+  transactions.filter(countsAsSpending).reduce((sum, tx) => sum + Math.abs(tx.amount), 0);
 
 export const selectUnreadAlerts = (alerts: Alert[]): number =>
   alerts.filter((alert) => !alert.read).length;
