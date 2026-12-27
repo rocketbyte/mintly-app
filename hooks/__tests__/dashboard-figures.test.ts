@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { categoryRows, pickBalance, progressVisibility } from '@/lib/dashboard-figures';
+import { budgetFill, categoryRows, pickBalance, progressVisibility } from '@/lib/dashboard-figures';
 import { getCurrentMonthPeriod, getLastMonthPeriod, getLastNDaysPeriod, getThisWeekPeriod } from '@/lib/period';
 import type { Balance, Budget } from '@/types';
 
@@ -20,6 +20,9 @@ const budget = (over: Partial<Budget> = {}) =>
     ...over,
   }) as Budget;
 
+/** Income minus expenses of `totals`, which keeps its sign and the plain label. */
+const PERIOD_NET = { label: 'balance', amount: 1000, isNegative: false, net: null };
+
 const hidden = budget({
   budgetHidden: true,
   totalBudget: null,
@@ -29,13 +32,36 @@ const hidden = budget({
   categories: [{ category: 'food', budget: null, spent: 400, progressPercent: 80 }],
 });
 
-test('this month shows the budget balance and says when it is based on income', () => {
-  const period = getCurrentMonthPeriod(NOW);
-  assert.deepEqual(pickBalance(period, totals, budget(), NOW), { amount: 2600, basedOnIncome: true });
-  assert.deepEqual(
-    pickBalance(period, totals, budget({ balance: 100, balanceBasis: 'budget' }), NOW),
-    { amount: 100, basedOnIncome: false },
+/** This month's balance and totals as the server sends them for a 25,000 budget. */
+const balanceOf = (income: number, expenses: number) => {
+  const basis = income > 25_000 ? 'income' : 'budget';
+  return pickBalance(
+    getCurrentMonthPeriod(NOW),
+    { credits: income, debits: expenses, balance: income - expenses } as Balance,
+    budget({ totalBudget: 25_000, balance: Math.max(income, 25_000) - expenses, balanceBasis: basis }),
+    NOW,
   );
+};
+
+test('within the budget, the balance is what is left of it, beside the net', () => {
+  assert.deepEqual(balanceOf(2_000, 10_000), { label: 'leftOfBudget', amount: 15_000, isNegative: false, net: -8_000 });
+});
+
+test('over the budget, the balance is the amount over, without a minus sign', () => {
+  assert.deepEqual(balanceOf(2_000, 26_000), { label: 'overBudget', amount: 1_000, isNegative: true, net: -24_000 });
+});
+
+test('income above the budget: the balance names income and the net is not repeated', () => {
+  assert.deepEqual(balanceOf(40_000, 26_000), { label: 'leftOfIncome', amount: 14_000, isNegative: false, net: null });
+  assert.deepEqual(balanceOf(40_000, 45_000), { label: 'overIncome', amount: 5_000, isNegative: true, net: null });
+});
+
+test('the net is left out when the budget balance already equals it', () => {
+  assert.deepEqual(balanceOf(25_000, 10_000), { label: 'leftOfBudget', amount: 15_000, isNegative: false, net: null });
+});
+
+test('the net is left out until the totals load', () => {
+  assert.equal(pickBalance(getCurrentMonthPeriod(NOW), null, budget({ balanceBasis: 'budget' }), NOW).net, null);
 });
 
 test('"This month" left open past midnight still shows the budget balance', () => {
@@ -46,7 +72,7 @@ test('"This month" left open past midnight still shows the budget balance', () =
 test("last month's cached budget is not shown as this month's", () => {
   const june = new Date(2026, 5, 1);
   const period = getCurrentMonthPeriod(june);
-  assert.deepEqual(pickBalance(period, totals, budget(), june), { amount: 1000, basedOnIncome: false });
+  assert.deepEqual(pickBalance(period, totals, budget(), june), PERIOD_NET);
   assert.equal(progressVisibility(period, hidden, june).progress, false);
   assert.deepEqual(categoryRows(period, budget(), [{ category: 'food', spent: 20 }], june), [
     { category: 'food', spent: 20, budget: 500, percent: 4 },
@@ -54,16 +80,15 @@ test("last month's cached budget is not shown as this month's", () => {
 });
 
 test('other periods show income minus expenses for the period', () => {
-  const expected = { amount: 1000, basedOnIncome: false };
   for (const period of [getLastMonthPeriod(NOW), getThisWeekPeriod(NOW), getLastNDaysPeriod(90, NOW)]) {
-    assert.deepEqual(pickBalance(period, totals, budget(), NOW), expected);
+    assert.deepEqual(pickBalance(period, totals, budget(), NOW), PERIOD_NET);
   }
 });
 
 test('without a budget, or with hidden values, this month shows income minus expenses', () => {
   const period = getCurrentMonthPeriod(NOW);
   for (const b of [null, budget({ totalBudget: 0 }), hidden]) {
-    assert.deepEqual(pickBalance(period, totals, b, NOW), { amount: 1000, basedOnIncome: false });
+    assert.deepEqual(pickBalance(period, totals, b, NOW), PERIOD_NET);
   }
 });
 
@@ -105,4 +130,33 @@ test('category rows keep masked limits masked', () => {
   assert.deepEqual(categoryRows(getCurrentMonthPeriod(NOW), hidden, [], NOW), [
     { category: 'food', spent: 400, budget: null, percent: 80 },
   ]);
+});
+
+test('the bar covers all spending, with or without category limits', () => {
+  const period = getCurrentMonthPeriod(NOW);
+  const totalOnly = budget({ totalBudget: 25_000, categories: [] });
+  assert.deepEqual(budgetFill(period, totalOnly, 10_000, NOW), { percent: 40, isOver: false });
+  assert.deepEqual(budgetFill(period, budget({ totalBudget: 25_000 }), 10_000, NOW), { percent: 40, isOver: false });
+  assert.deepEqual(budgetFill(period, totalOnly, 0, NOW), { percent: 0, isOver: false });
+});
+
+test('the bar counts as over from 100% of the budget', () => {
+  const period = getCurrentMonthPeriod(NOW);
+  const b = budget({ totalBudget: 25_000 });
+  assert.equal(budgetFill(period, b, 24_999, NOW)?.isOver, false);
+  assert.deepEqual(budgetFill(period, b, 25_000, NOW), { percent: 100, isOver: true });
+  assert.deepEqual(budgetFill(period, b, 26_000, NOW), { percent: 104, isOver: true });
+});
+
+test('a hidden budget fills the bar with the server percentage', () => {
+  const period = getCurrentMonthPeriod(NOW);
+  const at = (progressPercent: number) => budgetFill(period, { ...hidden, progressPercent }, 400, NOW);
+  assert.deepEqual(at(60), { percent: 60, isOver: false });
+  assert.deepEqual(at(100), { percent: 100, isOver: true });
+});
+
+test('no bar without a budget or across months', () => {
+  assert.equal(budgetFill(getCurrentMonthPeriod(NOW), null, 500, NOW), null);
+  assert.equal(budgetFill(getCurrentMonthPeriod(NOW), budget({ totalBudget: 0 }), 500, NOW), null);
+  assert.equal(budgetFill(getLastNDaysPeriod(90, NOW), budget(), 500, NOW), null);
 });
