@@ -10,8 +10,10 @@ import TransactionItem from '@/components/TransactionItem';
 import { LinkGmailCard } from '@/components/LinkGmailCard';
 import { useWalletContext } from '@/hooks/use-wallets';
 import { NextCardPayment } from '@/components/cards/NextCardPayment';
+import { EmptyMonthlyNote } from '@/components/dashboard/EmptyMonthlyNote';
 import { PeriodPicker } from '@/components/dashboard/PeriodPicker';
 import { useDashboardData, type CategorySpend } from '@/hooks/use-dashboard-data';
+import type { BudgetFill } from '@/lib/dashboard-figures';
 import { describePeriod, utcYesterdayDate } from '@/lib/period';
 import { useTranslation, useCategoryLabel } from '@/lib/i18n';
 import { useIsAdmin } from '@/hooks/use-me';
@@ -78,8 +80,7 @@ export function MobileDashboard({ withSafeArea = true }: MobileDashboardProps) {
         isDark={data.isDark}
         categories={data.categoryBreakdown}
         periodLabel={describePeriod(data.period)}
-        budgetPercent={data.pct}
-        hasBudget={data.showProgress}
+        budgetFill={data.budgetFill}
       />
       <TipsList isDark={data.isDark} />
       <RecentTransactionsList isDark={data.isDark} transactions={recent} />
@@ -124,26 +125,23 @@ function BalanceCard({ data }: DashboardCardProps) {
   const c = useThemeColors(data.isDark);
   const { t } = useTranslation();
   const balance = data.balance;
-  const net = data.balanceAmount;
+  const { label, amount, isNegative, net } = data.balanceFigure;
   const credits = balance?.credits ?? 0;
   const debits = balance?.debits ?? 0;
 
   return (
     <View style={[styles.card, { backgroundColor: c.card, borderColor: c.hair }]}>
       <View style={styles.heroTop}>
-        <Text style={[styles.label, { color: c.dim }]}>{t('dashboard.balance')} · {describePeriod(data.period)}</Text>
-        <Text style={[styles.daysLeft, { color: c.dim, fontFamily: 'JetBrainsMono' }]}>
-          {balance?.count ?? 0} {t('common.tx')}
+        <Text style={[styles.label, { color: c.dim, flexShrink: 1 }]}>{t(`dashboard.${label}`)}</Text>
+        <Text style={[styles.daysLeft, { color: c.dim, fontFamily: 'JetBrainsMono', flexShrink: 0 }]}>
+          {describePeriod(data.period)} · {balance?.count ?? 0} {t('common.tx')}
         </Text>
       </View>
       <View style={styles.heroAmountRow}>
-        <Text style={[styles.heroAmount, { color: net >= 0 ? c.ink : c.neg }]} numberOfLines={1} adjustsFontSizeToFit>
-          {fmt(net, { cents: false })}
+        <Text style={[styles.heroAmount, { color: isNegative ? c.neg : c.ink }]} numberOfLines={1} adjustsFontSizeToFit>
+          {fmt(amount, { cents: false })}
         </Text>
       </View>
-      {data.balanceBasedOnIncome && (
-        <Text style={[styles.basisNote, { color: c.dim }]}>{t('dashboard.basedOnIncome')}</Text>
-      )}
       {data.cardCosts > 0 && (
         <Text style={[styles.basisNote, { color: c.dim }]}>
           {t('dashboard.cardCosts', { amount: fmt(data.cardCosts) })}
@@ -162,6 +160,14 @@ function BalanceCard({ data }: DashboardCardProps) {
             {fmt(debits, { cents: false })}
           </Text>
         </View>
+        {net !== null && (
+          <View>
+            <Text style={[styles.statLabel, { color: c.dim }]}>{t('dashboard.incomeMinusExpenses')}</Text>
+            <Text style={[styles.statValue, { color: net < 0 ? c.neg : c.ink, fontFamily: 'JetBrainsMonoMedium' }]}>
+              {fmt(net, { cents: false })}
+            </Text>
+          </View>
+        )}
       </View>
     </View>
   );
@@ -171,7 +177,6 @@ function BudgetHero({ data }: DashboardCardProps) {
   const c = useThemeColors(data.isDark);
   const { t } = useTranslation();
   const statExplanations = useDashboardStatExplanations();
-  const stackedBg = c.track;
   // Colour the daily average by how the projected month-end spend tracks the
   // budget: green under, amber slightly over, red well over, neutral if no budget.
   const paceColor =
@@ -249,28 +254,31 @@ function BudgetHero({ data }: DashboardCardProps) {
         <Text style={[styles.heroAmount, { color: c.ink }]} numberOfLines={1} adjustsFontSizeToFit>
           {fmt(data.totalSpent, { cents: false })}
         </Text>
-        {data.showProgress && (
+        {data.budgetFill && (
           <Text style={[styles.heroLimit, { color: c.dim }]}>
             / {data.budgetHidden ? '•••' : fmt(data.budgetLimit, { cents: false })}
           </Text>
         )}
       </View>
-      {data.showProgress && (
-        <View style={[styles.stackedBar, { backgroundColor: stackedBg }]}>
-          {data.categoryBreakdown.map((category) => (
-            <View
-              key={category.category}
-              style={{
-                // With a hidden budget the limit is unknown client-side; scale the
-                // stacked segments by the server-sent overall fill instead.
-                width: `${data.budgetHidden
-                  ? (data.totalSpent > 0 ? (category.spent / data.totalSpent) * data.pct : 0)
-                  : (category.spent / data.budgetLimit) * 100}%` as any,
-                backgroundColor: CATEGORIES[category.category]?.color ?? '#888',
-                height: '100%',
-              }}
-            />
-          ))}
+      {data.budgetFill && (
+        <View style={[styles.stackedBar, { backgroundColor: c.track }]}>
+          {/* The fill is the budget used; the categories only share it out. */}
+          <View
+            style={[
+              styles.stackedFill,
+              {
+                width: `${Math.min(100, data.budgetFill.percent)}%`,
+                backgroundColor: data.budgetFill.isOver ? c.neg : c.accent,
+              },
+            ]}
+          >
+            {!data.budgetFill.isOver && data.categoryBreakdown.map((category) => (
+              <View
+                key={category.category}
+                style={{ flex: category.spent, backgroundColor: CATEGORIES[category.category]?.color ?? '#888' }}
+              />
+            ))}
+          </View>
         </View>
       )}
       <View style={styles.statsRow}>
@@ -336,11 +344,7 @@ function AiNote({ isDark }: ThemeProps) {
   if (latest.status === 'loading') {
     body = <Text style={[styles.aiBody, { color: c.dim }]}>{t('dashboard.noteLoading')}</Text>;
   } else if (latest.status === 'empty') {
-    body = (
-      <Text style={[styles.aiBody, { color: c.dim }]}>
-        {t('dashboard.noteEmpty')}
-      </Text>
-    );
+    body = <EmptyMonthlyNote style={[styles.aiBody, { color: c.dim }]} />;
   } else if (latest.status === 'failed') {
     body = (
       <Text style={[styles.aiBody, { color: c.dim }]} numberOfLines={3}>
@@ -391,18 +395,15 @@ function AiNote({ isDark }: ThemeProps) {
 interface CategoriesDonutProps extends ThemeProps {
   categories: CategorySpend[];
   periodLabel: string;
-  /** Budget fill percentage (0–100+); masked-safe (server progress for members). */
-  budgetPercent: number;
-  /** Whether a budget exists for the period — drives the donut-center summary. */
-  hasBudget: boolean;
+  /** Budget used, for the donut center; null shows the total spent instead. */
+  budgetFill: BudgetFill | null;
 }
 
-function CategoriesDonut({ isDark, categories, periodLabel, budgetPercent, hasBudget }: CategoriesDonutProps) {
+function CategoriesDonut({ isDark, categories, periodLabel, budgetFill }: CategoriesDonutProps) {
   const c = useThemeColors(isDark);
   const { t } = useTranslation();
   const categoryLabel = useCategoryLabel();
   const total = categories.reduce((s, cat) => s + cat.spent, 0);
-  const overBudget = budgetPercent > 100;
 
   return (
     <View style={[styles.card, { backgroundColor: c.card, borderColor: c.hair }]}>
@@ -427,13 +428,13 @@ function CategoriesDonut({ isDark, categories, periodLabel, budgetPercent, hasBu
             center={
               <View style={{ alignItems: 'center' }}>
                 <Text
-                  style={[styles.donutTotal, { color: hasBudget && overBudget ? c.neg : c.ink }]}
+                  style={[styles.donutTotal, { color: budgetFill?.isOver ? c.neg : c.ink }]}
                   numberOfLines={1}
                   adjustsFontSizeToFit
                 >
-                  {hasBudget ? `${Math.round(budgetPercent)}%` : fmt(total, { cents: false })}
+                  {budgetFill ? `${Math.round(budgetFill.percent)}%` : fmt(total, { cents: false })}
                 </Text>
-                {hasBudget && (
+                {budgetFill && (
                   <Text style={[styles.donutCaption, { color: c.dim }]}>{t('dashboard.budgetCaps')}</Text>
                 )}
               </View>
@@ -664,6 +665,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
+    gap: 8,
     marginBottom: 8,
   },
   heroTopRight: { alignItems: 'flex-end', gap: 2 },
@@ -673,11 +675,12 @@ const styles = StyleSheet.create({
   heroAmountRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginBottom: 16 },
   heroAmount: { fontSize: 44, fontFamily: 'InterBold', letterSpacing: -1.6, lineHeight: 48, flexShrink: 1 },
   heroLimit: { fontSize: 16, fontFamily: 'Inter', paddingBottom: 6 },
-  stackedBar: { height: 10, borderRadius: 5, overflow: 'hidden', flexDirection: 'row', marginBottom: 14 },
+  stackedBar: { height: 10, borderRadius: 5, overflow: 'hidden', marginBottom: 14 },
+  stackedFill: { height: '100%', flexDirection: 'row' },
   statsRow: { flexDirection: 'row', justifyContent: 'space-between' },
   statLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   basisNote: { fontSize: 12, fontFamily: 'Inter', marginBottom: 8 },
-  balanceSplit: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
+  balanceSplit: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12, marginTop: 4 },
   statLabel: {
     fontSize: 10,
     fontFamily: 'InterBold',

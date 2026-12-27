@@ -6,6 +6,7 @@ import { useThemeColors } from '@/constants/theme';
 import { fmt } from '@/components/primitives';
 import { AreaChart } from '@/components/charts/AreaChart';
 import { RecentTransactionsCard } from '@/components/dashboard/recent-transactions.web';
+import { EmptyMonthlyNote } from '@/components/dashboard/EmptyMonthlyNote';
 import { PeriodPicker } from '@/components/dashboard/PeriodPicker';
 import { LinkGmailCard } from '@/components/LinkGmailCard';
 import { NextCardPayment } from '@/components/cards/NextCardPayment';
@@ -116,19 +117,16 @@ function KpiRow({ data }: KpiRowProps) {
   const c = useThemeColors(data.isDark);
   const { t } = useTranslation();
   const balance = data.balance;
-  const net = data.balanceAmount;
+  const { label, amount, isNegative, net } = data.balanceFigure;
   const periodLabel = describePeriod(data.period);
 
   const cards = [
     {
-      label: t('dashboard.balance'),
-      value: fmt(net, { cents: false }),
+      label: t(`dashboard.${label}`),
+      value: fmt(amount, { cents: false }),
       sub: `${periodLabel} · ${balance?.count ?? 0} ${t('common.tx')}`,
-      notes: [
-        data.balanceBasedOnIncome && t('dashboard.basedOnIncome'),
-        data.cardCosts > 0 && t('dashboard.cardCosts', { amount: fmt(data.cardCosts) }),
-      ].filter((note) => note !== false),
-      color: net >= 0 ? c.ink : c.neg,
+      note: data.cardCosts > 0 ? t('dashboard.cardCosts', { amount: fmt(data.cardCosts) }) : undefined,
+      color: isNegative ? c.neg : c.ink,
     },
     {
       label: t('dashboard.income'),
@@ -139,22 +137,28 @@ function KpiRow({ data }: KpiRowProps) {
     {
       label: t('dashboard.expenses'),
       value: fmt(balance?.debits ?? 0, { cents: false }),
-      sub: data.showProgress
+      sub: data.budgetFill
         ? `${t('common.of')} ${data.budgetHidden ? '•••' : fmt(data.budgetLimit, { cents: false })}`
         : periodLabel,
       color: c.neg,
     },
+    ...(net === null ? [] : [{
+      label: t('dashboard.incomeMinusExpenses'),
+      value: fmt(net, { cents: false }),
+      sub: periodLabel,
+      color: net < 0 ? c.neg : c.ink,
+    }]),
     { label: t('dashboard.dailyAvg'), value: fmt(data.dailyAvg, { cents: false }), sub: t('dashboard.daysLeft', { count: data.daysLeft }), color: c.ink },
     { label: t('dashboard.fixed'), value: fmt(data.fixedExpenses, { cents: false }), sub: `${periodLabel}`, color: c.ink },
   ];
   return (
     <View style={styles.kpiRow}>
       {cards.map((card) => (
-        <View key={card.label} style={[styles.kpiCard, { backgroundColor: c.card, borderColor: c.hair }]}>
+        <View key={card.label} style={[styles.kpiCard, net !== null && styles.kpiCardInThrees, { backgroundColor: c.card, borderColor: c.hair }]}>
           <Text style={[styles.kpiLabel, { color: c.dim }]}>{card.label}</Text>
           <Text style={[styles.kpiValue, { color: card.color }]}>{card.value}</Text>
           <Text style={[styles.kpiSub, { color: c.dim }]}>{card.sub}</Text>
-          {card.notes?.map((note) => <Text key={note} style={[styles.kpiSub, { color: c.dim }]}>{note}</Text>)}
+          {card.note && <Text style={[styles.kpiSub, { color: c.dim }]}>{card.note}</Text>}
         </View>
       ))}
     </View>
@@ -209,11 +213,7 @@ function AiNote({ isDark }: ThemeProps) {
   if (latest.status === 'loading') {
     body = <Text style={[styles.aiBody, { color: c.dim }]}>{t('dashboard.noteLoading')}</Text>;
   } else if (latest.status === 'empty') {
-    body = (
-      <Text style={[styles.aiBody, { color: c.dim }]}>
-        {t('dashboard.noteEmpty')}
-      </Text>
-    );
+    body = <EmptyMonthlyNote style={[styles.aiBody, { color: c.dim }]} />;
   } else if (latest.status === 'failed') {
     body = (
       <Text style={[styles.aiBody, { color: c.dim }]}>
@@ -332,6 +332,8 @@ const styles = StyleSheet.create({
 
   kpiRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 16 },
   kpiCard: { flexGrow: 1, flexBasis: 160, borderRadius: 12, padding: 14, borderWidth: 0.5 },
+  // Six cards make two even rows instead of leaving one alone.
+  kpiCardInThrees: { flexBasis: '30%' },
   kpiLabel: {
     fontSize: 10,
     fontFamily: 'InterBold',

@@ -5,7 +5,16 @@ import { useBalance, useDashboardTransactions, useFixedExpensesSummary, useSpend
 import type { SpendingPaceStatus } from '@/types';
 import { resolveCategoryKey, type CategoryKey } from '@/constants/categories';
 import { countsAsSpending } from '@/lib/card-figures';
-import { cardCostsInBalance, categoryRows, pickBalance, progressVisibility, type CategoryRow } from '@/lib/dashboard-figures';
+import {
+  budgetFill,
+  cardCostsInBalance,
+  categoryRows,
+  pickBalance,
+  progressVisibility,
+  type BalanceFigure,
+  type BudgetFill,
+  type CategoryRow,
+} from '@/lib/dashboard-figures';
 import type { Balance, Transaction } from '@/types';
 import type { DatePeriod } from '@/lib/period';
 
@@ -30,13 +39,11 @@ export interface DashboardData {
   /** True when budget values are masked for this member — render placeholders. */
   budgetHidden: boolean;
   /** Budget balance for the current month, else income − expenses for the period. */
-  balanceAmount: number;
-  /** True when `balanceAmount` started from the month's income, not the budget. */
-  balanceBasedOnIncome: boolean;
-  /** Estimated card interest and fees already taken off `balanceAmount`. */
+  balanceFigure: BalanceFigure;
+  /** Estimated card interest and fees already taken off `balanceFigure`. */
   cardCosts: number;
-  /** False when the period spans months, has no budget, or has no known progress. */
-  showProgress: boolean;
+  /** Null when the period spans months, has no budget, or has no known progress. */
+  budgetFill: BudgetFill | null;
   daysLeft: number;
   dailyAvg: number;
   /** Max daily average to stay "green" (server `expectedDailyAverage`); 0 when no budget. */
@@ -55,7 +62,6 @@ export interface DashboardData {
   paceVariancePct: number | null;
   /** Server-computed sum of the period's fixed (recurring) expenses. */
   fixedExpenses: number;
-  pct: number;
 }
 
 export function useDashboardData(): DashboardData {
@@ -107,8 +113,7 @@ export function useDashboardData(): DashboardData {
   // No budget set ⇒ 0, never a fabricated default.
   const budgetLimit = budget?.totalBudget ?? 0;
   const budgetHidden = budget?.budgetHidden === true;
-  const { amount: balanceAmount, basedOnIncome: balanceBasedOnIncome } = pickBalance(period, balance, budget);
-  const visibility = progressVisibility(period, budget);
+  const showPace = progressVisibility(period, budget).pace;
 
   // Day figures come from the real current-month calendar, not hardcoded values.
   const now = new Date();
@@ -123,13 +128,8 @@ export function useDashboardData(): DashboardData {
   const safeToSpendPerDay = pace?.safeToSpendPerDay ?? null;
   const reservedForFixed = pace?.reservedForFixed ?? null;
   const projectedExpenses = pace?.projectedExpenses ?? 0;
-  const paceStatus: SpendingPaceStatus = visibility.pace ? pace?.status ?? 'none' : 'none';
-  const paceVariancePct = visibility.pace ? pace?.variancePct ?? null : null;
-  // When the wallet hides budget values from members, the server still sends
-  // the fill percentage so the progress bar renders without the number.
-  const pct = budgetHidden
-    ? budget?.progressPercent ?? 0
-    : budgetLimit > 0 ? (totalSpent / budgetLimit) * 100 : 0;
+  const paceStatus: SpendingPaceStatus = showPace ? pace?.status ?? 'none' : 'none';
+  const paceVariancePct = showPace ? pace?.variancePct ?? null : null;
 
   return {
     isDark,
@@ -142,10 +142,9 @@ export function useDashboardData(): DashboardData {
     totalSpent,
     budgetLimit,
     budgetHidden,
-    balanceAmount,
-    balanceBasedOnIncome,
+    balanceFigure: pickBalance(period, balance, budget),
     cardCosts: cardCostsInBalance(period, budget),
-    showProgress: visibility.progress,
+    budgetFill: budgetFill(period, budget, totalSpent),
     daysLeft,
     dailyAvg,
     maxDailyAverage,
@@ -156,6 +155,5 @@ export function useDashboardData(): DashboardData {
     paceStatus,
     paceVariancePct,
     fixedExpenses,
-    pct,
   };
 }

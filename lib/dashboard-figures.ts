@@ -1,6 +1,6 @@
 /**
- * Which server figure the dashboard shows for the selected period. No money is
- * calculated here beyond a category's share of its own limit.
+ * Which server figure the dashboard shows for the selected period, and what it
+ * is called. No money is calculated here beyond the share of a limit used.
  */
 import { resolveCategoryKey, type CategoryKey } from '@/constants/categories';
 import { toIsoDate, type DatePeriod } from '@/lib/period';
@@ -37,6 +37,16 @@ function showsBudgetBalance(
   return budgetCovers(period, budget, now) && !!budget.totalBudget && budget.balance != null;
 }
 
+export interface BalanceFigure {
+  /** What the amount measures; also the name of its `dashboard.*` label. */
+  label: 'leftOfBudget' | 'overBudget' | 'leftOfIncome' | 'overIncome' | 'balance';
+  /** Unsigned when the label already says it is over; signed for `balance`. */
+  amount: number;
+  isNegative: boolean;
+  /** Income minus expenses, when shown beside a budget balance that differs from it. */
+  net: number | null;
+}
+
 /**
  * The budget balance for the current month; otherwise the period's income minus
  * expenses (also without a budget, or when its values are hidden).
@@ -46,11 +56,22 @@ export function pickBalance(
   totals: Balance | null,
   budget: Budget | null,
   now: Date = new Date(),
-): { amount: number; basedOnIncome: boolean } {
-  if (showsBudgetBalance(period, budget, now)) {
-    return { amount: budget.balance, basedOnIncome: budget.balanceBasis === 'income' };
+): BalanceFigure {
+  const net = totals?.balance ?? null;
+  if (!showsBudgetBalance(period, budget, now)) {
+    return { label: 'balance', amount: net ?? 0, isNegative: (net ?? 0) < 0, net: null };
   }
-  return { amount: totals?.balance ?? 0, basedOnIncome: false };
+  const isNegative = budget.balance < 0;
+  const amount = Math.abs(budget.balance);
+  if (budget.balanceBasis === 'income') {
+    return { label: isNegative ? 'overIncome' : 'leftOfIncome', amount, isNegative, net: null };
+  }
+  return {
+    label: isNegative ? 'overBudget' : 'leftOfBudget',
+    amount,
+    isNegative,
+    net: net === budget.balance ? null : net,
+  };
 }
 
 /** Card interest and fees inside the balance `pickBalance` shows; 0 when there are none. */
@@ -77,6 +98,26 @@ export function progressVisibility(
     progress: !hidden || budgetCovers(period, budget, now),
     pace: monthOf(period.startDate) === monthOf(toIsoDate(now)),
   };
+}
+
+export interface BudgetFill {
+  /** Budget used, as a percentage; can pass 100. */
+  percent: number;
+  /** True from 100%, when the bar is full and in the over-budget color. */
+  isOver: boolean;
+}
+
+/** How much of the budget all of the period's spending uses; null draws no bar. */
+export function budgetFill(
+  period: DatePeriod,
+  budget: Budget | null,
+  totalSpent: number,
+  now: Date = new Date(),
+): BudgetFill | null {
+  if (!budget || !progressVisibility(period, budget, now).progress) return null;
+  // A hidden budget comes with the server's percentage instead of its amount.
+  const percent = budget.totalBudget ? (totalSpent / budget.totalBudget) * 100 : budget.progressPercent ?? 0;
+  return { percent, isOver: percent >= 100 };
 }
 
 export interface CategoryRow {

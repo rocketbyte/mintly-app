@@ -146,8 +146,7 @@ function isLinked(status: GmailAccountStatus | null): boolean {
 
 const styles = StyleSheet.create({
   card: {
-    marginHorizontal: 16,
-    marginTop: 12,
+    marginBottom: 12,
     padding: 14,
     borderRadius: 16,
     borderWidth: 0.5,
