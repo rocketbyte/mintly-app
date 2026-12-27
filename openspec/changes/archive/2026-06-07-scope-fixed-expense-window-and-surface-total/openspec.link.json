@@ -1,0 +1,10 @@
+{
+  "crossRepo": [
+    {
+      "repo": "../mywallet",
+      "name": "mywallet",
+      "changeId": "scope-fixed-expense-window-and-surface-total",
+      "role": "consumer"
+    }
+  ]
+}

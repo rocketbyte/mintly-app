@@ -1,0 +1,10 @@
+{
+  "crossRepo": [
+    {
+      "repo": "../mywallet",
+      "name": "mywallet",
+      "changeId": "exclude-fixed-from-daily-average",
+      "role": "consumer"
+    }
+  ]
+}

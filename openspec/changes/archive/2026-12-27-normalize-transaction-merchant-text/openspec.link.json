@@ -1,0 +1,10 @@
+{
+  "crossRepo": [
+    {
+      "repo": "../mywallet",
+      "name": "mywallet",
+      "changeId": "normalize-transaction-merchant-text",
+      "role": "producer"
+    }
+  ]
+}

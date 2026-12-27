@@ -1,0 +1,10 @@
+{
+  "crossRepo": [
+    {
+      "repo": "../mywallet",
+      "name": "mywallet",
+      "changeId": "add-spending-pace-projection",
+      "role": "consumer"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "crossRepo": [
+    {
+      "repo": "../mywallet",
+      "name": "mywallet",
+      "changeId": "improve-monthly-note-accuracy",
+      "role": "consumer"
+    }
+  ]
+}

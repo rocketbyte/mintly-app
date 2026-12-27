@@ -1,0 +1,10 @@
+{
+  "crossRepo": [
+    {
+      "repo": "../mywallet",
+      "name": "mywallet",
+      "changeId": "add-wallet-sharing",
+      "role": "producer"
+    }
+  ]
+}

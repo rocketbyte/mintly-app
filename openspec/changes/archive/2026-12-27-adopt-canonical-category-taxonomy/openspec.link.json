@@ -1,0 +1,10 @@
+{
+  "crossRepo": [
+    {
+      "repo": "../mywallet",
+      "name": "mywallet",
+      "changeId": "adopt-canonical-category-taxonomy",
+      "role": "consumer"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "crossRepo": [
+    {
+      "repo": "../mywallet",
+      "name": "mywallet",
+      "changeId": "compute-fixed-expense-total-across-months",
+      "role": "consumer"
+    }
+  ]
+}

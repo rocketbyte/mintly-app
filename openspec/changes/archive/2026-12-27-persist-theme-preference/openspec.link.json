@@ -1,0 +1,10 @@
+{
+  "crossRepo": [
+    {
+      "repo": "../mywallet",
+      "name": "mywallet",
+      "changeId": "persist-theme-preference",
+      "role": "producer"
+    }
+  ]
+}

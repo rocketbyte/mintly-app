@@ -1,0 +1,10 @@
+{
+  "crossRepo": [
+    {
+      "repo": "../mywallet",
+      "name": "mywallet",
+      "changeId": "server-side-transaction-filtering",
+      "role": "producer"
+    }
+  ]
+}

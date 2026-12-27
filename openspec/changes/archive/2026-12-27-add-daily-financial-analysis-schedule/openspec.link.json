@@ -1,0 +1,10 @@
+{
+  "crossRepo": [
+    {
+      "repo": "../mywallet",
+      "name": "mywallet",
+      "changeId": "add-daily-financial-analysis-schedule",
+      "role": "producer"
+    }
+  ]
+}

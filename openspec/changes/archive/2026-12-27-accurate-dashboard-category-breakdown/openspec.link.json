@@ -1,0 +1,10 @@
+{
+  "crossRepo": [
+    {
+      "repo": "../mywallet",
+      "name": "mywallet",
+      "changeId": "accurate-dashboard-category-breakdown",
+      "role": "producer"
+    }
+  ]
+}

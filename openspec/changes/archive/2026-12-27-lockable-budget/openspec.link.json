@@ -1,0 +1,10 @@
+{
+  "crossRepo": [
+    {
+      "repo": "../mywallet",
+      "name": "mywallet",
+      "changeId": "lockable-budget",
+      "role": "producer"
+    }
+  ]
+}

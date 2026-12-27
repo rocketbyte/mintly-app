@@ -1,0 +1,10 @@
+{
+  "crossRepo": [
+    {
+      "repo": "../mywallet",
+      "name": "mywallet",
+      "changeId": "include-fixed-in-projected-spend",
+      "role": "consumer"
+    }
+  ]
+}

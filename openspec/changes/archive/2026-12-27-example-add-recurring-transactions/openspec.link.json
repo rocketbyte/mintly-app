@@ -1,0 +1,10 @@
+{
+  "crossRepo": [
+    {
+      "repo": "../mywallet",
+      "name": "mywallet",
+      "changeId": "example-add-recurring-transactions",
+      "role": "consumer"
+    }
+  ]
+}

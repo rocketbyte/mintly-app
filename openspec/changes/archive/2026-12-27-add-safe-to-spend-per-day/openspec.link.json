@@ -1,0 +1,10 @@
+{
+  "crossRepo": [
+    {
+      "repo": "../mywallet",
+      "name": "mywallet",
+      "changeId": "add-safe-to-spend-per-day",
+      "role": "consumer"
+    }
+  ]
+}
