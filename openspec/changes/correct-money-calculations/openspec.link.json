@@ -1,0 +1,10 @@
+{
+  "crossRepo": [
+    {
+      "repo": "../mywallet",
+      "name": "mywallet",
+      "changeId": "correct-money-calculations",
+      "role": "consumer"
+    }
+  ]
+}

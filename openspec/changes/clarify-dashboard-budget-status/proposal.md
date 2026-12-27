@@ -1,5 +1,7 @@
 # clarify-dashboard-budget-status
 
+**Depends on** `correct-money-calculations`: both change the balance card and the budget bar.
+
 ## Why
 The dashboard figures are right, but the screen misleads. With a 25,000 budget, 2,000 of
 income and 26,000 spent:
