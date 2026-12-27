@@ -8,3 +8,4 @@ export * from './gmail.types';
 export * from './auth.types';
 export * from './analysis.types';
 export * from './wallet.types';
+export * from './credit-card.types';

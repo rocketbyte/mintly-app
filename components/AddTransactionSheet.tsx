@@ -14,14 +14,18 @@ import { subDays } from 'date-fns';
 import { useThemeColors } from '@/constants/theme';
 import { BottomSheet } from '@/components/BottomSheet';
 import { CategoryBadge } from '@/components/CategoryBadge';
+import { useDecimalInput } from '@/hooks/use-decimal-input';
 import { useTranslation, useCategoryLabel } from '@/lib/i18n';
 import type { CategoryKey } from '@/constants/categories';
-import type { SupportedCategory, TransactionDraft, TransactionType } from '@/types';
+import { ChoiceChips } from '@/components/cards/fields';
+import type { CreditCard, SupportedCategory, TransactionDraft, TransactionType } from '@/types';
 
 interface AddTransactionSheetProps {
   visible: boolean;
   isDark: boolean;
   supportedCategories: SupportedCategory[];
+  /** The wallet's cards; with none, no card is asked for. */
+  cards: CreditCard[];
   /** True while the create mutation is in flight; disables the submit button. */
   submitting?: boolean;
   onClose: () => void;
@@ -29,14 +33,6 @@ interface AddTransactionSheetProps {
 }
 
 const DEFAULT_CATEGORY: CategoryKey = 'other';
-
-/** Keeps only digits and a single decimal point, max two fraction digits. */
-function sanitizeAmount(raw: string): string {
-  const cleaned = raw.replace(/[^0-9.]/g, '');
-  const parts = cleaned.split('.');
-  if (parts.length === 1) return parts[0];
-  return `${parts[0]}.${parts.slice(1).join('').slice(0, 2)}`;
-}
 
 /**
  * Bottom-sheet form for logging a transaction by hand (cash spending, or any
@@ -48,6 +44,7 @@ export function AddTransactionSheet({
   visible,
   isDark,
   supportedCategories,
+  cards,
   submitting = false,
   onClose,
   onSubmit,
@@ -55,6 +52,7 @@ export function AddTransactionSheet({
   const t = useThemeColors(isDark);
   const { t: tr } = useTranslation();
   const categoryLabel = useCategoryLabel();
+  const sanitizeDecimal = useDecimalInput();
   const [view, setView] = useState<'form' | 'category'>('form');
   const [amount, setAmount] = useState('');
   const [type, setType] = useState<TransactionType>('debit');
@@ -62,6 +60,7 @@ export function AddTransactionSheet({
   const [category, setCategory] = useState<CategoryKey>(DEFAULT_CATEGORY);
   const [dateChoice, setDateChoice] = useState<'today' | 'yesterday'>('today');
   const [note, setNote] = useState('');
+  const [cardId, setCardId] = useState<string | null>(null);
 
   // Reset to a clean form each time the sheet opens.
   useEffect(() => {
@@ -73,6 +72,7 @@ export function AddTransactionSheet({
       setCategory(DEFAULT_CATEGORY);
       setDateChoice('today');
       setNote('');
+      setCardId(null);
     }
   }, [visible]);
 
@@ -95,6 +95,7 @@ export function AddTransactionSheet({
       isIncome,
       isFixedExpense: false,
       isRecurrent: false,
+      creditCardId: cardId ?? undefined,
     });
   };
 
@@ -123,14 +124,19 @@ export function AddTransactionSheet({
       <View style={[styles.divider, { backgroundColor: t.hair }]} />
 
       {view === 'form' ? (
-        <Animated.View key="form" entering={FadeIn.duration(160)} style={styles.formWrap}>
+        <Animated.ScrollView
+          key="form"
+          entering={FadeIn.duration(160)}
+          contentContainerStyle={styles.formWrap}
+          keyboardShouldPersistTaps="handled"
+        >
           {/* Amount */}
           <View style={styles.amountRow}>
             <Text style={[styles.currency, { color: t.dim }]}>$</Text>
             <TextInput
               style={[styles.amountInput, { color: isIncome ? t.pos : t.ink }]}
               value={amount}
-              onChangeText={(v) => setAmount(sanitizeAmount(v))}
+              onChangeText={(v) => setAmount(sanitizeDecimal(v))}
               placeholder="0.00"
               placeholderTextColor={t.dim}
               keyboardType="decimal-pad"
@@ -206,6 +212,17 @@ export function AddTransactionSheet({
             })}
           </View>
 
+          {cards.length > 0 && (
+            <ChoiceChips
+              label={tr('addTx.cardLabel')}
+              options={cards.map((card) => ({ value: card.id, label: `${card.name} •${card.lastFour}` }))}
+              value={cardId}
+              // Pressing the chosen card again clears it: the choice is optional.
+              onChange={(id) => setCardId(id === cardId ? null : id)}
+              isDark={isDark}
+            />
+          )}
+
           {/* Note (optional) */}
           <TextInput
             style={[styles.field, { color: t.ink, backgroundColor: fieldBg }]}
@@ -231,7 +248,7 @@ export function AddTransactionSheet({
               <Text style={[styles.submitText, { color: '#FFF' }]}>{tr('transactions.addTransaction')}</Text>
             )}
           </Pressable>
-        </Animated.View>
+        </Animated.ScrollView>
       ) : (
         <Animated.ScrollView
           key="category"

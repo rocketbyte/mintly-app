@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Colors } from '@/constants/colors';
 import { resolveCategory } from '@/constants/categories';
+import { isCardPayment } from '@/lib/card-figures';
 import { Transaction } from '@/types';
 import { fmt } from './primitives';
 import { format } from 'date-fns';
@@ -42,7 +43,7 @@ const TransactionItem: React.FC<TransactionItemProps> = ({ transaction, dark, on
       </View>
 
       <View style={styles.right}>
-        <Text style={[styles.amount, { color: isIncome ? Colors.pos : Colors.neg }]}>
+        <Text style={[styles.amount, { color: isCardPayment(transaction) ? (dark ? Colors.inkDark : Colors.ink) : isIncome ? Colors.pos : Colors.neg }]}>
           {isIncome ? '+' : '−'}{fmt(Math.abs(transaction.amount))}
         </Text>
       </View>

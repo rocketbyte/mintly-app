@@ -117,25 +117,28 @@ export function BottomSheet({ visible, onClose, isDark, children }: BottomSheetP
               {children}
             </View>
           ) : (
-            <Animated.View
-              onLayout={(e) => {
-                sheetHeight.current = e.nativeEvent.layout.height + insets.bottom + 24;
-              }}
-              style={[
-                styles.sheet,
-                sheetStyle,
-                { backgroundColor: t.card, borderColor: t.hair, paddingBottom: insets.bottom + 8 },
-              ]}
-            >
-              {/* Drag lives on the handle area only, so an inner ScrollView/TextInput
-                  keeps its own gestures. */}
-              <GestureDetector gesture={pan}>
-                <View style={styles.handleArea}>
-                  <View style={[styles.handle, { backgroundColor: t.hair }]} />
-                </View>
-              </GestureDetector>
-              {children}
-            </Animated.View>
+            // Ends at the keyboard and below the status bar; a taller sheet shrinks its scroll area.
+            <View style={[styles.sheetArea, { top: insets.top }]} pointerEvents="box-none">
+              <Animated.View
+                onLayout={(e) => {
+                  sheetHeight.current = e.nativeEvent.layout.height + insets.bottom + 24;
+                }}
+                style={[
+                  styles.sheet,
+                  sheetStyle,
+                  { backgroundColor: t.card, borderColor: t.hair, paddingBottom: insets.bottom + 8 },
+                ]}
+              >
+                {/* Drag lives on the handle area only, so an inner ScrollView/TextInput
+                    keeps its own gestures. */}
+                <GestureDetector gesture={pan}>
+                  <View style={styles.handleArea}>
+                    <View style={[styles.handle, { backgroundColor: t.hair }]} />
+                  </View>
+                </GestureDetector>
+                {children}
+              </Animated.View>
+            </View>
           )}
         </View>
       </KeyboardAvoidingView>
@@ -147,11 +150,9 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   webCenter: { justifyContent: 'center', alignItems: 'center', paddingHorizontal: 28 },
   backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.4)' },
+  sheetArea: { position: 'absolute', left: 0, right: 0, bottom: 0, justifyContent: 'flex-end' },
   sheet: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
+    maxHeight: '100%',
     borderTopLeftRadius: 22,
     borderTopRightRadius: 22,
     borderWidth: StyleSheet.hairlineWidth,

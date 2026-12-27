@@ -19,6 +19,7 @@ const Icon = ({ name, size = 18, color = 'currentColor', strokeWidth = 1.6 }: { 
     list:     <Path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round"/>,
     chat:     <Path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10z" stroke={color} strokeWidth={strokeWidth} fill="none" strokeLinecap="round" strokeLinejoin="round"/>,
     bell:     <><Path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" stroke={color} strokeWidth={strokeWidth} fill="none" strokeLinecap="round" strokeLinejoin="round"/><Path d="M10 21a2 2 0 0 0 4 0" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round"/></>,
+    card:     <><Path d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" stroke={color} strokeWidth={strokeWidth} fill="none" strokeLinejoin="round"/><Path d="M2 10h20M6 15h4" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round"/></>,
     chart:    <Path d="M4 20V10M10 20V4M16 20v-7M22 20H2" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round"/>,
     sparkle:  <Path d="M12 3v5M12 16v5M3 12h5M16 12h5M6 6l3 3M15 15l3 3M6 18l3-3M15 9l3-3" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round"/>,
     calendar: <><Path d="M3 4h18v18H3z" stroke={color} strokeWidth={strokeWidth} fill="none" strokeLinecap="round" strokeLinejoin="round"/><Path d="M16 2v4M8 2v4M3 10h18" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round"/></>,
@@ -36,6 +37,7 @@ const Icon = ({ name, size = 18, color = 'currentColor', strokeWidth = 1.6 }: { 
 const WEB_NAV: { route: string; icon: string; labelKey: TranslationKey; badge?: boolean }[] = [
   { route: '/(tabs)/',            icon: 'home',    labelKey: 'nav.dashboard' },
   { route: '/(tabs)/transactions',icon: 'list',    labelKey: 'nav.transactions' },
+  { route: '/(tabs)/cards',       icon: 'card',    labelKey: 'nav.cards' },
   { route: '/(tabs)/chat',        icon: 'sparkle', labelKey: 'nav.chatWithMintly' },
   { route: '/(tabs)/alerts',      icon: 'bell',    labelKey: 'nav.alerts', badge: true },
 ];
@@ -134,6 +136,9 @@ function WebLayout() {
   );
 }
 
+/** Screens of the tab group opened from other screens, without a tab of their own. */
+const WITHOUT_TAB = ['cards'];
+
 /**
  * Minimal text tab bar from the mint redesign: no icons — each tab is its
  * label, the active one marked by a leading accent dot (accentLight in dark
@@ -158,6 +163,7 @@ function MintTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
       ]}
     >
       {state.routes.map((route, index) => {
+        if (WITHOUT_TAB.includes(route.name)) return null;
         const { options } = descriptors[route.key];
         const label = options.title ?? route.name;
         const focused = state.index === index;
@@ -207,6 +213,8 @@ function MobileLayout() {
     <View style={{ flex: 1, backgroundColor: c.bg }}>
     <AppTopBar />
     <Tabs
+      // Back from Cards returns to the screen that opened it, not always to Home.
+      backBehavior="history"
       tabBar={(props) => <MintTabBar {...props} />}
       screenOptions={{
         headerShown: false,
@@ -223,6 +231,7 @@ function MobileLayout() {
       <Tabs.Screen name="chat"         options={{ title: t('nav.mintly') }} />
       <Tabs.Screen name="alerts"       options={{ title: t('nav.alerts') }} />
       <Tabs.Screen name="budget"       options={{ title: t('nav.plan') }} />
+      <Tabs.Screen name="cards"        options={{ title: t('nav.cards') }} />
     </Tabs>
     </View>
   );

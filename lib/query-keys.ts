@@ -53,6 +53,12 @@ export const dashboardKeys = {
     [...dashboardKeys.all, 'transactions', period.startDate, period.endDate] as const,
 };
 
+export const creditCardKeys = {
+  all: ['credit-cards'] as const,
+  list: () => [...creditCardKeys.all, 'list'] as const,
+  preview: (id: string, amount: number) => [...creditCardKeys.all, 'preview', id, amount] as const,
+};
+
 export const alertKeys = {
   all: ['alerts'] as const,
 };

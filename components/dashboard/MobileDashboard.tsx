@@ -9,6 +9,7 @@ import { DonutChart } from '@/components/charts/DonutChart';
 import TransactionItem from '@/components/TransactionItem';
 import { LinkGmailCard } from '@/components/LinkGmailCard';
 import { useWalletContext } from '@/hooks/use-wallets';
+import { NextCardPayment } from '@/components/cards/NextCardPayment';
 import { PeriodPicker } from '@/components/dashboard/PeriodPicker';
 import { useDashboardData, type CategorySpend } from '@/hooks/use-dashboard-data';
 import { describePeriod, utcYesterdayDate } from '@/lib/period';
@@ -69,6 +70,7 @@ export function MobileDashboard({ withSafeArea = true }: MobileDashboardProps) {
     >
       <Header data={data} />
       {!isReadOnly && <LinkGmailCard isDark={data.isDark} />}
+      <NextCardPayment isDark={data.isDark} />
       <BudgetHero data={data} />
       <BalanceCard data={data} />
       <AiNote isDark={data.isDark} />
@@ -77,7 +79,7 @@ export function MobileDashboard({ withSafeArea = true }: MobileDashboardProps) {
         categories={data.categoryBreakdown}
         periodLabel={describePeriod(data.period)}
         budgetPercent={data.pct}
-        hasBudget={data.budgetHidden || data.budgetLimit > 0}
+        hasBudget={data.showProgress}
       />
       <TipsList isDark={data.isDark} />
       <RecentTransactionsList isDark={data.isDark} transactions={recent} />
@@ -122,7 +124,7 @@ function BalanceCard({ data }: DashboardCardProps) {
   const c = useThemeColors(data.isDark);
   const { t } = useTranslation();
   const balance = data.balance;
-  const net = data.remaining;
+  const net = data.balanceAmount;
   const credits = balance?.credits ?? 0;
   const debits = balance?.debits ?? 0;
 
@@ -139,6 +141,14 @@ function BalanceCard({ data }: DashboardCardProps) {
           {fmt(net, { cents: false })}
         </Text>
       </View>
+      {data.balanceBasedOnIncome && (
+        <Text style={[styles.basisNote, { color: c.dim }]}>{t('dashboard.basedOnIncome')}</Text>
+      )}
+      {data.cardCosts > 0 && (
+        <Text style={[styles.basisNote, { color: c.dim }]}>
+          {t('dashboard.cardCosts', { amount: fmt(data.cardCosts) })}
+        </Text>
+      )}
       <View style={styles.balanceSplit}>
         <View>
           <Text style={[styles.statLabel, { color: c.dim }]}>{t('dashboard.income')}</Text>
@@ -239,26 +249,30 @@ function BudgetHero({ data }: DashboardCardProps) {
         <Text style={[styles.heroAmount, { color: c.ink }]} numberOfLines={1} adjustsFontSizeToFit>
           {fmt(data.totalSpent, { cents: false })}
         </Text>
-        <Text style={[styles.heroLimit, { color: c.dim }]}>
-          / {data.budgetHidden ? '•••' : fmt(data.budgetLimit, { cents: false })}
-        </Text>
+        {data.showProgress && (
+          <Text style={[styles.heroLimit, { color: c.dim }]}>
+            / {data.budgetHidden ? '•••' : fmt(data.budgetLimit, { cents: false })}
+          </Text>
+        )}
       </View>
-      <View style={[styles.stackedBar, { backgroundColor: stackedBg }]}>
-        {data.topCategories.map((category) => (
-          <View
-            key={category.category}
-            style={{
-              // With a hidden budget the limit is unknown client-side; scale the
-              // stacked segments by the server-sent overall fill instead.
-              width: `${data.budgetHidden
-                ? (data.totalSpent > 0 ? (category.spent / data.totalSpent) * data.pct : 0)
-                : (category.spent / data.budgetLimit) * 100}%` as any,
-              backgroundColor: CATEGORIES[category.category as CategoryKey]?.color ?? '#888',
-              height: '100%',
-            }}
-          />
-        ))}
-      </View>
+      {data.showProgress && (
+        <View style={[styles.stackedBar, { backgroundColor: stackedBg }]}>
+          {data.categoryBreakdown.map((category) => (
+            <View
+              key={category.category}
+              style={{
+                // With a hidden budget the limit is unknown client-side; scale the
+                // stacked segments by the server-sent overall fill instead.
+                width: `${data.budgetHidden
+                  ? (data.totalSpent > 0 ? (category.spent / data.totalSpent) * data.pct : 0)
+                  : (category.spent / data.budgetLimit) * 100}%` as any,
+                backgroundColor: CATEGORIES[category.category]?.color ?? '#888',
+                height: '100%',
+              }}
+            />
+          ))}
+        </View>
+      )}
       <View style={styles.statsRow}>
         {stats.map((stat) => (
           <Pressable
@@ -662,6 +676,7 @@ const styles = StyleSheet.create({
   stackedBar: { height: 10, borderRadius: 5, overflow: 'hidden', flexDirection: 'row', marginBottom: 14 },
   statsRow: { flexDirection: 'row', justifyContent: 'space-between' },
   statLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  basisNote: { fontSize: 12, fontFamily: 'Inter', marginBottom: 8 },
   balanceSplit: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
   statLabel: {
     fontSize: 10,

@@ -3,6 +3,7 @@ import {
   View,
   Text,
   StyleSheet,
+  Pressable,
   TouchableOpacity,
   TextInput,
   Switch,
@@ -10,6 +11,7 @@ import {
   RefreshControl,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { Colors } from '@/constants/colors';
 import { CATEGORIES, EXPENSE_CATEGORY_KEYS, type CategoryKey } from '@/constants/categories';
@@ -287,6 +289,18 @@ export default function BudgetScreen() {
             </Text>
           </View>
 
+          <Pressable
+            onPress={() => router.push('/(tabs)/cards' as never)}
+            role="link"
+            style={({ pressed }) => [styles.section, styles.cardsLink, { backgroundColor: sectionBg, opacity: pressed ? 0.7 : 1 }]}
+          >
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.toggleLabel, { color: ink }]}>{t('cards.planLink')}</Text>
+              <Text style={[styles.toggleSub, { color: c.dim }]}>{t('cards.planLinkSub')}</Text>
+            </View>
+            <Text style={{ color: c.dim, fontSize: 18 }} aria-hidden>›</Text>
+          </Pressable>
+
           <View style={[styles.section, { backgroundColor: sectionBg }]}>
             <View style={styles.catSectionHead}>
               <Text style={[styles.sectionLabel, { color: Colors.muted, marginBottom: 0 }]}>{t('plan.categoryLimits')}</Text>
@@ -459,6 +473,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 0.5,
     borderBottomColor: 'rgba(0,0,0,0.05)',
   },
+  cardsLink: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   toggleLabel: { fontSize: 14, fontFamily: 'InterMedium', marginBottom: 2 },
   toggleSub: { fontSize: 12, fontFamily: 'Inter' },
 });
