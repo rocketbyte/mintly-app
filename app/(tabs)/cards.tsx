@@ -17,6 +17,7 @@ import { useDayLabel } from '@/hooks/use-day-label';
 import { useWalletContext } from '@/hooks/use-wallets';
 import { paymentOptions } from '@/lib/card-figures';
 import { confirmDestructive } from '@/lib/confirm';
+import { goBack } from '@/lib/navigation';
 import { useTranslation } from '@/lib/i18n';
 import { toIsoDate } from '@/lib/period';
 import { useAppStore } from '@/store';
@@ -79,7 +80,7 @@ export default function CardsScreen() {
           {/* The desktop sidebar already leads everywhere. */}
           {!isDesktop && (
             <Pressable
-              onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)' as never))}
+              onPress={goBack}
               role="button"
               aria-label={t('common.back')}
               hitSlop={10}

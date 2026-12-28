@@ -11,7 +11,7 @@ every address.
 
 ## What changes
 - `navigation-state` (new): what survives a refresh, how back behaves, and which menu
-  entry is highlighted.
+  entry is highlighted. The desktop menu now also shows on Settings.
 - `app-bootstrap`: return to the requested page after sign-in; wait for the saved wallet
   before loading its data.
 

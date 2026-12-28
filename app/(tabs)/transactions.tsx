@@ -21,6 +21,8 @@ import { format, subDays, startOfMonth, endOfMonth, subMonths, type Locale } fro
 import { es as esDateFns } from 'date-fns/locale';
 import { localDateOf, localTimeOf, toIsoDate } from '@/lib/period';
 import { useTranslation, useCategoryLabel } from '@/lib/i18n';
+import type { TransactionFilters } from '@/lib/transaction-filters';
+import { useToday } from '@/hooks/use-today';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import type { TransactionQuery } from '@/services';
 import { MoreIcon, PinIcon, PlusIcon, RepeatIcon } from '@/components/icons';
@@ -45,9 +47,7 @@ function weekdayDate(iso: string, locale?: Locale) {
  * only `true` is ever sent — "all" simply omits both.
  */
 function buildTransactionFilters(
-  dateFilter: string,
-  catFilter: string,
-  typeFilter: string,
+  { date: dateFilter, category: catFilter, type: typeFilter }: TransactionFilters,
   search: string,
 ): TransactionQuery {
   const now = new Date();
@@ -86,17 +86,17 @@ export default function TransactionsScreen() {
   const categoryLabel = useCategoryLabel();
   const dfnsLocale = language === 'es' ? esDateFns : undefined;
 
-  const [dateFilter, setDateFilter] = useState('mtd');
-  const [catFilter,  setCatFilter]  = useState('all');
-  const [typeFilter, setTypeFilter] = useState('all');
-  const [query,      setQuery]      = useState('');
+  const selection = useAppStore((s) => s.transactionFilters);
+  const setFilters = useAppStore((s) => s.setTransactionFilters);
+  const query = selection.search;
+  const today = useToday();
   const debouncedQuery = useDebouncedValue(query, 250);
 
   // Server-side filter params; changing any starts a fresh paginated query that
   // fetches only matching rows (no client-side over-fetch + in-memory filtering).
   const filters = useMemo(
-    () => buildTransactionFilters(dateFilter, catFilter, typeFilter, debouncedQuery),
-    [dateFilter, catFilter, typeFilter, debouncedQuery],
+    () => buildTransactionFilters(selection, debouncedQuery),
+    [selection.date, selection.category, selection.type, debouncedQuery, today],
   );
 
   const { transactions, fetchNextPage, hasNextPage, isFetchingNextPage } = useTransactions(filters);
@@ -184,10 +184,10 @@ export default function TransactionsScreen() {
             placeholder={t('transactions.searchPlaceholder')}
             placeholderTextColor={c.dim}
             value={query}
-            onChangeText={setQuery}
+            onChangeText={(search) => setFilters({ search })}
           />
           {query.length > 0 && (
-            <TouchableOpacity onPress={() => setQuery('')}>
+            <TouchableOpacity onPress={() => setFilters({ search: '' })}>
               <Text style={{ color: c.dim, fontSize: 14 }}>✕</Text>
             </TouchableOpacity>
           )}
@@ -195,13 +195,13 @@ export default function TransactionsScreen() {
 
         <TransactionFiltersBar
           isDark={isDark}
-          dateFilter={dateFilter}
-          catFilter={catFilter}
-          typeFilter={typeFilter}
+          dateFilter={selection.date}
+          catFilter={selection.category}
+          typeFilter={selection.type}
           supportedCategories={supportedCategories}
-          onChangeDate={setDateFilter}
-          onChangeCategory={setCatFilter}
-          onChangeType={setTypeFilter}
+          onChangeDate={(date) => setFilters({ date })}
+          onChangeCategory={(category) => setFilters({ category })}
+          onChangeType={(type) => setFilters({ type })}
         />
       </View>
 

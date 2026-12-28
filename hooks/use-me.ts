@@ -18,12 +18,16 @@ export function useMe() {
 /**
  * Gate for every domain query. True only once the session is authenticated AND
  * `/me` has succeeded — preserving the backend's first-sight provisioning order
- * (`/me` runs alone before anything else fires). See app-bootstrap spec.
+ * (`/me` runs alone before anything else fires). It also waits for the saved
+ * wallet and view choices, so nothing loads for the wrong wallet or period.
+ * See app-bootstrap spec.
  */
 export function useSessionReady(): boolean {
   const authStatus = useAppStore((s) => s.authStatus);
+  const walletHydrated = useAppStore((s) => s.walletHydrated);
+  const prefsHydrated = useAppStore((s) => s.prefsHydrated);
   const me = useMe();
-  return authStatus === AuthStatus.Authenticated && me.isSuccess;
+  return authStatus === AuthStatus.Authenticated && walletHydrated && prefsHydrated && me.isSuccess;
 }
 
 /** The caller's tenant profile (`/tenants/me`). Dependent on `/me` succeeding. */

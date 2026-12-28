@@ -7,15 +7,19 @@ import { useThemeColors } from '@/constants/theme';
 import { BottomSheet } from '@/components/BottomSheet';
 import {
   PERIOD_PRESETS,
-  describePeriod,
   describePeriodLong,
+  periodLabel,
   type DatePeriod,
+  type PeriodKey,
 } from '@/lib/period';
 
 interface PeriodPickerProps {
   isDark: boolean;
+  /** The selected choice. */
+  periodKey: PeriodKey;
+  /** The dates it covers today. */
   period: DatePeriod;
-  onChange: (period: DatePeriod) => void;
+  onChange: (key: PeriodKey) => void;
   /**
    * `chip` (default) is the compact pill used on the web dashboard. `inline`
    * turns the period's long label (e.g. "April 2026") into the tappable header
@@ -31,13 +35,13 @@ interface PeriodPickerProps {
  * spring-in sheet at mobile width and a centered dialog on desktop web. The
  * trigger is either a compact chip or the inline header title (see `variant`).
  */
-export function PeriodPicker({ isDark, period, onChange, variant = 'chip' }: PeriodPickerProps) {
+export function PeriodPicker({ isDark, periodKey, period, onChange, variant = 'chip' }: PeriodPickerProps) {
   const t = useThemeColors(isDark);
   const [open, setOpen] = useState(false);
-  const label = describePeriod(period);
+  const label = periodLabel(periodKey);
   const longLabel = describePeriodLong(period);
 
-  const handleSelect = (next: DatePeriod) => {
+  const handleSelect = (next: PeriodKey) => {
     setOpen(false);
     onChange(next);
   };
@@ -87,14 +91,11 @@ export function PeriodPicker({ isDark, period, onChange, variant = 'chip' }: Per
 
         <Animated.View entering={FadeIn.duration(160)} style={styles.list}>
           {PERIOD_PRESETS.map((preset) => {
-            const candidate = preset.build();
-            const isActive =
-              candidate.startDate === period.startDate &&
-              candidate.endDate === period.endDate;
+            const isActive = preset.key === periodKey;
             return (
               <Pressable
                 key={preset.key}
-                onPress={() => handleSelect(candidate)}
+                onPress={() => handleSelect(preset.key)}
                 style={({ pressed }) => [
                   styles.row,
                   isActive && { backgroundColor: t.field },

@@ -1,7 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import type { StateCreator } from 'zustand';
-import { getCurrentMonthPeriod, type DatePeriod } from '@/lib/period';
+import { DEFAULT_PERIOD_KEY } from '@/lib/period';
+import { readSavedSession } from '@/lib/saved-session';
+import { DEFAULT_TRANSACTION_FILTERS } from '@/lib/transaction-filters';
 import { resolveDeviceLanguage, SUPPORTED_LANGUAGES, type Language } from '@/lib/i18n';
 import type { RootState, UiSlice } from '@/store/types';
 
@@ -17,7 +19,9 @@ const isLanguage = (v: unknown): v is Language =>
   typeof v === 'string' && (SUPPORTED_LANGUAGES as readonly string[]).includes(v);
 
 /**
- * Presentation preferences (theme + language) plus the dashboard window.
+ * Presentation preferences (theme + language) plus the dashboard window and
+ * transaction filters. The tab's saved session (see `lib/saved-session`) is
+ * read in the same step, so the first visible frame has it too.
  *
  * Theme and language are account-scoped on the backend (`/me`), but that value
  * isn't known until after auth+network. To avoid a light→dark / wrong-language
@@ -34,14 +38,14 @@ export const createUiSlice: StateCreator<RootState, [], [], UiSlice> = (set, get
         const stored = Object.fromEntries(entries);
         const language = stored[LANGUAGE_KEY];
         const theme = stored[THEME_KEY];
-        const next: Partial<UiSlice> = { prefsHydrated: true };
+        const next: Partial<RootState> = { ...readSavedSession(), prefsHydrated: true };
         if (isLanguage(language)) next.language = language;
         if (theme === 'dark' || theme === 'light') next.isDark = theme === 'dark';
         set(next);
       })
       .catch(() => {
         // Unreadable storage just means we start from the device/default values.
-        set({ prefsHydrated: true });
+        set({ ...readSavedSession(), prefsHydrated: true });
       });
   }
 
@@ -71,8 +75,15 @@ export const createUiSlice: StateCreator<RootState, [], [], UiSlice> = (set, get
 
     // Selected dashboard window. Pure UI state: it drives the query keys for the
     // balance/dashboard-transactions queries, so changing it auto-refetches.
-    dashboardPeriod: getCurrentMonthPeriod(),
-    setDashboardPeriod: (period: DatePeriod) => set({ dashboardPeriod: period }),
+    dashboardPeriodKey: DEFAULT_PERIOD_KEY,
+    setDashboardPeriodKey: (key) => set({ dashboardPeriodKey: key }),
+
+    transactionFilters: DEFAULT_TRANSACTION_FILTERS,
+    setTransactionFilters: (change) =>
+      set((state) => ({ transactionFilters: { ...state.transactionFilters, ...change } })),
+
+    resetViewChoices: () =>
+      set({ dashboardPeriodKey: DEFAULT_PERIOD_KEY, transactionFilters: DEFAULT_TRANSACTION_FILTERS }),
 
     // One-time, session-only "you've seen this" set for transaction-option
     // explanations. Plain object so it resets with the store on app close.
