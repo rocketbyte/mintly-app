@@ -153,7 +153,7 @@ function AmountDue({ card, isDark }: { card: CreditCard; isDark: boolean }) {
   const c = useThemeColors(isDark);
   const { t } = useTranslation();
   const dayLabel = useDayLabel();
-  const { statement } = card.status;
+  const { statement, expectedCharges } = card.status;
 
   if (statement.remaining.total <= 0) {
     return (
@@ -176,6 +176,9 @@ function AmountDue({ card, isDark }: { card: CreditCard; isDark: boolean }) {
         {t(isPast ? 'cards.wasDue' : 'cards.due', { date: dayLabel(statement.dueDate) })}
       </Text>
       {statement.isOverdue && <Text style={[styles.body, { color: c.neg }]}>{t('cards.pastDue')}</Text>}
+      {expectedCharges.interest > 0 && (
+        <Text style={[styles.body, { color: c.dim }]}>{t('cards.interestIfUnpaid', { amount: fmt(expectedCharges.interest) })}</Text>
+      )}
     </View>
   );
 }
@@ -226,18 +229,25 @@ function CardDetails({ card, canEdit, isDark, onEdit }: CardDetailsProps) {
 
   return (
     <>
-      {(statement.isEstimated || overLimit.excess > 0 || paymentOptions(card.status).canPay) && (
+      {(canEdit || card.balance || statement.isEstimated || overLimit.excess > 0 || paymentOptions(card.status).canPay) && (
         <View style={section}>
-          {statement.isEstimated && (
-            <View style={styles.estimate}>
+          <View style={styles.estimate}>
+            {card.balance ? (
               <Text style={[styles.body, { color: c.dim }]}>
-                {t('cards.estimated', { date: dayLabel(card.statement.closingDate) })}
+                {t('cards.fromBalance', { date: dayLabel(toIsoDate(new Date(card.balance.asOf))) })}
+                {!card.balance.isStatementKnown && ` ${t('cards.fromBalanceOnly')}`}
               </Text>
-              {canEdit && (
-                <TextButton label={t('cards.enterStatement')} color={c.accent} onPress={() => onEdit({ mode: 'statement', card })} />
-              )}
-            </View>
-          )}
+            ) : (
+              statement.isEstimated && (
+                <Text style={[styles.body, { color: c.dim }]}>
+                  {t('cards.estimated', { date: dayLabel(card.statement.closingDate) })}
+                </Text>
+              )
+            )}
+            {canEdit && (
+              <TextButton label={t('cards.updateBalance')} color={c.accent} onPress={() => onEdit({ mode: 'balance', card })} />
+            )}
+          </View>
 
           {overLimit.excess > 0 && (
             <View style={[styles.overLimit, { backgroundColor: c.negBg }]}>
