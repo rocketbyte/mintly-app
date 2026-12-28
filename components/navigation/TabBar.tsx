@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, View } from 'react-native';
+import { Link, type Href } from 'expo-router';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '@/components/icons';
@@ -9,17 +10,17 @@ import { useTheme } from '@/lib/theme';
 import { useTranslation, type TranslationKey } from '@/lib/i18n';
 import { useAppStore } from '@/store';
 
-const TABS: { route: string; icon: IconName; label: TranslationKey }[] = [
-  { route: 'index', icon: 'home', label: 'nav.home' },
-  { route: 'transactions', icon: 'activity', label: 'nav.activity' },
-  { route: 'budget', icon: 'plan', label: 'nav.plan' },
-  { route: 'chat', icon: 'assistant', label: 'nav.assistant' },
+const TABS: { route: string; href: Href; icon: IconName; label: TranslationKey }[] = [
+  { route: 'index', href: '/(tabs)', icon: 'home', label: 'nav.home' },
+  { route: 'transactions', href: '/transactions', icon: 'activity', label: 'nav.activity' },
+  { route: 'budget', href: '/budget', icon: 'plan', label: 'nav.plan' },
+  { route: 'chat', href: '/chat', icon: 'assistant', label: 'nav.assistant' },
 ];
 /** Add stands in the middle, for either thumb. */
 const ADD_AT = 2;
 
 /** The bottom bar: four sections, and adding a transaction from any of them. */
-export function TabBar({ state, navigation }: BottomTabBarProps) {
+export function TabBar({ state }: Pick<BottomTabBarProps, 'state'>) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
@@ -27,26 +28,23 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
   const openSheet = useAppStore((s) => s.openTransactionSheet);
   const current = state.routes[state.index].name;
 
-  const sections = TABS.map(({ route, icon, label }) => {
+  const sections = TABS.map(({ route, href, icon, label }) => {
     const isOn = route === current;
     return (
-      <Pressable
-        key={route}
-        role="link"
-        aria-current={isOn ? 'page' : undefined}
-        {...{ tabIndex: 0 }}
-        onPress={() => {
-          const target = state.routes.find(({ name }) => name === route)!;
-          const event = navigation.emit({ type: 'tabPress', target: target.key, canPreventDefault: true });
-          if (!isOn && !event.defaultPrevented) navigation.navigate(route);
-        }}
-        style={styles.tab}
-      >
-        <View style={[styles.icon, isOn && { backgroundColor: theme.accentTint }]}>
-          <Icon name={icon} size={22} tone={isOn ? 'accent' : 'dim'} />
-        </View>
-        <BarLabel text={t(label)} isOn={isOn} />
-      </Pressable>
+      // A link with an address: without one, browsers ignore Enter on it.
+      <Link key={route} href={href} asChild style={styles.tab}>
+        <Pressable
+          aria-current={isOn ? 'page' : undefined}
+          onPress={(event) => {
+            if (isOn) event.preventDefault();
+          }}
+        >
+          <View style={[styles.icon, isOn && { backgroundColor: theme.accentTint }]}>
+            <Icon name={icon} size={22} tone={isOn ? 'accent' : 'dim'} />
+          </View>
+          <BarLabel text={t(label)} isOn={isOn} />
+        </Pressable>
+      </Link>
     );
   });
 

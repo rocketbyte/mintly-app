@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
-import { AmountField, Button, Card, Notice, Text } from '@/components/primitives';
+import { AmountField, Button, Card, checkWithSpace, Notice, Text } from '@/components/primitives';
 import { radius, space, TOUCH } from '@/constants/theme';
 import { useCreditCards, usePaymentPreview } from '@/hooks/use-credit-cards';
 import { useDayLabel } from '@/hooks/use-day-label';
@@ -169,6 +169,7 @@ function Option({ label, value, selected, disabled = false, onPress }: OptionPro
       aria-disabled={disabled}
       disabled={disabled}
       onPress={onPress}
+      {...(!disabled && checkWithSpace(onPress))}
       style={[
         styles.option,
         { borderColor: selected ? theme.accent : theme.edge, backgroundColor: selected ? theme.accentTint : 'transparent' },

@@ -565,6 +565,39 @@ const FLOWS = {
     assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Filter and sort');
   },
 
+  'keyboard: Enter on the bottom bar changes section, without piling up history': async (start) => {
+    const { page } = await start();
+    const before = await page.evaluate(() => history.length);
+    for (const [name, path] of [['Plan', '/budget'], ['Activity', '/transactions'], ['Assistant', '/chat'], ['Home', '/']]) {
+      const link = page.getByRole('link', { name, exact: true });
+      await link.focus();
+      await page.keyboard.press('Enter');
+      await at(page, path);
+      await settled(page);
+      assert.equal(await link.getAttribute('aria-current'), 'page');
+      assert.ok(await link.evaluate((el) => el === document.activeElement), `${name} keeps the focus`);
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(150);
+      assert.equal(new URL(page.url()).pathname, path);
+    }
+    assert.equal(await page.evaluate(() => history.length), before);
+  },
+
+  'keyboard: Space checks a choice': async (start) => {
+    const { page, data } = await start({ to: '/transactions' });
+    await button(page, 'Filter and sort').click();
+    const expense = sheet(page).getByRole('radio', { name: 'Expense' });
+    await expense.focus();
+    await page.keyboard.press('Space');
+    assert.equal(await expense.getAttribute('aria-checked'), 'true');
+
+    await page.goto(`${page.origin}/cards/${data.cards[0].id}`);
+    const minimum = page.getByRole('radio', { name: /^Minimum/ });
+    await minimum.focus();
+    await page.keyboard.press('Space');
+    assert.equal(await minimum.getAttribute('aria-checked'), 'true');
+  },
+
   'text at 200%: nothing is cut or wider than the screen': async (start) => {
     const { page, data } = await start({ init: () => document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '200%'; }) });
     for (const path of ['/', '/transactions', '/budget', '/chat', '/cards', `/cards/${data.cards[0].id}`, '/analysis', '/alerts', '/settings']) {

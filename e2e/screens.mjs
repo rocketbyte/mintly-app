@@ -1,8 +1,8 @@
 /**
  * Draws every screen at each width, theme, language and state of the design, saves
  * the pictures and fails on what a picture cannot show by itself: something cut or
- * wider than the screen, an amount broken over two lines, small text, small touch areas, errors and broken rules of
- * accessibility.
+ * wider than the screen, an amount broken over two lines, small text, small touch areas, links that ignore the
+ * keyboard, errors and broken rules of accessibility.
  *
  *   PICTURES     where the pictures go; none are saved without it
  *   ONLY         a part of a name, such as `cards` or `error.dark`
@@ -42,7 +42,7 @@ const SCREENS = {
   missing: { to: () => '/nothing-here', states: ['normal'] },
 };
 
-/** Runs in the page: what is cut, too wide, too small to read or too small to touch. */
+/** Runs in the page: what is cut, too wide, too small to read or to touch, or ignores the keyboard. */
 function inspect() {
   const found = [];
   const width = document.documentElement.clientWidth;
@@ -74,6 +74,7 @@ function inspect() {
       if ((box.right > width + 1 || box.left < -1) && !scrollsSideways(el)) found.push(`outside the screen: ${name(el)}`);
       if (style.overflow === 'hidden' && !el.closest('[role="img"]') && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 2)) found.push(`cut: ${name(el)}`);
     }
+    if (el.matches('[role="link"]:not([href])')) found.push(`link without an address, which ignores Enter: ${name(el)}`);
     if (el.matches('button, a[href], [role="button"], [role="radio"], [role="switch"], [role="link"], input:not([type="checkbox"])') && !el.closest('label')) {
       if ((box.width < 43.5 || box.height < 43.5) && !el.matches('input')) found.push(`touch area ${Math.round(box.width)}x${Math.round(box.height)}: ${name(el)}`);
     }

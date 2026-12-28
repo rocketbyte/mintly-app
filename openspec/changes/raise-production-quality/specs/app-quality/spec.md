@@ -39,11 +39,21 @@ Activity MUST draw only the rows near the screen, and a change to one row MUST N
 - **Then** fewer than 60 rows are in the page
 
 ### Requirement: Usable with assistive technology
-Every control MUST have a name and role, sheets MUST keep focus inside and return it on closing, and charts MUST have a text equivalent.
+Every control MUST have a name and role and work with the keyboard alone, sheets MUST keep focus inside and return it on closing, and charts MUST have a text equivalent.
 
 #### Scenario: Automated check
 - **When** each screen is checked against WCAG 2.2 AA with an automated tool
 - **Then** no serious or critical issue is reported
+
+#### Scenario: Changing section with the keyboard
+- **Given** the focus on a section of the bottom bar
+- **When** the user presses Enter
+- **Then** that section opens, and the focus stays on it
+
+#### Scenario: Making a choice with the keyboard
+- **Given** the focus on one of a few choices, such as how much to pay on a card
+- **When** the user presses Space
+- **Then** that choice is selected, and the page does not scroll
 
 ### Requirement: Safe by default on the web
 The hosted app MUST send headers that force HTTPS, block embedding in other sites, block content-type guessing and limit referrer data. A content policy MUST be reported, without breaking sign-in, before it is enforced.

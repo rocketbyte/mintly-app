@@ -53,6 +53,15 @@ export function ChipRow({ children }: { children: ReactNode }) {
 /** Chips on as many lines as they need. */
 export const ChipGroup = ({ children }: { children: ReactNode }) => <View style={styles.group}>{children}</View>;
 
+/** Space checks a radio, as people expect; react-native-web answers to it only on buttons. */
+export const checkWithSpace = (onCheck: () => void) => ({
+  onKeyDown: (event: { nativeEvent: { key: string }; preventDefault: () => void }) => {
+    if (event.nativeEvent.key !== ' ') return;
+    event.preventDefault();
+    onCheck();
+  },
+});
+
 interface SegmentedProps<T extends string> {
   /** What is being chosen, for screen readers. */
   label: string;
@@ -74,6 +83,7 @@ export function Segmented<T extends string>({ label, options, value, onChange }:
             role="radio"
             aria-checked={isOn}
             onPress={() => onChange(option.value)}
+            {...checkWithSpace(() => onChange(option.value))}
             style={[styles.segment, isOn && { backgroundColor: theme.card, borderColor: theme.accent }]}
           >
             {option.icon && <Icon name={option.icon} size={16} tone={isOn ? 'accent' : 'dim'} />}
