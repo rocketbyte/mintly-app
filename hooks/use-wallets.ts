@@ -1,11 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { walletKeys, tenantKeys } from '@/lib/query-keys';
+import { walletKeys } from '@/lib/query-keys';
 import {
   addWalletMember,
   getWalletMembers,
   getWallets,
   removeWalletMember,
-  setBudgetVisibility,
 } from '@/services';
 import { useSessionReady } from '@/hooks/use-me';
 import { useAppStore } from '@/store';
@@ -16,7 +15,7 @@ export function useWallets() {
   const ready = useSessionReady();
   return useQuery<Wallet[]>({
     queryKey: walletKeys.list(),
-    queryFn: getWallets,
+    queryFn: ({ signal }) => getWallets({ signal }),
     enabled: ready,
     staleTime: 5 * 60_000,
   });
@@ -51,7 +50,8 @@ export function useWalletContext(): WalletContext {
     ? wallets.find((w) => w.id === activeWalletId) ?? ownWallet
     : ownWallet;
 
-  const isReadOnly = activeWallet?.role === 'member';
+  // A shared wallet that could not be looked up is still someone else's.
+  const isReadOnly = activeWallet ? activeWallet.role === 'member' : activeWalletId !== null;
 
   return {
     wallets,
@@ -69,9 +69,8 @@ export function useWalletMembers(enabled = true) {
   const ready = useSessionReady();
   return useQuery<WalletMember[]>({
     queryKey: walletKeys.members(),
-    queryFn: getWalletMembers,
+    queryFn: ({ signal }) => getWalletMembers({ signal }),
     enabled: ready && enabled,
-    staleTime: 60_000,
   });
 }
 
@@ -95,12 +94,3 @@ export function useRemoveMember() {
   });
 }
 
-export function useSetBudgetVisibility() {
-  const queryClient = useQueryClient();
-  return useMutation<void, Error, boolean>({
-    mutationFn: (show) => setBudgetVisibility(show),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: tenantKeys.tenant });
-    },
-  });
-}

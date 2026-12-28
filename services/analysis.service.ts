@@ -1,4 +1,4 @@
-import { apiClient } from '@/lib/api-client';
+import { apiClient, type RequestOptions } from '@/lib/api-client';
 import type {
   AnalysisListQuery,
   AnalysisPage,
@@ -16,13 +16,13 @@ export async function getAnalyses(params?: AnalysisListQuery): Promise<AnalysisP
   return apiClient.get<AnalysisPage>(`/analyses${qs ? `?${qs}` : ''}`);
 }
 
-export async function getLatestAnalysis(): Promise<TransactionAnalysis | null> {
-  const payload = await apiClient.getNullable<{ analysis: TransactionAnalysis }>('/analyses/latest');
+export async function getLatestAnalysis(options?: RequestOptions): Promise<TransactionAnalysis | null> {
+  const payload = await apiClient.getNullable<{ analysis: TransactionAnalysis }>('/analyses/latest', options);
   return payload?.analysis ?? null;
 }
 
-export async function getAnalysisById(id: string): Promise<TransactionAnalysis> {
-  const { analysis } = await apiClient.get<{ analysis: TransactionAnalysis }>(`/analyses/${id}`);
+export async function getAnalysisById(id: string, options?: RequestOptions): Promise<TransactionAnalysis> {
+  const { analysis } = await apiClient.get<{ analysis: TransactionAnalysis }>(`/analyses/${id}`, options);
   return analysis;
 }
 
@@ -30,8 +30,8 @@ export async function runAnalysisNow(body?: { analysisDate?: string }): Promise<
   return apiClient.post<{ workflowId: string; runId: string }>('/analyses/run', body ?? {});
 }
 
-export async function getLatestMonthlyAnalysis(): Promise<MonthlyAnalysis | null> {
-  const payload = await apiClient.getNullable<{ analysis: MonthlyAnalysis }>('/analyses/monthly/latest');
+export async function getLatestMonthlyAnalysis(options?: RequestOptions): Promise<MonthlyAnalysis | null> {
+  const payload = await apiClient.getNullable<{ analysis: MonthlyAnalysis }>('/analyses/monthly/latest', options);
   return payload?.analysis ?? null;
 }
 
@@ -67,6 +67,11 @@ export interface RunAndPollOptions {
   sleep?: (ms: number) => Promise<void>;
 }
 
+function startFailure(error: unknown): { outcome: 'forbidden' } | { outcome: 'error'; message: string } {
+  if ((error as { status?: number }).status === 403) return { outcome: 'forbidden' };
+  return { outcome: 'error', message: error instanceof Error ? error.message : String(error) };
+}
+
 /**
  * Triggers `POST /api/analyses/run` (the same workflow the nightly schedule
  * runs) and polls the read API until the targeted day reports `ready`/`failed`
@@ -79,9 +84,8 @@ export async function runAndPollAnalysis(opts: RunAndPollOptions = {}): Promise<
 
   try {
     await runAnalysisNow(analysisDate ? { analysisDate } : {});
-  } catch (err: any) {
-    if (err?.status === 403) return { outcome: 'forbidden' };
-    return { outcome: 'error', message: err?.message ?? 'Failed to start analysis' };
+  } catch (error) {
+    return startFailure(error);
   }
 
   const deadline = Date.now() + timeoutMs;
@@ -139,9 +143,8 @@ export async function runAndPollMonthly(opts: RunAndPollMonthlyOptions = {}): Pr
     if (year != null) body.year = year;
     if (month != null) body.month = month;
     await runMonthlyAnalysisNow(body);
-  } catch (err: any) {
-    if (err?.status === 403) return { outcome: 'forbidden' };
-    return { outcome: 'error', message: err?.message ?? 'Failed to start monthly analysis' };
+  } catch (error) {
+    return startFailure(error);
   }
 
   const deadline = Date.now() + timeoutMs;
@@ -150,7 +153,7 @@ export async function runAndPollMonthly(opts: RunAndPollMonthlyOptions = {}): Pr
     let analysis: MonthlyAnalysis | null;
     try {
       analysis = hasMonth
-        ? await getMonthlyAnalysis({ year: year as number, month: month as number })
+        ? await getMonthlyAnalysis({ year: year, month: month })
         : await getLatestMonthlyAnalysis();
     } catch {
       continue; // transient read error — keep polling within the budget

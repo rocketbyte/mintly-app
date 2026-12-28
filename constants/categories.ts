@@ -1,3 +1,5 @@
+import type { IconName } from '@/components/icons';
+
 export type CategoryKey =
   | 'food'
   | 'groceries'
@@ -20,31 +22,30 @@ export interface Category {
   label: string;
   color: string;
   tint: string;
-  emoji: string;
-  icon: string;
+  icon: IconName;
 }
 
 /**
  * Canonical category taxonomy — the single source of truth shared with the
- * backend (which stores these exact lowercase keys). `label`/`emoji`/colors
+ * backend (which stores these exact lowercase keys). `label`/`icon`/colors
  * are presentation only; the `key` is the stored/contract value.
  */
 export const CATEGORIES: Record<CategoryKey, Category> = {
-  food:          { key: 'food',          label: 'Food & Dining',     color: '#E1704F', tint: '#FBE9E2', emoji: '🍽️', icon: 'restaurant' },
-  groceries:     { key: 'groceries',     label: 'Groceries',         color: '#5FA352', tint: '#E9F3E3', emoji: '🛒', icon: 'cart' },
-  transport:     { key: 'transport',     label: 'Transport',         color: '#4E85DB', tint: '#E7EDFB', emoji: '🚗', icon: 'car' },
-  travel:        { key: 'travel',        label: 'Travel',            color: '#2EA8C9', tint: '#E1F3F8', emoji: '✈️', icon: 'airplane' },
-  shopping:      { key: 'shopping',      label: 'Shopping',          color: '#DB6890', tint: '#FAE8EE', emoji: '🛍️', icon: 'bag' },
-  bills:         { key: 'bills',         label: 'Bills & Utilities', color: '#3D9E96', tint: '#E1F2F0', emoji: '🧾', icon: 'receipt' },
-  housing:       { key: 'housing',       label: 'Housing & Rent',    color: '#D08A3E', tint: '#F9EDDE', emoji: '🏠', icon: 'home' },
-  health:        { key: 'health',        label: 'Health',            color: '#D95861', tint: '#FAE5E6', emoji: '💊', icon: 'medical' },
-  entertainment: { key: 'entertainment', label: 'Entertainment',     color: '#9E5FD0', tint: '#F1E9FA', emoji: '🎬', icon: 'film' },
-  subscriptions: { key: 'subscriptions', label: 'Subscriptions',     color: '#7A74D9', tint: '#EBEAF9', emoji: '🔁', icon: 'repeat' },
-  education:     { key: 'education',     label: 'Education',         color: '#B7952E', tint: '#F6EFDA', emoji: '🎓', icon: 'school' },
-  personal:      { key: 'personal',      label: 'Personal',          color: '#BD6BB4', tint: '#F7E9F5', emoji: '🧴', icon: 'sparkles' },
-  income:        { key: 'income',        label: 'Income',            color: '#1FA05C', tint: '#E2F4E9', emoji: '💰', icon: 'trending-up' },
-  transfer:      { key: 'transfer',      label: 'Transfer',          color: '#7C93A8', tint: '#EAEFF3', emoji: '🔄', icon: 'swap-horizontal' },
-  other:         { key: 'other',         label: 'Other',             color: '#8C948E', tint: '#EDEFEE', emoji: '📦', icon: 'ellipsis-horizontal' },
+  food:          { key: 'food',          label: 'Food & Dining',     color: '#E1704F', tint: '#FBE9E2', icon: 'food' },
+  groceries:     { key: 'groceries',     label: 'Groceries',         color: '#5FA352', tint: '#E9F3E3', icon: 'groceries' },
+  transport:     { key: 'transport',     label: 'Transport',         color: '#4E85DB', tint: '#E7EDFB', icon: 'transport' },
+  travel:        { key: 'travel',        label: 'Travel',            color: '#2EA8C9', tint: '#E1F3F8', icon: 'travel' },
+  shopping:      { key: 'shopping',      label: 'Shopping',          color: '#DB6890', tint: '#FAE8EE', icon: 'shopping' },
+  bills:         { key: 'bills',         label: 'Bills & Utilities', color: '#3D9E96', tint: '#E1F2F0', icon: 'bills' },
+  housing:       { key: 'housing',       label: 'Housing & Rent',    color: '#D08A3E', tint: '#F9EDDE', icon: 'housing' },
+  health:        { key: 'health',        label: 'Health',            color: '#D95861', tint: '#FAE5E6', icon: 'health' },
+  entertainment: { key: 'entertainment', label: 'Entertainment',     color: '#9E5FD0', tint: '#F1E9FA', icon: 'entertainment' },
+  subscriptions: { key: 'subscriptions', label: 'Subscriptions',     color: '#7A74D9', tint: '#EBEAF9', icon: 'repeat' },
+  education:     { key: 'education',     label: 'Education',         color: '#B7952E', tint: '#F6EFDA', icon: 'education' },
+  personal:      { key: 'personal',      label: 'Personal',          color: '#BD6BB4', tint: '#F7E9F5', icon: 'person' },
+  income:        { key: 'income',        label: 'Income',            color: '#1FA05C', tint: '#E2F4E9', icon: 'income' },
+  transfer:      { key: 'transfer',      label: 'Transfer',          color: '#7C93A8', tint: '#EAEFF3', icon: 'transfer' },
+  other:         { key: 'other',         label: 'Other',             color: '#8C948E', tint: '#EDEFEE', icon: 'other' },
 };
 
 export const CATEGORY_LIST = Object.values(CATEGORIES);

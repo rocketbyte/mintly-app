@@ -32,3 +32,20 @@ export function paymentOptions({ statement, balance }: CreditCardStatus) {
     canPay: full !== null || balance.total > 0,
   };
 }
+
+/** Lenders look more kindly on use under 30%; from 90% a purchase can be refused. */
+export function limitUse(percent: number): 'low' | 'some' | 'high' {
+  if (percent >= 90) return 'high';
+  return percent >= 30 ? 'some' : 'low';
+}
+
+/** How much of the card's limit is taken; null without a limit. A credit takes nothing. */
+export const usedPercent = ({ creditLimit, status }: CreditCard): number | null =>
+  creditLimit > 0 ? (Math.max(0, status.balance.total) / creditLimit) * 100 : null;
+
+/** Overdue first, then by due date; the cards with nothing to pay at the end. */
+export function byUrgency(cards: CreditCard[]): CreditCard[] {
+  const rank = ({ status: { statement } }: CreditCard) =>
+    (statement.isOverdue ? '0' : statement.remaining.total > 0 ? '1' : '2') + statement.dueDate;
+  return [...cards].sort((a, b) => rank(a).localeCompare(rank(b)));
+}

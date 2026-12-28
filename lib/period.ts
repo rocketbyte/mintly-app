@@ -1,134 +1,151 @@
-import { startOfWeek, startOfQuarter, startOfYear } from 'date-fns';
+import type { Language } from '@/lib/i18n/languages';
+import { DATE_LOCALES } from '@/lib/i18n/languages';
 
+/** A calendar day, `YYYY-MM-DD`. Which day an instant falls on depends on the wallet's timezone. */
+export type Day = string;
+
+/** Both days are included. */
 export interface DatePeriod {
-  startDate: string;
-  endDate: string;
+  startDate: Day;
+  endDate: Day;
 }
 
-/** ISO date (YYYY-MM-DD) in the local timezone. */
-export function toIsoDate(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+const DAY_MS = 86_400_000;
+const A_MONDAY = '2026-01-05';
+
+const toUtc = (day: Day) => Date.parse(`${day}T00:00:00Z`);
+const fromUtc = (ms: number): Day => new Date(ms).toISOString().slice(0, 10);
+
+export const addDays = (day: Day, count: number): Day => fromUtc(toUtc(day) + count * DAY_MS);
+export const monthOf = (day: Day): string => day.slice(0, 7);
+
+export function isDay(value: unknown): value is Day {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const ms = toUtc(value);
+  return !Number.isNaN(ms) && fromUtc(ms) === value;
 }
 
-/**
- * UTC date string (YYYY-MM-DD) for yesterday. Mirrors the backend's run default
- * (`/api/analyses/run`) so a daily-analysis run and its date-scoped poll target
- * the same unique `(userId, analysisDate)` row.
- */
-export function utcYesterdayDate(now: Date = new Date()): string {
-  const d = new Date(now);
-  d.setUTCDate(d.getUTCDate() - 1);
-  return d.toISOString().slice(0, 10);
+/** First day of the month `count` months away. */
+function firstOfMonth(day: Day, count = 0): Day {
+  const [year, month] = day.split('-').map(Number);
+  return fromUtc(Date.UTC(year, month - 1 + count, 1));
 }
 
-/**
- * Local-TZ date string (YYYY-MM-DD) for a UTC ISO instant. Used to
- * group/filter transactions by "the user's calendar day" without ever
- * leaking server TZ into the UI.
- */
-export function localDateOf(utcInstant: string): string {
-  return toIsoDate(new Date(utcInstant));
+/** First day of the month `count` months from the one `day` is in. */
+export const addMonths = firstOfMonth;
+
+/** Days since Monday. */
+export const weekdayOf = (day: Day): number => (new Date(toUtc(day)).getUTCDay() + 6) % 7;
+
+export function daysInMonth(day: Day): number {
+  return Number(addDays(firstOfMonth(day, 1), -1).slice(8));
 }
 
-/** Local-TZ time-of-day (HH:MM) for a UTC ISO instant. */
-export function localTimeOf(utcInstant: string): string {
-  const d = new Date(utcInstant);
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+// ---- instants ---------------------------------------------------------------
+
+export function deviceTimezone(): string {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 }
 
-/** First day of the current month → today, both inclusive. */
-export function getCurrentMonthPeriod(now: Date = new Date()): DatePeriod {
-  const start = new Date(now.getFullYear(), now.getMonth(), 1);
-  return { startDate: toIsoDate(start), endDate: toIsoDate(now) };
+const dayFormats = new Map<string, Intl.DateTimeFormat>();
+
+function dayFormat(timezone: string): Intl.DateTimeFormat {
+  let found = dayFormats.get(timezone);
+  if (!found) {
+    const parts = { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } as const;
+    found = new Intl.DateTimeFormat('en-US', { ...parts, timeZone: timezone });
+    dayFormats.set(timezone, found);
+  }
+  return found;
 }
 
-/** First → last day of the previous calendar month. */
-export function getLastMonthPeriod(now: Date = new Date()): DatePeriod {
-  const start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-  const end = new Date(now.getFullYear(), now.getMonth(), 0);
-  return { startDate: toIsoDate(start), endDate: toIsoDate(end) };
+/** `[day, time]` of an instant as a clock in `timezone` shows it. */
+function clockIn(timezone: string, instant: string | Date): [Day, string] {
+  const text = dayFormat(timezone).format(new Date(instant));
+  const [, month, day, year, time] = /(\d+)\/(\d+)\/(\d+),?\s+(\d+:\d+)/.exec(text)!;
+  return [`${year}-${month}-${day}`, time];
 }
 
-/** Trailing N days ending today (inclusive). */
-export function getLastNDaysPeriod(days: number, now: Date = new Date()): DatePeriod {
-  const start = new Date(now);
-  start.setDate(start.getDate() - (days - 1));
-  return { startDate: toIsoDate(start), endDate: toIsoDate(now) };
+export const dayIn = (timezone: string, instant: string | Date): Day => clockIn(timezone, instant)[0];
+export const timeIn = (timezone: string, instant: string | Date): string => clockIn(timezone, instant)[1];
+
+// ---- named periods ----------------------------------------------------------
+
+export function getCurrentMonthPeriod(today: Day): DatePeriod {
+  return { startDate: firstOfMonth(today), endDate: today };
 }
 
-/** Start of the current week (Monday) → today, both inclusive. */
-export function getThisWeekPeriod(now: Date = new Date()): DatePeriod {
-  return { startDate: toIsoDate(startOfWeek(now, { weekStartsOn: 1 })), endDate: toIsoDate(now) };
+export function getLastMonthPeriod(today: Day): DatePeriod {
+  return { startDate: firstOfMonth(today, -1), endDate: addDays(firstOfMonth(today), -1) };
 }
 
-/** First day of the current calendar quarter → today, both inclusive. */
-export function getThisQuarterPeriod(now: Date = new Date()): DatePeriod {
-  return { startDate: toIsoDate(startOfQuarter(now)), endDate: toIsoDate(now) };
+/** `count` days ending today, today included. */
+export function getLastNDaysPeriod(count: number, today: Day): DatePeriod {
+  return { startDate: addDays(today, 1 - count), endDate: today };
 }
 
-/** Jan 1 of the current year → today, both inclusive. */
-export function getThisYearPeriod(now: Date = new Date()): DatePeriod {
-  return { startDate: toIsoDate(startOfYear(now)), endDate: toIsoDate(now) };
+/** Since Monday. */
+export function getThisWeekPeriod(today: Day): DatePeriod {
+  return { startDate: addDays(today, -weekdayOf(today)), endDate: today };
 }
 
-export type PeriodKey = 'thisWeek' | 'thisMonth' | 'lastMonth' | 'thisQuarter' | 'thisYear' | 'last30' | 'last90';
+const PRESETS = {
+  thisWeek: getThisWeekPeriod,
+  last7: (today: Day) => getLastNDaysPeriod(7, today),
+  thisMonth: getCurrentMonthPeriod,
+  lastMonth: getLastMonthPeriod,
+  last30: (today: Day) => getLastNDaysPeriod(30, today),
+  last90: (today: Day) => getLastNDaysPeriod(90, today),
+  thisQuarter: (today: Day) => ({ startDate: firstOfMonth(today, -((Number(today.slice(5, 7)) - 1) % 3)), endDate: today }),
+  thisYear: (today: Day) => ({ startDate: `${today.slice(0, 4)}-01-01`, endDate: today }),
+} satisfies Record<string, (today: Day) => DatePeriod>;
 
-export interface PeriodPreset {
-  key: PeriodKey;
-  label: string;
-  build: (now?: Date) => DatePeriod;
-}
+export type PeriodKey = keyof typeof PRESETS;
 
-export const PERIOD_PRESETS: PeriodPreset[] = [
-  { key: 'thisWeek',    label: 'This week',    build: getThisWeekPeriod },
-  { key: 'thisMonth',   label: 'This month',   build: getCurrentMonthPeriod },
-  { key: 'lastMonth',   label: 'Last month',   build: getLastMonthPeriod },
-  { key: 'thisQuarter', label: 'This quarter', build: getThisQuarterPeriod },
-  { key: 'thisYear',    label: 'This year',    build: getThisYearPeriod },
-  { key: 'last30',      label: 'Last 30 days', build: (now) => getLastNDaysPeriod(30, now) },
-  { key: 'last90',      label: 'Last 90 days', build: (now) => getLastNDaysPeriod(90, now) },
-];
-
+/** In the order they are offered. Their names are under `periods` in the catalog. */
+export const PERIOD_KEYS = Object.keys(PRESETS) as PeriodKey[];
 export const DEFAULT_PERIOD_KEY: PeriodKey = 'thisMonth';
 
-const presetOf = (key: PeriodKey): PeriodPreset => PERIOD_PRESETS.find((preset) => preset.key === key)!;
-
 export function isPeriodKey(value: unknown): value is PeriodKey {
-  return PERIOD_PRESETS.some((preset) => preset.key === value);
+  return typeof value === 'string' && Object.hasOwn(PRESETS, value);
 }
 
-/** The dates a named period covers on the day of `now`. */
-export function buildPeriod(key: PeriodKey, now: Date = new Date()): DatePeriod {
-  return presetOf(key).build(now);
+/** The dates a named period covers when it is `today`. */
+export function buildPeriod(key: PeriodKey, today: Day): DatePeriod {
+  return PRESETS[key](today);
 }
 
-export function periodLabel(key: PeriodKey): string {
-  return presetOf(key).label;
+// ---- text ---------------------------------------------------------------------
+
+const day = (value: Day, language: Language, options: Intl.DateTimeFormatOptions) =>
+  new Date(toUtc(value)).toLocaleDateString(DATE_LOCALES[language], { ...options, timeZone: 'UTC' });
+
+/** `Dec 27` or `27 dic`; with the year when it is not this one. */
+export function formatDay(value: Day, language: Language, today?: Day): string {
+  const isThisYear = !today || value.slice(0, 4) === today.slice(0, 4);
+  return day(value, language, { month: 'short', day: 'numeric', ...(!isThisYear && { year: 'numeric' }) });
 }
 
-const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-/** Long header label, e.g. "April 2026". Falls back to compact range if not a single calendar month. */
-export function describePeriodLong(period: DatePeriod): string {
-  const start = parseIsoDate(period.startDate);
-  const end = parseIsoDate(period.endDate);
-  const sameMonth =
-    start.getFullYear() === end.getFullYear() && start.getMonth() === end.getMonth();
-  if (sameMonth) {
-    return `${MONTH_LABELS[start.getMonth()]} ${start.getFullYear()}`;
-  }
-  return `${formatShortDate(period.startDate)} — ${formatShortDate(period.endDate)}`;
+/** `Sunday, December 27`; with the year when it is not this one. */
+export function formatLongDay(value: Day, language: Language, today: Day): string {
+  const isThisYear = value.slice(0, 4) === today.slice(0, 4);
+  return day(value, language, { weekday: 'long', month: 'long', day: 'numeric', ...(!isThisYear && { year: 'numeric' }) });
 }
 
-function formatShortDate(iso: string): string {
-  const d = parseIsoDate(iso);
-  return `${MONTH_LABELS[d.getMonth()]} ${d.getDate()}`;
+/** `December 2026`. */
+export const formatMonth = (value: Day, language: Language): string =>
+  day(value, language, { month: 'long', year: 'numeric' });
+
+/** `M`, `T`, `W`… from Monday. */
+export const weekdayNames = (language: Language): string[] =>
+  Array.from({ length: 7 }, (_, index) => day(addDays(A_MONDAY, index), language, { weekday: 'narrow' }));
+
+/** The month alone for days of one month, else the range. */
+export function describePeriod({ startDate, endDate }: DatePeriod, language: Language): string {
+  if (monthOf(startDate) === monthOf(endDate) && startDate.endsWith('-01')) return formatMonth(startDate, language);
+  return formatRange({ startDate, endDate }, language);
 }
 
-function parseIsoDate(iso: string): Date {
-  const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, (m ?? 1) - 1, d ?? 1);
+export function formatRange({ startDate, endDate }: DatePeriod, language: Language): string {
+  return `${formatDay(startDate, language, endDate)} – ${formatDay(endDate, language)}`;
 }

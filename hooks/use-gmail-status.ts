@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getMyGmailStatus } from '@/services';
 import { gmailKeys } from '@/lib/query-keys';
 import { useSessionReady } from '@/hooks/use-me';
+import { useWalletContext } from '@/hooks/use-wallets';
 import type { GmailAccountStatus } from '@/types';
 
 /**
@@ -10,10 +11,11 @@ import type { GmailAccountStatus } from '@/types';
  */
 export function useGmailStatus() {
   const ready = useSessionReady();
+  // A member looks at someone else's wallet, which their own mail has no part in.
+  const { isReadOnly } = useWalletContext();
   return useQuery<GmailAccountStatus | null>({
     queryKey: gmailKeys.statusMe(),
-    queryFn: getMyGmailStatus,
-    enabled: ready,
-    staleTime: 60_000,
+    queryFn: ({ signal }) => getMyGmailStatus({ signal }),
+    enabled: ready && !isReadOnly,
   });
 }

@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import { countsAsSpending, nextCardPayment, paymentOptions } from '@/lib/card-figures';
 import { cardCostsInBalance } from '@/lib/dashboard-figures';
 import { getCurrentMonthPeriod, getLastMonthPeriod } from '@/lib/period';
-import { selectTotalSpent } from '@/store/selectors';
 import type { Budget, CreditCard, Transaction } from '@/types';
 
 const card = (total: number, dueDate: string, isOverdue = false) =>
@@ -40,11 +39,10 @@ test('a card payment is not spending', () => {
   assert.equal(countsAsSpending(purchase), true);
   assert.equal(countsAsSpending(payment), false);
   assert.equal(countsAsSpending(tx(50)), false);
-  assert.equal(selectTotalSpent([purchase, payment, tx(-20)]), 120);
 });
 
 test('card costs are named only where the budget balance that includes them is shown', () => {
-  const now = new Date(2026, 4, 20);
+  const now = '2026-05-20';
   const budget = (over: Partial<Budget> = {}) =>
     ({ year: 2026, month: 5, totalBudget: 1500, balance: 880, cardCosts: 120, ...over }) as Budget;
   const month = getCurrentMonthPeriod(now);

@@ -1,146 +1,148 @@
-import { useEffect } from 'react';
-import { Stack, useRouter, useSegments, useUnstableGlobalHref, type Href } from 'expo-router';
-import { SplashScreen } from 'expo-router';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { Platform, View } from 'react-native';
+import { Stack, SplashScreen, useRouter, useSegments, useUnstableGlobalHref, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useFonts } from 'expo-font';
+import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
+import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
+import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
+import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { ThemeProvider, DefaultTheme, DarkTheme, type Theme } from '@react-navigation/native';
+import { DarkTheme, DefaultTheme, ThemeProvider as NavigationTheme } from '@react-navigation/native';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { queryClient } from '@/lib/query-client';
-import { useThemeColors } from '@/constants/theme';
-import {
-  useFonts,
-  Inter_400Regular,
-  Inter_500Medium,
-  Inter_600SemiBold,
-  Inter_700Bold,
-} from '@expo-google-fonts/inter';
-import {
-  JetBrainsMono_400Regular,
-  JetBrainsMono_500Medium,
-} from '@expo-google-fonts/jetbrains-mono';
-import { useAppStore } from '@/store';
-import { useSyncLanguage } from '@/hooks/use-language';
-import { useSyncTheme } from '@/hooks/use-theme';
-import { useBootstrapStatus } from '@/hooks/use-bootstrap-status';
 import { BootstrapOverlay } from '@/components/BootstrapOverlay';
+import { LaunchError } from '@/components/LaunchError';
+import { Sidebar } from '@/components/navigation/Sidebar';
+import { ReadOnlyBanner } from '@/components/WalletSwitcher';
+import { useBootstrapStatus } from '@/hooks/use-bootstrap-status';
+import { useBreakpoint } from '@/hooks/use-breakpoint';
+import { useSyncLanguage } from '@/hooks/use-language';
+import { useSaveTimezone } from '@/hooks/use-tenant';
+import { usePageTitle } from '@/hooks/use-page-title';
+import { useSyncTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/lib/i18n';
+import { queryClient } from '@/lib/query-client';
+import { ThemeProvider, useTheme } from '@/lib/theme';
+import { useAppStore } from '@/store';
 import { AuthStatus } from '@/types';
 
-SplashScreen.preventAutoHideAsync();
+export { AppError as ErrorBoundary } from '@/components/PageError';
 
-/**
- * Headless: pulls the saved per-account language from `/me` into the store
- * once authenticated. Lives inside the QueryClientProvider so it can read the
- * `/me` query.
- */
-function LanguageSync() {
+const TransactionSheet = lazy(() => import('@/components/transactions/TransactionSheet'));
+
+void SplashScreen.preventAutoHideAsync();
+
+/** Headless: what the account and the wallet have saved, kept in step with this device. */
+function AccountSync() {
   useSyncLanguage();
-  return null;
-}
-
-/**
- * Headless: pulls the saved per-account theme from `/me` into the store once
- * authenticated. Lives inside the QueryClientProvider so it can read the `/me`
- * query. The saved preference, not the OS scheme, is authoritative.
- */
-function ThemeSync() {
   useSyncTheme();
+  useSaveTimezone();
   return null;
 }
 
+/** The one sheet for transactions, over whatever page is open. It loads the first time it is needed. */
+function TransactionSheetHost() {
+  const isNeeded = useAppStore((s) => s.transactionSheet !== null);
+  const [isLoaded, setLoaded] = useState(false);
+  if (isNeeded && !isLoaded) setLoaded(true);
+  if (!isLoaded) return null;
+  return (
+    <Suspense fallback={null}>
+      <TransactionSheet />
+    </Suspense>
+  );
+}
+
 /**
- * Navigation shell + launch gate. Lives inside the QueryClientProvider so the
- * bootstrap status hook can start and observe the required first-paint queries.
- * The Stack is always mounted (so route gating and query dedup work); the
- * `BootstrapOverlay` covers it until the required data has settled, then fades
- * out to reveal a fully-populated first screen.
+ * Navigation and launch gate. The pages are always mounted, so routing and
+ * loading start at once; the overlay covers them until they can be shown.
  */
 function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
   const router = useRouter();
   const segments = useSegments();
   const href = useUnstableGlobalHref();
+  const theme = useTheme();
+  usePageTitle();
+  const { language } = useTranslation();
+  const { isDesktop } = useBreakpoint();
   const authStatus = useAppStore((s) => s.authStatus);
-  const isDark = useAppStore((s) => s.isDark);
   const prefsHydrated = useAppStore((s) => s.prefsHydrated);
-  const c = useThemeColors(isDark);
-
   const { phase, ready } = useBootstrapStatus(fontsLoaded);
+  const section = segments[0] as string | undefined;
 
-  // Theme the navigation container so transitions/mounts never flash the
-  // navigator's default white background (especially noticeable in dark mode).
-  const base = isDark ? DarkTheme : DefaultTheme;
-  const navTheme: Theme = {
-    ...base,
-    colors: { ...base.colors, background: c.bg, card: c.bg },
-  };
-
-  // Route gating — runs as soon as auth resolves, before the gate opens, so the
-  // correct group is mounted underneath the overlay when it fades.
   useEffect(() => {
     if (authStatus === AuthStatus.Unknown) return;
-    const inAuthGroup = segments[0] === '(auth)';
     const { returnTo, setReturnTo } = useAppStore.getState();
-    if (authStatus === AuthStatus.Unauthenticated && !inAuthGroup) {
+    if (authStatus === AuthStatus.Unauthenticated) {
+      // An address that does not exist is the same for everyone.
+      if (section === '(auth)' || section === '+not-found') return;
       setReturnTo(href);
       router.replace('/(auth)');
-    } else if (authStatus === AuthStatus.Authenticated && inAuthGroup) {
+    } else if (section === '(auth)') {
       router.replace((returnTo ?? '/(tabs)') as Href);
-    } else if (authStatus === AuthStatus.Authenticated && returnTo) {
+    } else if (returnTo) {
       // Arrived. Cleared only now, as this can run again before the page changes.
       setReturnTo(null);
     }
-  }, [authStatus, segments]);
+  }, [authStatus, section, href, router]);
 
-  // Hide the native splash only once fonts are loaded AND the persisted
-  // theme/language have hydrated, so the phase-aware overlay's first frame is
-  // already in the correct skin — no light→dark or wrong-language flash. The
-  // overlay then holds until data settles.
   useEffect(() => {
-    if (fontsLoaded && prefsHydrated) SplashScreen.hideAsync();
+    if (fontsLoaded && prefsHydrated) void SplashScreen.hideAsync();
   }, [fontsLoaded, prefsHydrated]);
 
+  useEffect(() => {
+    if (Platform.OS === 'web') document.documentElement.lang = language;
+  }, [language]);
+
+  const base = theme.dark ? DarkTheme : DefaultTheme;
+  const hasSidebar =
+    Platform.OS === 'web' &&
+    isDesktop &&
+    authStatus === AuthStatus.Authenticated &&
+    section !== '(auth)' &&
+    section !== 'onboarding';
+
   return (
-    <ThemeProvider value={navTheme}>
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }}>
-        <Stack.Screen name="(auth)" />
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="onboarding" options={{ presentation: 'fullScreenModal' }} />
-        {/* Settings is opened from the top-bar avatar (a peer action, not a
-            content drill-down), so it cross-fades instead of the default
-            slide-from-right — matching the soft tab transition rather than
-            implying hierarchy. */}
-        <Stack.Screen name="settings" options={{ animation: 'fade' }} />
-      </Stack>
+    <NavigationTheme value={{ ...base, colors: { ...base.colors, background: theme.bg, card: theme.bg } }}>
+      <View style={{ flex: 1, flexDirection: 'row' }}>
+        {hasSidebar && <Sidebar />}
+        <View style={{ flex: 1, minWidth: 0 }}>
+          {authStatus === AuthStatus.Authenticated && <ReadOnlyBanner />}
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg } }}>
+            <Stack.Screen name="(auth)" />
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="settings" options={{ animation: 'fade' }} />
+            <Stack.Screen name="onboarding" options={{ presentation: 'fullScreenModal' }} />
+          </Stack>
+        </View>
+      </View>
+      <TransactionSheetHost />
+      <LaunchError />
       <BootstrapOverlay phase={phase} active={!ready} />
-      <StatusBar style="auto" />
-    </ThemeProvider>
+      <StatusBar style={theme.dark ? 'light' : 'dark'} />
+    </NavigationTheme>
   );
 }
 
 export default function RootLayout() {
   const bootstrapAuth = useAppStore((s) => s.bootstrapAuth);
-  const isDark = useAppStore((s) => s.isDark);
-  const c = useThemeColors(isDark);
-
-  const [fontsLoaded] = useFonts({
+  const [fontsLoaded, fontError] = useFonts({
     Inter: Inter_400Regular,
     InterMedium: Inter_500Medium,
     InterSemiBold: Inter_600SemiBold,
     InterBold: Inter_700Bold,
-    JetBrainsMono: JetBrainsMono_400Regular,
-    JetBrainsMonoMedium: JetBrainsMono_500Medium,
   });
 
-  useEffect(() => {
-    const unsubscribe = bootstrapAuth();
-    return unsubscribe;
-  }, []);
+  useEffect(() => bootstrapAuth(), [bootstrapAuth]);
 
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: c.bg }}>
+    <GestureHandlerRootView style={{ flex: 1 }}>
       <QueryClientProvider client={queryClient}>
-        <LanguageSync />
-        <ThemeSync />
-        <RootNavigator fontsLoaded={fontsLoaded} />
+        <ThemeProvider>
+          <AccountSync />
+          {/* A browser shows text in its own font until these arrive; the phone waits for them. */}
+          <RootNavigator fontsLoaded={Platform.OS === 'web' || fontsLoaded || fontError !== null} />
+        </ThemeProvider>
       </QueryClientProvider>
     </GestureHandlerRootView>
   );

@@ -1,8 +1,8 @@
-import { apiClient } from '@/lib/api-client';
+import { apiClient, type RequestOptions } from '@/lib/api-client';
 import type { CreditCard, CreditCardDraft, CreditCardUpdate, PaymentPreview } from '@/types';
 
-export async function getCreditCards(): Promise<CreditCard[]> {
-  const { creditCards } = await apiClient.get<{ creditCards: CreditCard[] }>('/credit-cards');
+export async function getCreditCards(options?: RequestOptions): Promise<CreditCard[]> {
+  const { creditCards } = await apiClient.get<{ creditCards: CreditCard[] }>('/credit-cards', options);
   return creditCards;
 }
 
@@ -21,9 +21,14 @@ export async function deleteCreditCard(id: string): Promise<void> {
 }
 
 /** What paying `amount` today would do. Changes nothing, so members can use it too. */
-export async function previewCardPayment(id: string, amount: number): Promise<PaymentPreview> {
+export async function previewCardPayment(
+  id: string,
+  amount: number,
+  options?: RequestOptions,
+): Promise<PaymentPreview> {
   const { preview } = await apiClient.get<{ preview: PaymentPreview }>(
     `/credit-cards/${id}/payment-preview?amount=${amount}`,
+    options,
   );
   return preview;
 }

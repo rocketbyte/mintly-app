@@ -1,12 +1,13 @@
-import { apiClient } from '@/lib/api-client';
-import type { UserProfile } from '@/types';
+import { apiClient, type RequestOptions } from '@/lib/api-client';
+import type { Tenant, TenantUpdate } from '@/types';
 
-export async function getTenant(): Promise<UserProfile> {
-  const { tenant } = await apiClient.get<{ tenant: UserProfile }>('/tenants/me');
+export async function getTenant(options?: RequestOptions): Promise<Tenant> {
+  const { tenant } = await apiClient.get<{ tenant: Tenant }>('/tenants/me', options);
   return tenant;
 }
 
-export async function updateTenant(updates: Partial<UserProfile>): Promise<UserProfile> {
-  const { tenant } = await apiClient.patch<{ tenant: UserProfile }>('/tenants/me', updates);
+/** Owner-only. */
+export async function updateTenant(updates: TenantUpdate): Promise<Tenant> {
+  const { tenant } = await apiClient.patch<{ tenant: Tenant }>('/tenants/me', updates);
   return tenant;
 }

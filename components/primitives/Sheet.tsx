@@ -1,0 +1,163 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import * as Haptics from 'expo-haptics';
+import Animated, { runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { motion, radius, space } from '@/constants/theme';
+import { useBreakpoint } from '@/hooks/use-breakpoint';
+import { enterSheet } from '@/lib/sheet-history';
+import { useTheme } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
+import { IconButton } from './Button';
+import { Text } from './Text';
+
+const isWeb = Platform.OS === 'web';
+const OFFSCREEN = 900;
+/** Past this distance, or this speed, letting go of the handle closes the sheet. */
+const DISMISS_DISTANCE = 110;
+const DISMISS_VELOCITY = 800;
+
+interface SheetProps {
+  visible: boolean;
+  onClose: () => void;
+  title: string;
+  children: ReactNode;
+  /** The main action, always in view. */
+  footer?: ReactNode;
+}
+
+/**
+ * A surface over the screen for one task: it rises from the bottom on phones and
+ * is a dialog in the middle on desktop. Focus stays inside and goes back to where
+ * it was; the backdrop, the close button, Escape and Back close it.
+ */
+export function Sheet({ visible, onClose, title, children, footer }: SheetProps) {
+  const theme = useTheme();
+  const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
+  const isStill = useReducedMotion();
+  const isDialog = useBreakpoint().isDesktop && isWeb;
+
+  // It stays until it has left the screen.
+  const [isMounted, setMounted] = useState(visible);
+  if (visible && !isMounted) setMounted(true);
+  const offset = useSharedValue(OFFSCREEN);
+  const shade = useSharedValue(0);
+  const height = useRef(OFFSCREEN);
+
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  });
+  useEffect(() => (visible ? enterSheet(() => close.current()) : undefined), [visible]);
+
+  useEffect(() => {
+    const duration = isStill ? 0 : motion.slow;
+    if (visible) {
+      if (!isWeb) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      shade.value = withTiming(1, { duration });
+      offset.value = withTiming(0, { duration });
+      return;
+    }
+    shade.value = withTiming(0, { duration });
+    offset.value = withTiming(height.current, { duration });
+    const timer = setTimeout(() => setMounted(false), duration);
+    return () => clearTimeout(timer);
+  }, [visible, isStill, offset, shade]);
+
+  const drag = Gesture.Pan()
+    .enabled(!isWeb)
+    .onUpdate((event) => {
+      offset.value = Math.max(0, event.translationY);
+    })
+    .onEnd((event) => {
+      if (event.translationY > DISMISS_DISTANCE || event.velocityY > DISMISS_VELOCITY) runOnJS(onClose)();
+      else offset.value = withTiming(0, { duration: motion.normal });
+    });
+
+  const shadeStyle = useAnimatedStyle(() => ({ opacity: shade.value }));
+  const sheetStyle = useAnimatedStyle(() =>
+    isDialog ? { opacity: shade.value } : { transform: [{ translateY: offset.value }] },
+  );
+
+  if (!isMounted) return null;
+  const surface: ViewStyle = { backgroundColor: theme.bg, borderColor: theme.hair, shadowColor: theme.shadow };
+
+  return (
+    <Modal visible transparent statusBarTranslucent onRequestClose={onClose} {...{ 'aria-label': title }}>
+      <KeyboardAvoidingView
+        style={[styles.fill, isDialog && styles.center]}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: theme.backdrop }, shadeStyle]}>
+          {/* A shortcut for touch and mouse; the close button is the one with a name. */}
+          <Pressable style={styles.fill} onPress={onClose} tabIndex={-1} aria-hidden />
+        </Animated.View>
+
+        <Animated.View
+          onLayout={(event) => {
+            height.current = event.nativeEvent.layout.height;
+          }}
+          style={[
+            styles.surface,
+            surface,
+            isDialog ? styles.dialog : [styles.sheet, { marginTop: insets.top + space.lg, paddingBottom: insets.bottom }],
+            sheetStyle,
+          ]}
+        >
+          <GestureDetector gesture={drag}>
+            <View style={styles.head}>
+              {!isDialog && <View style={[styles.handle, { backgroundColor: theme.track }]} />}
+              <Text size="title" weight="semibold" heading={2} style={styles.title}>
+                {title}
+              </Text>
+              <IconButton icon="close" label={t('common.close')} onPress={onClose} />
+            </View>
+          </GestureDetector>
+          <ScrollView style={styles.body} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+            {children}
+          </ScrollView>
+          {footer && <View style={[styles.footer, { borderTopColor: theme.hair }]}>{footer}</View>}
+        </Animated.View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1, justifyContent: 'flex-end' },
+  center: { alignItems: 'center', justifyContent: 'center', padding: space.xl },
+  surface: {
+    flexShrink: 1,
+    width: '100%',
+    borderWidth: StyleSheet.hairlineWidth,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.18,
+    shadowRadius: 16,
+    elevation: 8,
+  },
+  sheet: { maxWidth: 640, alignSelf: 'center', borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card },
+  dialog: { maxWidth: 480, maxHeight: '90%', borderRadius: radius.card },
+  head: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    paddingLeft: space.lg,
+    paddingRight: space.xs,
+    paddingTop: space.md,
+    paddingBottom: space.xs,
+  },
+  handle: { position: 'absolute', top: space.xs, left: '50%', marginLeft: -20, width: 40, height: 4, borderRadius: radius.full },
+  title: { flex: 1 },
+  body: { flexGrow: 0, flexShrink: 1 },
+  content: { gap: space.lg, paddingHorizontal: space.lg, paddingTop: space.xs, paddingBottom: space.lg },
+  footer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: space.sm,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+});

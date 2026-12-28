@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
  * without further changes. Used to debounce the transactions search input so
  * each keystroke doesn't fire its own server request.
  */
-export function useDebouncedValue<T>(value: T, delayMs = 250): T {
+export function useDebouncedValue<T>(value: T, delayMs = 300): T {
   const [debounced, setDebounced] = useState(value);
 
   useEffect(() => {

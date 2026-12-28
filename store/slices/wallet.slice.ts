@@ -3,6 +3,8 @@ import { Platform } from 'react-native';
 import type { StateCreator } from 'zustand';
 import { apiClient } from '@/lib/api-client';
 import { queryClient } from '@/lib/query-client';
+import { meKeys, walletKeys } from '@/lib/query-keys';
+import { DEFAULT_TRANSACTION_FILTERS } from '@/lib/transaction-filters';
 import type { RootState, WalletSlice } from '@/store/types';
 
 const STORAGE_KEY = 'mintly.activeWalletId';
@@ -15,10 +17,21 @@ const STORAGE_KEY = 'mintly.activeWalletId';
 const canUseStorage = Platform.OS !== 'web' || typeof window !== 'undefined';
 
 /**
+ * Drops the acting wallet's data. What a screen is showing goes back to loading
+ * and is asked for again, so the previous wallet's figures never stay in view.
+ */
+function forgetWalletData(): void {
+  const ofUser = [meKeys.me[0], walletKeys.list().join()];
+  const ofWallet = ({ queryKey }: { queryKey: readonly unknown[] }) => !ofUser.includes(queryKey.join());
+  void queryClient.cancelQueries({ predicate: ofWallet });
+  queryClient.removeQueries({ predicate: ofWallet, type: 'inactive' });
+  void queryClient.resetQueries({ predicate: ofWallet });
+}
+
+/**
  * Acting-wallet state. `activeWalletId === null` means the user's own wallet
  * (no X-Wallet-Id header). Switching repoints the api-client header, persists
- * the choice, and clears the TanStack cache so no data from the previous
- * wallet survives the switch. The id is restored from AsyncStorage at store
+ * the choice, and drops everything loaded for the previous wallet. The id is restored from AsyncStorage at store
  * creation, and `walletHydrated` holds every domain query until it is known.
  */
 export const createWalletSlice: StateCreator<RootState, [], [], WalletSlice> = (set, get) => {
@@ -53,14 +66,14 @@ export const createWalletSlice: StateCreator<RootState, [], [], WalletSlice> = (
     setActiveWallet: (walletId: string | null) => {
       if (walletId === get().activeWalletId) return;
       apiClient.setWalletId(walletId);
-      set({ activeWalletId: walletId });
+      // A card of the previous wallet would match nothing in this one.
+      set({ activeWalletId: walletId, transactionFilters: DEFAULT_TRANSACTION_FILTERS });
+      get().clearChat();
       if (canUseStorage) {
         if (walletId) void AsyncStorage.setItem(STORAGE_KEY, walletId);
         else void AsyncStorage.removeItem(STORAGE_KEY);
       }
-      // Drop every cached server resource — budgets, transactions, balances —
-      // so nothing from the previous wallet is ever rendered in the new one.
-      queryClient.clear();
+      forgetWalletData();
     },
   };
 };

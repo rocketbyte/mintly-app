@@ -1,0 +1,292 @@
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { LimitUse } from '@/components/LimitUse';
+import { Button, Card, EmptyState, ErrorState, Figure, Loading, Notice, Screen, Skeleton, Stat, Text } from '@/components/primitives';
+import { TransactionRow } from '@/components/transactions/TransactionRow';
+import { space } from '@/constants/theme';
+import { useCreditCards, useDeleteCreditCard } from '@/hooks/use-credit-cards';
+import { useDayLabel } from '@/hooks/use-day-label';
+import { useMoney } from '@/hooks/use-money';
+import { useOpenActivity } from '@/hooks/use-open-activity';
+import { useWalletSettings } from '@/hooks/use-me';
+import { useToday } from '@/hooks/use-today';
+import { useTransactions } from '@/hooks/use-transactions';
+import { useWalletContext } from '@/hooks/use-wallets';
+import { errorMessage } from '@/lib/api-error';
+import { usedPercent } from '@/lib/card-figures';
+import { confirmDestructive } from '@/lib/confirm';
+import { useTranslation } from '@/lib/i18n';
+import { dayIn } from '@/lib/period';
+import { DEFAULT_TRANSACTION_FILTERS, toTransactionQuery } from '@/lib/transaction-filters';
+import type { CreditCard } from '@/types';
+import { CardFormSheet, type CardFormTarget } from './CardFormSheet';
+import { CardVisual } from './CardVisual';
+import { LoansCard } from './LoansCard';
+import { PaymentPlanner } from './PaymentPlanner';
+
+const RECENT = 5;
+
+/** One card: the decision about paying first, what explains it after. */
+export function CardScreen() {
+  const { t } = useTranslation();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const query = useCreditCards();
+  const card = query.data?.find((item) => item.id === id);
+  const title = card ? `${card.name} · ${card.lastFour}` : t('cards.card');
+
+  return (
+    <Screen title={title} parent="/cards">
+      {card ? (
+        // Another card is another page: no choice or message carries over.
+        <CardPage key={card.id} card={card} />
+      ) : query.data ? (
+        <EmptyState
+          icon="card"
+          title={t('cards.goneTitle')}
+          actions={<Button label={t('home.seeCards')} onPress={() => router.replace('/cards')} />}
+        >
+          {t('cards.goneBody')}
+        </EmptyState>
+      ) : query.isError ? (
+        <ErrorState title={t('cards.loadError')} error={query.error} onRetry={() => void query.refetch()} />
+      ) : (
+        <CardSkeleton />
+      )}
+    </Screen>
+  );
+}
+
+function CardPage({ card }: { card: CreditCard }) {
+  const { t } = useTranslation();
+  const canEdit = useWalletContext().activeWallet?.role === 'owner';
+  const remove = useDeleteCreditCard();
+  const [form, setForm] = useState<CardFormTarget | null>(null);
+
+  return (
+    <>
+      <AmountDue card={card} onUpdate={canEdit ? () => setForm({ mode: 'balance', card }) : undefined} />
+      <PaymentPlanner card={card} canRecord={canEdit} />
+      <Owed card={card} />
+      <ExpectedCharges card={card} />
+      <LoansCard card={card} canEdit={canEdit} />
+      <CardTransactions card={card} />
+      {canEdit && (
+        <>
+          <Card>
+            <Button kind="secondary" icon="edit" label={t('cards.edit')} onPress={() => setForm({ mode: 'edit', card })} />
+            <Button
+              kind="danger"
+              icon="trash"
+              label={t('cards.delete')}
+              busy={remove.isPending}
+              onPress={() =>
+                confirmDestructive(t('cards.deleteConfirm', { name: card.name }), t('common.delete'), t('common.cancel'), () =>
+                  remove.mutate(card.id, { onSuccess: () => router.replace('/cards') }),
+                )
+              }
+            />
+            {remove.isError && (
+              <Text size="label" tone="neg" role="alert">
+                {errorMessage(remove.error, t)}
+              </Text>
+            )}
+          </Card>
+          <CardFormSheet target={form} onClose={() => setForm(null)} onSaved={() => setForm(null)} />
+        </>
+      )}
+    </>
+  );
+}
+
+/** The first thing the page answers: how much, and by when. */
+function AmountDue({ card, onUpdate }: { card: CreditCard; onUpdate?: () => void }) {
+  const { t } = useTranslation();
+  const money = useMoney();
+  const dayLabel = useDayLabel();
+  const today = useToday();
+  const { timezone } = useWalletSettings();
+  const { statement, expectedCharges, overLimit } = card.status;
+  const isDue = statement.remaining.total > 0;
+
+  return (
+    <Card>
+      {statement.isOverdue && (
+        <Notice kind="bad" title={t('cards.overdue')}>
+          {t('cards.overdueBody', { amount: money(statement.remainingMinimum) })}
+        </Notice>
+      )}
+      <View>
+        <Text size="label" weight="medium" tone="dim" heading={2}>
+          {t(isDue ? 'cards.toPay' : 'cards.nothingDue')}
+        </Text>
+        {isDue ? (
+          <>
+            <Figure>{money(statement.remaining.total)}</Figure>
+            <Text weight="semibold" tone={statement.isOverdue ? 'neg' : 'ink'}>
+              {t(statement.dueDate < today ? 'cards.wasDue' : 'cards.due', { date: dayLabel(statement.dueDate) })}
+            </Text>
+            {expectedCharges.interest > 0 && (
+              <Text size="label" tone="dim">
+                {t('cards.interestIfUnpaid', { amount: money(expectedCharges.interest) })}
+              </Text>
+            )}
+          </>
+        ) : (
+          <Text tone="dim">{t('cards.nothingDueBody', { date: dayLabel(statement.nextClosingDate) })}</Text>
+        )}
+      </View>
+
+      {overLimit.excess > 0 && (
+        <Notice kind="warning" title={t('cards.overLimit', { amount: money(overLimit.excess) })}>
+          {t('cards.overLimitBody', { amount: money(overLimit.paymentToLimit), limit: money(card.creditLimit) }) +
+            (overLimit.feeToDate > 0 ? ` ${t('cards.overLimitFee', { amount: money(overLimit.feeToDate) })}` : '')}
+        </Notice>
+      )}
+
+      {(card.balance || statement.isEstimated) && (
+        <Text size="label" tone="dim">
+          {card.balance
+            ? t('cards.fromBalance', { date: dayLabel(dayIn(timezone, card.balance.asOf)) }) +
+              (card.balance.isStatementKnown ? '' : ` ${t('cards.fromBalanceOnly')}`)
+            : t('cards.estimated', { date: dayLabel(card.statement.closingDate) })}
+        </Text>
+      )}
+      {onUpdate && <Button kind="secondary" icon="refresh" label={t('cards.updateBalance')} onPress={onUpdate} />}
+    </Card>
+  );
+}
+
+/** What is owed today, what is left to use, and the terms both come from. */
+function Owed({ card }: { card: CreditCard }) {
+  const { t } = useTranslation();
+  const money = useMoney();
+  const dayLabel = useDayLabel();
+  const { statement, balance, availableCredit } = card.status;
+  const used = usedPercent(card);
+  const facts: [string, string][] = [
+    [t('cards.limit'), money(card.creditLimit)],
+    [t('cards.rate'), t('cards.ratePerYear', { rate: card.annualInterestRate })],
+    [t('cards.statementClosed'), dayLabel(statement.closingDate)],
+    [t('cards.statementAmount'), money(statement.fullAmount)],
+    [t('cards.paidSince'), money(statement.paid)],
+    [t('cards.nextCloses'), dayLabel(statement.nextClosingDate)],
+  ];
+  return (
+    <Card title={t('cards.owedAndAvailable')}>
+      <CardVisual card={card} />
+      <View style={styles.stats}>
+        <Stat label={t(balance.total < 0 ? 'cards.creditToday' : 'cards.owedToday')} value={money(Math.abs(balance.total))} />
+        <Stat label={t('cards.available')} value={money(availableCredit)} />
+      </View>
+      {used !== null && <LimitUse percent={used} />}
+      <View style={styles.facts}>
+        {facts.map(([label, value]) => (
+          <Fact key={label} label={label} value={value} />
+        ))}
+      </View>
+    </Card>
+  );
+}
+
+/** What the next statement adds by itself if nothing more is paid. */
+function ExpectedCharges({ card }: { card: CreditCard }) {
+  const { t } = useTranslation();
+  const money = useMoney();
+  const { interest, loanInterest, lateFee, overLimitFee, total } = card.status.expectedCharges;
+  if (total <= 0) return null;
+  const parts = [
+    [t('cards.charges.interest'), interest],
+    [t('cards.charges.loanInterest'), loanInterest],
+    [t('cards.charges.lateFee'), lateFee],
+    [t('cards.charges.overLimitFee'), overLimitFee],
+  ] as const;
+  return (
+    <Card title={t('cards.charges.title')}>
+      <View>
+        <Text size="title" weight="bold" figures>
+          {money(total)}
+        </Text>
+        <Text size="label" tone="dim">
+          {t('cards.charges.help')}
+        </Text>
+      </View>
+      <View style={styles.facts}>
+        {parts.map(([label, value]) => value > 0 && <Fact key={label} label={label} value={money(value)} />)}
+      </View>
+    </Card>
+  );
+}
+
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.fact}>
+      <Text size="label" tone="dim" style={styles.factLabel}>
+        {label}
+      </Text>
+      <Text size="label" weight="medium" figures>
+        {value}
+      </Text>
+    </View>
+  );
+}
+
+function CardTransactions({ card }: { card: CreditCard }) {
+  const { t } = useTranslation();
+  const today = useToday();
+  const openActivity = useOpenActivity();
+  const filters = { period: 'all', creditCardId: card.id } as const;
+  const query = useTransactions(toTransactionQuery({ ...DEFAULT_TRANSACTION_FILTERS, ...filters }, today));
+  const recent = query.transactions.slice(0, RECENT);
+
+  return (
+    <Card
+      title={t('cards.transactions')}
+      flush={recent.length > 0}
+      action={recent.length > 0 && <Button kind="quiet" label={t('home.seeAll')} onPress={() => openActivity(filters)} />}
+    >
+      {recent.length > 0 ? (
+        recent.map((tx, index) => <TransactionRow key={tx.id} transaction={tx} showDay divided={index > 0} />)
+      ) : query.isError ? (
+        <Notice
+          kind="bad"
+          title={t('transactions.loadError')}
+          actions={<Button kind="secondary" icon="refresh" label={t('common.retry')} onPress={() => void query.refetch()} />}
+        >
+          {errorMessage(query.error, t)}
+        </Notice>
+      ) : query.isPending ? (
+        <Loading>
+          <Skeleton height={44} />
+          <Skeleton height={44} />
+        </Loading>
+      ) : (
+        <Text tone="dim">{t('cards.noTransactions')}</Text>
+      )}
+    </Card>
+  );
+}
+
+function CardSkeleton() {
+  return (
+    <Loading>
+      <Card>
+        <Skeleton width="30%" />
+        <Skeleton width="65%" height={36} />
+        <Skeleton width="45%" />
+      </Card>
+      <Card>
+        <Skeleton height={48} />
+        <Skeleton height={48} />
+        <Skeleton height={48} />
+      </Card>
+    </Loading>
+  );
+}
+
+const styles = StyleSheet.create({
+  stats: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
+  facts: { gap: space.sm },
+  fact: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: space.md },
+  factLabel: { flexShrink: 1 },
+});

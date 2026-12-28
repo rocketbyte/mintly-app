@@ -16,3 +16,8 @@ test('a comma is the decimal mark where the device writes it so', () => {
   assert.equal(sanitizeDecimal('12.50', ','), '12.50');
   assert.equal(sanitizeDecimal('12.5,', ','), '12.5');
 });
+
+test('an exchange rate keeps the decimals an amount does not have', () => {
+  assert.equal(sanitizeDecimal('0.0171', '.', 8), '0.0171');
+  assert.equal(sanitizeDecimal('58,525', ',', 8), '58.525');
+});

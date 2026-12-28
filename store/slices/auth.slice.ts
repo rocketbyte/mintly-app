@@ -17,7 +17,7 @@ import { toReturnPath } from '@/lib/saved-session';
 import { AuthStatus } from '@/types';
 import type { AuthSlice, RootState } from '@/store/types';
 
-const AUTH_STATE_TIMEOUT_MS = 5_000;
+const SLOW_AUTH_MS = 5_000;
 
 // Always resolves against `auth.currentUser` rather than a captured User
 // reference, so a request issued during an account switch picks up the new
@@ -39,6 +39,7 @@ function makeCancelledError(): Error & { code: string } {
 
 /** Leaves nothing of the previous user behind, neither in memory nor in saved state. */
 function forgetUserData(state: RootState): void {
+  void queryClient.cancelQueries();
   queryClient.clear();
   state.forgetWallet();
   state.clearChat();
@@ -47,6 +48,7 @@ function forgetUserData(state: RootState): void {
 
 export const createAuthSlice: StateCreator<RootState, [], [], AuthSlice> = (set, get) => ({
   authStatus: AuthStatus.Unknown,
+  isAuthSlow: false,
   userId: null,
   returnTo: null,
   hasSignedOut: false,
@@ -66,17 +68,12 @@ export const createAuthSlice: StateCreator<RootState, [], [], AuthSlice> = (set,
       return () => {};
     }
 
-    // Hard fallback: if Firebase never fires onAuthStateChanged within the
-    // timeout (network blocked, SDK hung), drop to unauthenticated so the UI shows.
-    const timeoutId = setTimeout(() => {
-      if (get().authStatus === AuthStatus.Unknown) {
-        console.warn('[auth] onAuthStateChanged timeout — forcing unauthenticated');
-        set({ authStatus: AuthStatus.Unauthenticated });
-      }
-    }, AUTH_STATE_TIMEOUT_MS);
+    // A slow network is not a sign-out: the launch screen says it is slow and keeps waiting.
+    const timeoutId = setTimeout(() => set({ isAuthSlow: true }), SLOW_AUTH_MS);
 
     const unsubscribe = onAuthStateChanged(authClient, (firebaseUser) => {
       clearTimeout(timeoutId);
+      set({ isAuthSlow: false });
 
       if (!firebaseUser) {
         apiClient.setTokenProvider(null);

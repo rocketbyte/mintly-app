@@ -8,8 +8,8 @@ export interface MeIdentity {
 
 /**
  * The canonical authenticated user as returned by `GET /api/me`. Distinct
- * from `UserProfile` (the tenant settings record) — `Me` is the IDP-linked
- * identity, `UserProfile` is the per-tenant configuration.
+ * from `Tenant` (the wallet's settings) — `Me` is the IDP-linked
+ * identity.
  */
 export type UserRole = 'admin' | 'guest';
 
@@ -17,16 +17,11 @@ export type UserRole = 'admin' | 'guest';
 export type Theme = 'light' | 'dark';
 
 /**
- * Per-account alert on/off flags, as returned fully-resolved by `GET /me`
- * (every key present; an unset stored preference reports `true`). Preferences
- * are personal to the account — in a shared wallet they govern only the owner's
- * alerts, not the members'.
+ * Which alerts the account wants. The server stores more switches, but only
+ * this one changes what it does.
  */
 export interface AlertPreferences {
   overBudget: boolean;
-  largeTransaction: boolean;
-  lowBalance: boolean;
-  weeklySummary: boolean;
 }
 
 export interface Me {
@@ -51,9 +46,7 @@ export interface Me {
    */
   theme?: Theme;
   /**
-   * Per-account alert on/off flags, fully resolved (every key present). Present
-   * on every `GET /me`; older backends that predate the field may omit it, so
-   * clients treat a missing object as all-on.
+   * Resolved by the server: a switch never touched reports `true`.
    */
   alertPreferences?: AlertPreferences;
 }

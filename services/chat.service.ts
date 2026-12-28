@@ -1,11 +1,14 @@
 import { apiClient, type StreamHandle } from '@/lib/api-client';
+import { ApiError } from '@/lib/api-error';
+import type { TransactionDraft } from '@/types';
 
-export type ChatStreamEvent =
+type ChatStreamEvent =
   | { type: 'delta'; text: string }
-  | { type: 'tool_call'; id: string; name: string; input: unknown }
-  | { type: 'tool_result'; id: string; output: unknown; isError?: boolean }
+  | { type: 'proposal'; transaction: TransactionDraft }
   | { type: 'done'; reason: string }
-  | { type: 'error'; message: string };
+  | { type: 'error'; error?: string; message: string }
+  /** What the assistant looked up. The answer already says it. */
+  | { type: 'tool_call' | 'tool_result' };
 
 export interface ChatTurn {
   role: 'user' | 'assistant';
@@ -14,52 +17,41 @@ export interface ChatTurn {
 
 export interface StreamChatRequest {
   message: string;
-  history?: ChatTurn[];
+  history: ChatTurn[];
 }
 
 export interface ChatStreamHandlers {
   onDelta: (text: string) => void;
-  onToolCall?: (call: { name: string; input: unknown }) => void;
+  onProposal: (transaction: TransactionDraft) => void;
   onDone: () => void;
-  onError: (message: string) => void;
+  /** The answer is not complete; what arrived before stays. */
+  onError: (error: ApiError) => void;
 }
 
-/**
- * Opens a streaming chat connection to `POST /api/chat`. Returns a
- * handle the caller uses to cancel the request (e.g. when the user
- * navigates away or sends another message).
- */
-export async function streamChat(
-  request: StreamChatRequest,
-  handlers: ChatStreamHandlers,
-): Promise<StreamHandle> {
-  let finished = false;
-  const finish = (fn: () => void) => {
-    if (finished) return;
-    finished = true;
-    fn();
+/** Asks the assistant. The handle cancels the answer, after which no handler is called. */
+export function streamChat(request: StreamChatRequest, handlers: ChatStreamHandlers): StreamHandle {
+  let isFinished = false;
+  const finish = (tell: () => void) => {
+    if (isFinished) return;
+    isFinished = true;
+    stream.abort();
+    tell();
   };
 
-  return apiClient.streamPost('/chat', request, {
+  const stream = apiClient.streamPost('/chat', request, {
     onEvent: (raw) => {
       const event = raw as ChatStreamEvent;
-      switch (event.type) {
-        case 'delta':
-          handlers.onDelta(event.text);
-          break;
-        case 'tool_call':
-          handlers.onToolCall?.({ name: event.name, input: event.input });
-          break;
-        case 'done':
-          finish(handlers.onDone);
-          break;
-        case 'error':
-          finish(() => handlers.onError(event.message));
-          break;
-        // tool_result events are informational; surface only when the UI cares.
+      if (isFinished) return;
+      if (event.type === 'delta') handlers.onDelta(event.text);
+      else if (event.type === 'proposal') handlers.onProposal(event.transaction);
+      else if (event.type === 'done') finish(handlers.onDone);
+      else if (event.type === 'error') {
+        finish(() => handlers.onError(new ApiError(event.error ?? 'CHAT_FAILED', 500, { message: event.message })));
       }
     },
-    onComplete: () => finish(handlers.onDone),
-    onError: (message) => finish(() => handlers.onError(message)),
+    // The server always says `done`, so a stream that just ends was cut off.
+    onComplete: () => finish(() => handlers.onError(new ApiError('network'))),
+    onError: (error) => finish(() => handlers.onError(error)),
   });
+  return stream;
 }

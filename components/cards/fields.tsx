@@ -1,90 +1,50 @@
-import React from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { View } from 'react-native';
+import { AmountField, Chip, ChipGroup, Text } from '@/components/primitives';
 
-import { useThemeColors } from '@/constants/theme';
-
-interface FormFieldProps extends Pick<TextInputProps, 'value' | 'onChangeText' | 'placeholder' | 'keyboardType' | 'maxLength' | 'autoCapitalize'> {
+interface MoneyTextProps {
   label: string;
   help?: string;
   error?: string;
-  isDark: boolean;
+  /** The amount as the card forms keep it: plain digits, or empty. */
+  value: string;
+  onChangeText: (value: string) => void;
 }
 
-/** A labelled text input with room for a hint and a validation message. */
-export function FormField({ label, help, error, isDark, ...input }: FormFieldProps) {
-  const c = useThemeColors(isDark);
+/** What a form keeps when the text is not an amount; no check accepts it. */
+const NOT_AN_AMOUNT = '?';
+
+/** The amount field for forms that keep their values as text. */
+export function MoneyText({ value, onChangeText, ...props }: MoneyTextProps) {
   return (
-    <View style={styles.field}>
-      <Text style={[styles.label, { color: c.ink }]}>{label}</Text>
-      <TextInput
-        {...input}
-        aria-label={label}
-        accessibilityHint={error ?? help}
-        placeholderTextColor={c.dim}
-        // Card details must not end up in a browser's saved form data.
-        autoComplete="off"
-        style={[styles.input, { color: c.ink, backgroundColor: c.field, borderColor: error ? c.neg : 'transparent' }]}
-      />
-      {error ? (
-        <Text role="alert" style={[styles.note, { color: c.neg }]}>{error}</Text>
-      ) : help ? (
-        <Text style={[styles.note, { color: c.dim }]}>{help}</Text>
-      ) : null}
-    </View>
+    <AmountField
+      {...props}
+      initial={value === '' || value === NOT_AN_AMOUNT ? null : Number(value)}
+      onChange={(amount) => onChangeText(amount === undefined ? NOT_AN_AMOUNT : amount === null ? '' : String(amount))}
+      // Card details must not end up in a browser's saved form data.
+      autoComplete="off"
+    />
   );
 }
 
-export interface Choice<T> {
-  value: T;
+interface ChoiceFieldProps<T extends string> {
   label: string;
-}
-
-interface ChoiceChipsProps<T> {
-  label: string;
-  /** The label is already on screen, or the group speaks for itself. */
-  hideLabel?: boolean;
-  options: Choice<T>[];
-  value: T | null;
+  options: readonly { value: T; label: string }[];
+  value: string | null;
   onChange: (value: T) => void;
-  isDark: boolean;
 }
 
-/** One choice out of a few, as chips. */
-export function ChoiceChips<T extends string>({ label, hideLabel, options, value, onChange, isDark }: ChoiceChipsProps<T>) {
-  const c = useThemeColors(isDark);
+/** One choice out of a few that do not fit on one line. */
+export function ChoiceField<T extends string>({ label, options, value, onChange }: ChoiceFieldProps<T>) {
   return (
-    <View style={styles.field}>
-      {!hideLabel && <Text style={[styles.label, { color: c.ink }]}>{label}</Text>}
-      <View style={styles.chips} role="radiogroup" aria-label={label}>
-        {options.map((option) => {
-          const on = option.value === value;
-          return (
-            <Pressable
-              key={option.value}
-              onPress={() => onChange(option.value)}
-              role="radio"
-              aria-checked={on}
-              aria-label={option.label}
-              style={({ pressed }) => [
-                styles.chip,
-                { borderColor: on ? c.accent : c.hair, backgroundColor: on ? c.accent : 'transparent', opacity: pressed ? 0.7 : 1 },
-              ]}
-            >
-              <Text style={[styles.chipText, { color: on ? '#FFF' : c.ink }]} numberOfLines={1}>{option.label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+    <View role="group" aria-label={label}>
+      <Text size="label" weight="medium" tone="dim">
+        {label}
+      </Text>
+      <ChipGroup>
+        {options.map((option) => (
+          <Chip key={option.value} label={option.label} selected={option.value === value} onPress={() => onChange(option.value)} />
+        ))}
+      </ChipGroup>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  field: { gap: 6 },
-  label: { fontSize: 13, fontFamily: 'InterMedium' },
-  input: { height: 46, borderRadius: 12, borderWidth: 1, paddingHorizontal: 14, fontSize: 16, fontFamily: 'Inter' },
-  note: { fontSize: 12, fontFamily: 'Inter', lineHeight: 17 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { minHeight: 36, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 100, borderWidth: 1, maxWidth: '100%' },
-  chipText: { fontSize: 13, fontFamily: 'InterMedium' },
-});

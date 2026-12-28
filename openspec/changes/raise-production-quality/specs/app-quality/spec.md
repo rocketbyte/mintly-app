@@ -23,7 +23,7 @@ Periods, day groups and "today" MUST use the wallet's timezone, and their names 
 - **Then** the purchase is there, under November 30
 
 ### Requirement: Quick to open
-Opening Home with a saved session MUST need at most three data requests after the profile and wallets are loaded, and returning to it within a minute MUST need none. The entry script MUST NOT exceed the size saved in the repository.
+Opening Home on a phone with a saved session MUST need at most three data requests after the profile and wallets are loaded; a block far below the screen MAY load when it comes near; and returning to Home within a minute MUST need none. The entry script MUST NOT exceed the size saved in the repository.
 
 #### Scenario: Request count
 - **Given** the exported app, a fake API and a saved session

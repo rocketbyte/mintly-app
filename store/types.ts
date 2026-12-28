@@ -1,16 +1,18 @@
-import type { AuthStatus, ChatMessage } from '@/types';
+import type { AuthStatus, ChatMessage, Proposal, TransactionDraft } from '@/types';
 import type { PeriodKey } from '@/lib/period';
 import type { TransactionFilters } from '@/lib/transaction-filters';
 import type { Language } from '@/lib/i18n';
 
 /**
  * The Zustand store holds CLIENT-only state. All server resources (me, tenant,
- * transactions, balance, alerts, budget, analyses, gmail status) live in the
+ * transactions, insights, alerts, budget, analyses, gmail status) live in the
  * TanStack Query cache and are read through hooks — see `hooks/use-*.ts`.
  */
 
 export interface AuthSlice {
   authStatus: AuthStatus;
+  /** The saved session is taking long to check; the launch screen says so. */
+  isAuthSlow: boolean;
   /** Firebase uid the saved view state belongs to. */
   userId: string | null;
   /** Page a signed-out visitor asked for, opened after sign-in. */
@@ -28,14 +30,22 @@ export interface AuthSlice {
 
 export interface ChatSlice {
   messages: ChatMessage[];
-  isStreaming: boolean;
+  /** The answer still arriving; null when there is none. */
   streamingMessageId: string | null;
-  addMessage: (message: ChatMessage) => void;
-  sendMessage: (text: string) => Promise<void>;
+  sendMessage: (text: string) => void;
+  /** Asks again the question that an incomplete answer belongs to. */
+  retryMessage: (answerId: string) => void;
+  /** Saves a proposed transaction, once however often it is called. */
+  saveProposal: (messageId: string, proposalId: string) => Promise<void>;
+  markProposal: (messageId: string, proposalId: string, status: Proposal['status']) => void;
   cancelStream: () => void;
   /** Empties the conversation and stops a reply still arriving. */
   clearChat: () => void;
 }
+
+export type TransactionSheet =
+  | { mode: 'add'; draft?: TransactionDraft; proposal?: { messageId: string; proposalId: string } }
+  | { mode: 'view' | 'edit'; id: string };
 
 export interface UiSlice {
   /**
@@ -54,19 +64,16 @@ export interface UiSlice {
    */
   language: Language;
   setLanguage: (language: Language) => void;
-  /** Selected dashboard window by name (see `useDashboardPeriod` for its dates); drives the dashboard/balance query keys. */
+  /** Selected window of Analysis and the desktop dashboard, by name (see `usePeriod` for its dates). */
   dashboardPeriodKey: PeriodKey;
   setDashboardPeriodKey: (key: PeriodKey) => void;
   transactionFilters: TransactionFilters;
   setTransactionFilters: (change: Partial<TransactionFilters>) => void;
+  /** The sheet for one transaction, which opens over any page; null when closed. */
+  transactionSheet: TransactionSheet | null;
+  openTransactionSheet: (sheet: TransactionSheet) => void;
+  closeTransactionSheet: () => void;
   resetViewChoices: () => void;
-  /**
-   * Transaction-option explanations the user has already seen this session.
-   * Session-only (not persisted) — clears on app close so it informs once,
-   * then stays out of the way. Keyed by option type.
-   */
-  seenExplanations: Record<string, boolean>;
-  markExplanationSeen: (key: string) => void;
 }
 
 export interface WalletSlice {

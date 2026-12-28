@@ -1,6 +1,7 @@
 # raise-production-quality
 
 **Depends on** `persist-navigation-state`: this change continues its navigation work.
+Archive that change first: it creates the `navigation-state` spec that this one modifies.
 
 ## Why
 The app works but does not feel finished on a phone, and it shows numbers without saying
@@ -28,12 +29,13 @@ what they mean:
 
 ## Impacted capabilities
 - `insights-experience`, `app-quality` (ADDED)
-- `theming-and-layout` (MODIFIED and ADDED), `navigation-state`, `transactions-list`,
+- `app-bootstrap` (MODIFIED), `navigation-state` (MODIFIED and ADDED)
+- `theming-and-layout` (MODIFIED and ADDED), `transactions-list`,
   `credit-cards-experience`, `chat-experience` (ADDED requirements)
 
 ## Out of scope
-- The desktop layout, from 768 px up. It keeps its structure and receives only the shared
-  colours, formats and fixes.
+- The desktop layout, from 1024 px up. It keeps its structure and receives only the shared
+  colours, formats, blocks and fixes.
 - Native store releases, push notifications, offline editing, voice input.
 - What `persist-navigation-state`, `clarify-dashboard-budget-status` and `add-credit-cards`
   already define. Build on them; do not redo them.

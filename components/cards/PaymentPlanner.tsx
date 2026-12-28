@@ -1,16 +1,17 @@
-import React, { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-
-import { FormField } from '@/components/cards/fields';
-import { fmt } from '@/components/primitives';
-import { useThemeColors } from '@/constants/theme';
+import { useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { AmountField, Button, Card, Notice, Text } from '@/components/primitives';
+import { radius, space, TOUCH } from '@/constants/theme';
 import { useCreditCards, usePaymentPreview } from '@/hooks/use-credit-cards';
 import { useDayLabel } from '@/hooks/use-day-label';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
-import { useDecimalInput } from '@/hooks/use-decimal-input';
+import { useWalletSettings } from '@/hooks/use-me';
+import { useMoney } from '@/hooks/use-money';
 import { useCreateTransaction } from '@/hooks/use-transactions';
+import { errorMessage, isTemporary } from '@/lib/api-error';
 import { paymentOptions } from '@/lib/card-figures';
 import { useTranslation } from '@/lib/i18n';
+import { useTheme } from '@/lib/theme';
 import { TransactionSource, type CreditCard, type PaymentPreview } from '@/types';
 
 type PaymentChoice = 'full' | 'minimum' | 'other';
@@ -19,18 +20,18 @@ interface PaymentPlannerProps {
   card: CreditCard;
   /** False for members of a shared wallet: they can compare payments, not record one. */
   canRecord: boolean;
-  isDark: boolean;
 }
 
 /** Choose how much to pay and see, before paying, what that money does. */
-export function PaymentPlanner({ card, canRecord, isDark }: PaymentPlannerProps) {
-  const c = useThemeColors(isDark);
+export function PaymentPlanner({ card, canRecord }: PaymentPlannerProps) {
   const { t } = useTranslation();
+  const money = useMoney();
+  const { currency } = useWalletSettings();
   const options = paymentOptions(card.status);
   const [picked, setPicked] = useState<PaymentChoice>('full');
-  const [otherText, setOtherText] = useState('');
-  const sanitizeDecimal = useDecimalInput();
+  const [typed, setTyped] = useState<number | null>(null);
   const record = useCreateTransaction();
+  const isRecording = useRef(false);
   // While the cards refresh, the amounts on screen may already be paid.
   const isRefreshing = useCreditCards().isFetching;
 
@@ -38,10 +39,9 @@ export function PaymentPlanner({ card, canRecord, isDark }: PaymentPlannerProps)
   const firstChoice = options.full === null ? 'other' : 'full';
   const choice = picked !== 'other' && options[picked] === null ? firstChoice : picked;
 
-  const otherAmount = Number(otherText) || null;
-  const settledOther = useDebouncedValue(otherAmount, 300);
-  const amount = choice === 'other' ? otherAmount : options[choice];
-  const previewAmount = choice === 'other' ? settledOther : amount;
+  const settled = useDebouncedValue(typed);
+  const amount = choice === 'other' ? typed : options[choice];
+  const previewAmount = choice === 'other' ? settled : amount;
   const preview = usePaymentPreview(card.id, previewAmount);
   const isCurrent = !preview.isPlaceholderData && previewAmount === amount;
 
@@ -52,177 +52,180 @@ export function PaymentPlanner({ card, canRecord, isDark }: PaymentPlannerProps)
     record.reset();
   };
 
-  const handleRecord = () => {
-    if (!amount || record.isPending || isRefreshing) return;
+  const pay = () => {
+    if (!amount || isRecording.current || isRefreshing) return;
+    isRecording.current = true;
     record.mutate(
       {
         transactionDate: new Date().toISOString(),
         merchant: t('cards.paymentMerchant', { name: card.name }),
-        amount: -amount,
+        amount,
+        currency,
+        transactionType: 'debit',
         category: 'transfer',
         source: TransactionSource.Manual,
-        isIncome: false,
-        isFixedExpense: false,
-        isRecurrent: false,
         creditCardId: card.id,
         cardRole: 'payment',
       },
       {
         onSuccess: () => {
           setPicked('full');
-          setOtherText('');
+          setTyped(null);
+        },
+        onSettled: () => {
+          isRecording.current = false;
         },
       },
     );
   };
 
-  const rows: { key: PaymentChoice; label: string; value: string; disabled: boolean }[] = [
-    ...(options.full === null
-      ? []
-      : ([
-          { key: 'full', label: t('cards.full'), value: fmt(options.full), disabled: false },
-          {
-            key: 'minimum',
-            label: t('cards.minimum'),
-            value: options.minimum === null ? t('cards.covered') : fmt(options.minimum),
-            disabled: options.minimum === null,
-          },
-        ] as const)),
-    { key: 'other', label: t('cards.other'), value: '', disabled: false },
-  ];
-
   return (
-    <View style={styles.wrap}>
-      <View role="radiogroup" aria-label={t('cards.choosePayment')} style={[styles.choices, { borderColor: c.hair }]}>
-        {rows.map((row, index) => {
-          const on = row.key === choice;
-          return (
-            <Pressable
-              key={row.key}
-              onPress={() => choose(row.key)}
-              disabled={row.disabled}
-              role="radio"
-              aria-checked={on}
-              aria-label={[row.label, row.value].filter(Boolean).join(', ')}
-              style={[
-                styles.choice,
-                index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.hair },
-                on && { backgroundColor: c.accentTint },
-              ]}
-            >
-              <View style={[styles.radio, { borderColor: on ? c.accent : c.dim }]}>
-                {on && <View style={[styles.radioDot, { backgroundColor: c.accent }]} />}
-              </View>
-              <Text style={[styles.choiceLabel, { color: row.disabled ? c.dim : c.ink }]}>{row.label}</Text>
-              <Text style={[row.disabled ? styles.choiceNote : styles.choiceAmount, { color: row.disabled ? c.dim : c.ink }]}>
-                {row.value}
-              </Text>
-            </Pressable>
-          );
-        })}
+    <Card title={t('cards.choosePayment')}>
+      <View role="radiogroup" aria-label={t('cards.choosePayment')} style={styles.options}>
+        {options.full !== null && (
+          <>
+            <Option label={t('cards.full')} value={money(options.full)} selected={choice === 'full'} onPress={() => choose('full')} />
+            <Option
+              label={t('cards.minimum')}
+              value={options.minimum === null ? t('cards.covered') : money(options.minimum)}
+              selected={choice === 'minimum'}
+              disabled={options.minimum === null}
+              onPress={() => choose('minimum')}
+            />
+          </>
+        )}
+        <Option label={t('cards.other')} selected={choice === 'other'} onPress={() => choose('other')} />
       </View>
 
       {choice === 'other' && (
-        <FormField
+        <AmountField
           label={t('cards.otherLabel')}
-          placeholder="0.00"
-          keyboardType="decimal-pad"
-          maxLength={13}
-          value={otherText}
-          onChangeText={(text) => {
-            setOtherText(sanitizeDecimal(text));
+          initial={typed}
+          onChange={(value) => {
+            setTyped(value || null);
             record.reset();
           }}
-          isDark={isDark}
         />
       )}
 
-      {amount !== null && (
+      {amount !== null && !record.isSuccess && (
         <View aria-live="polite" style={{ opacity: isCurrent || preview.isError ? 1 : 0.5 }}>
           {preview.isError ? (
-            <View style={styles.errorRow}>
-              <Text style={[styles.sentence, { color: c.dim }]}>{t('cards.previewError')}</Text>
-              <Pressable onPress={() => void preview.refetch()} role="button" hitSlop={8}>
-                <Text style={[styles.link, { color: c.accent }]}>{t('common.retry')}</Text>
-              </Pressable>
-            </View>
+            <Notice
+              kind="bad"
+              title={t('cards.previewError')}
+              actions={<Button kind="secondary" icon="refresh" label={t('common.retry')} onPress={() => void preview.refetch()} />}
+            >
+              {errorMessage(preview.error, t)}
+            </Notice>
           ) : preview.data ? (
-            <PreviewSentence card={card} preview={preview.data} isDark={isDark} />
+            <Effect card={card} preview={preview.data} />
           ) : (
-            <ActivityIndicator color={c.accent} style={styles.loading} />
+            <ActivityIndicator aria-label={t('common.loading')} style={styles.loading} />
           )}
         </View>
       )}
 
       {/* After recording, another payment takes a new choice, not a second tap. */}
       {canRecord && amount !== null && !record.isSuccess && (
-        <View style={styles.record}>
-          <Pressable
-            onPress={handleRecord}
-            disabled={record.isPending || isRefreshing}
-            role="button"
-            aria-label={t('cards.recordPayment', { amount: fmt(amount) })}
-            style={({ pressed }) => [styles.recordBtn, { backgroundColor: c.accent, opacity: pressed ? 0.8 : 1 }]}
-          >
-            {record.isPending ? (
-              <ActivityIndicator color="#FFF" />
-            ) : (
-              <Text style={styles.recordText}>{t('cards.recordPayment', { amount: fmt(amount) })}</Text>
-            )}
-          </Pressable>
-          <Text style={[styles.note, { color: c.dim }]}>{t('cards.recordHelp')}</Text>
-        </View>
+        <Button
+          label={t('cards.recordPayment', { amount: money(amount) })}
+          onPress={pay}
+          busy={record.isPending}
+          disabled={isRefreshing && !record.isPending}
+        />
       )}
-
       {record.isSuccess && (
-        <Text role="status" style={[styles.sentence, { color: c.ink }]}>
-          {t('cards.recorded', { amount: fmt(Math.abs(record.variables.amount)) })}
-        </Text>
+        <Notice kind="good" live>
+          {t('cards.recorded', { amount: money(Math.abs(record.variables.amount)) })}
+        </Notice>
       )}
       {record.isError && (
-        <Text role="alert" style={[styles.sentence, { color: c.ink }]}>{t('cards.actionError')}</Text>
+        <Notice kind="bad" live>
+          {isTemporary(record.error) ? t('transactions.unsureSaved') : errorMessage(record.error, t)}
+        </Notice>
       )}
-    </View>
+      <Text size="label" tone="dim">
+        {canRecord ? `${t('cards.recordHelp')} ${t('cards.payingIsNotSpending')}` : t('cards.payingIsNotSpending')}
+      </Text>
+    </Card>
+  );
+}
+
+interface OptionProps {
+  label: string;
+  value?: string;
+  selected: boolean;
+  disabled?: boolean;
+  onPress: () => void;
+}
+
+function Option({ label, value, selected, disabled = false, onPress }: OptionProps) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      role="radio"
+      aria-checked={selected}
+      aria-disabled={disabled}
+      disabled={disabled}
+      onPress={onPress}
+      style={[
+        styles.option,
+        { borderColor: selected ? theme.accent : theme.edge, backgroundColor: selected ? theme.accentTint : 'transparent' },
+      ]}
+    >
+      <View style={[styles.radio, { borderColor: selected ? theme.accent : theme.dim }]}>
+        {selected && <View style={[styles.dot, { backgroundColor: theme.accent }]} />}
+      </View>
+      <Text weight="medium" tone={disabled ? 'dim' : 'ink'} style={styles.optionLabel}>
+        {label}
+      </Text>
+      {value && (
+        <Text weight={disabled ? 'regular' : 'semibold'} tone={disabled ? 'dim' : 'ink'} figures>
+          {value}
+        </Text>
+      )}
+    </Pressable>
   );
 }
 
 /** What the payment covers, what it leaves, and what the next statement would charge. */
-function PreviewSentence({ card, preview, isDark }: { card: CreditCard; preview: PaymentPreview; isDark: boolean }) {
-  const c = useThemeColors(isDark);
+function Effect({ card, preview }: { card: CreditCard; preview: PaymentPreview }) {
   const { t } = useTranslation();
+  const money = useMoney();
   const dayLabel = useDayLabel();
   const { statement, expectedCharges } = card.status;
   const avoidsInterest = expectedCharges.interest > 0 && preview.expectedCharges.interest === 0;
 
   const parts = [
     t('cards.split', {
-      amount: fmt(preview.amount),
-      charges: fmt(preview.toInterestAndFees),
-      principal: fmt(preview.toPrincipal),
+      amount: money(preview.amount),
+      charges: money(preview.toInterestAndFees),
+      principal: money(preview.toPrincipal),
     }),
-    preview.excess > 0 && t('cards.excess', { amount: fmt(preview.excess) }),
-    !preview.coversMinimum && t('cards.belowMinimum', { amount: fmt(statement.remainingMinimum) }),
+    preview.excess > 0 && t('cards.excess', { amount: money(preview.excess) }),
+    !preview.coversMinimum && t('cards.belowMinimum', { amount: money(statement.remainingMinimum) }),
     avoidsInterest && t('cards.avoidsInterest', { date: dayLabel(statement.dueDate) }),
-    t('cards.nextCharges', { amount: fmt(preview.expectedCharges.total) }),
+    t('cards.nextCharges', { amount: money(preview.expectedCharges.total) }),
   ];
-  return <Text style={[styles.sentence, { color: c.ink }]}>{parts.filter(Boolean).join(' ')}</Text>;
+  return <Text>{parts.filter(Boolean).join(' ')}</Text>;
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 14 },
-  choices: { borderWidth: 1, borderRadius: 14, overflow: 'hidden' },
-  choice: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50, paddingHorizontal: 14, paddingVertical: 10 },
-  radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-  radioDot: { width: 9, height: 9, borderRadius: 5 },
-  choiceLabel: { flex: 1, fontSize: 15, fontFamily: 'InterMedium' },
-  choiceAmount: { fontSize: 15, fontFamily: 'JetBrainsMonoMedium' },
-  choiceNote: { fontSize: 13, fontFamily: 'Inter' },
-  sentence: { fontSize: 14, fontFamily: 'Inter', lineHeight: 21, flexShrink: 1 },
-  errorRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  link: { fontSize: 14, fontFamily: 'InterSemiBold' },
-  loading: { alignSelf: 'flex-start', height: 21 },
-  record: { gap: 8 },
-  recordBtn: { minHeight: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
-  recordText: { color: '#FFF', fontSize: 15, fontFamily: 'InterSemiBold' },
-  note: { fontSize: 12, fontFamily: 'Inter', lineHeight: 17 },
+  options: { gap: space.sm },
+  option: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: space.md,
+    minHeight: TOUCH,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    borderWidth: 1,
+    borderRadius: radius.control,
+  },
+  radio: { width: 20, height: 20, borderRadius: radius.full, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  dot: { width: 10, height: 10, borderRadius: radius.full },
+  optionLabel: { flexGrow: 1, flexShrink: 1 },
+  loading: { alignSelf: 'flex-start' },
 });

@@ -27,30 +27,17 @@ export const txKeys = {
   all: ['transactions'] as const,
   lists: () => [...txKeys.all, 'list'] as const,
   list: (filters: TransactionQuery) => [...txKeys.all, 'list', filters] as const,
-  categories: () => [...txKeys.all, 'categories'] as const,
+  detail: (id: string) => [...txKeys.all, 'detail', id] as const,
 };
 
-export const balanceKeys = {
-  all: ['balance'] as const,
-  range: (period?: Partial<DatePeriod>) =>
-    [...balanceKeys.all, period?.startDate ?? null, period?.endDate ?? null] as const,
-};
-
-export const fixedExpenseKeys = {
-  all: ['fixed-expenses'] as const,
-  summary: () => [...fixedExpenseKeys.all, 'summary'] as const,
+export const insightsKeys = {
+  all: ['insights'] as const,
+  period: ({ startDate, endDate }: DatePeriod) => [...insightsKeys.all, startDate, endDate] as const,
 };
 
 export const spendingPaceKeys = {
   all: ['spending-pace'] as const,
-  range: (period?: Partial<DatePeriod>) =>
-    [...spendingPaceKeys.all, period?.startDate ?? null, period?.endDate ?? null] as const,
-};
-
-export const dashboardKeys = {
-  all: ['dashboard'] as const,
-  transactions: (period: DatePeriod) =>
-    [...dashboardKeys.all, 'transactions', period.startDate, period.endDate] as const,
+  range: ({ startDate, endDate }: DatePeriod) => [...spendingPaceKeys.all, startDate, endDate] as const,
 };
 
 export const creditCardKeys = {

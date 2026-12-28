@@ -1,8 +1,8 @@
-import { apiClient } from '@/lib/api-client';
+import { apiClient, type RequestOptions } from '@/lib/api-client';
 import type { Budget, BudgetDraft } from '@/types';
 
-export async function getCurrentBudget(): Promise<Budget | null> {
-  const { budget } = await apiClient.get<{ budget: Budget | null }>('/budgets/current');
+export async function getCurrentBudget(options?: RequestOptions): Promise<Budget | null> {
+  const { budget } = await apiClient.get<{ budget: Budget | null }>('/budgets/current', options);
   return budget;
 }
 

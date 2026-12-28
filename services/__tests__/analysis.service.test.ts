@@ -26,7 +26,7 @@ test('getLatestMonthlyAnalysis returns null when the client gets a 204 (null)', 
 });
 
 test('getLatestMonthlyAnalysis unwraps the { analysis } envelope', async () => {
-  const analysis = { id: 'm1', note: 'May is on track.' } as any;
+  const analysis = { id: 'm1', note: 'May is on track.' };
   mock.method(apiClient, 'getNullable', async () => ({ analysis }));
   assert.deepEqual(await getLatestMonthlyAnalysis(), analysis);
 });
@@ -53,14 +53,14 @@ test('getMonthlyAnalysis propagates a 400 error from the client', async () => {
   });
   await assert.rejects(
     () => getMonthlyAnalysis({ year: 2026, month: 13 }),
-    (e: any) => e.status === 400
+    (e: unknown) => e === err
   );
 });
 
 test('runMonthlyAnalysisNow posts to the run endpoint with the body', async () => {
   let path = '';
-  let body: any;
-  mock.method(apiClient, 'post', async (p: string, b: any) => {
+  let body: unknown;
+  mock.method(apiClient, 'post', async (p: string, b: unknown) => {
     path = p;
     body = b;
     return { workflowId: 'w', runId: 'r' };
