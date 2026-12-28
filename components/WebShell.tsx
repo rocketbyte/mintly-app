@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
-import { usePathname, router } from 'expo-router';
+import { Link, usePathname, type Href } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 import { Colors } from '@/constants/colors';
 import { useThemeColors } from '@/constants/theme';
@@ -60,20 +60,25 @@ function NavLink({ entry, idleColor, unread = 0 }: { entry: NavEntry; idleColor:
   const color = on ? c.accent : idleColor;
 
   return (
-    <Pressable
-      role="link"
-      {...{ 'aria-current': on ? 'page' : undefined }}
-      onPress={() => { if (!on) router.push(entry.route as never); }}
+    <Link
+      href={entry.route as Href}
+      push
+      asChild
       style={[webStyles.navItem, { backgroundColor: on ? c.accentTint : 'transparent' }]}
     >
-      <Icon name={entry.icon} size={16} color={color} strokeWidth={on ? 2.2 : 1.6} />
-      <Text style={[webStyles.navLabel, { color, fontWeight: on ? '600' : '500' }]}>{t(entry.labelKey)}</Text>
-      {entry.badge && unread > 0 && (
-        <View style={webStyles.navBadge}>
-          <Text style={webStyles.navBadgeText}>{unread}</Text>
-        </View>
-      )}
-    </Pressable>
+      <Pressable
+        {...{ 'aria-current': on ? 'page' : undefined }}
+        onPress={(e) => { if (on) e.preventDefault(); }}
+      >
+        <Icon name={entry.icon} size={16} color={color} strokeWidth={on ? 2.2 : 1.6} />
+        <Text style={[webStyles.navLabel, { color, fontWeight: on ? '600' : '500' }]}>{t(entry.labelKey)}</Text>
+        {entry.badge && unread > 0 && (
+          <View style={webStyles.navBadge}>
+            <Text style={webStyles.navBadgeText}>{unread}</Text>
+          </View>
+        )}
+      </Pressable>
+    </Link>
   );
 }
 

@@ -16,6 +16,8 @@
   earlier pages on reload. Browsers without it go to the dashboard.
 - **Settings keeps the desktop menu beside it**, so that its entry can be highlighted. On
   mobile it stays a full screen.
+- **Menu entries are real links** with an address. An element that only has the link role gets
+  no Enter key handling from react-native-web, which leaves that to the browser.
 - **Hosting uses clean addresses.** `/analysis/*` serves the insight page's document, and any
   other unknown address serves a page that redirects to `/`. The no-cache rule matches
   addresses without a file extension, as `*.html` no longer matches any page.
