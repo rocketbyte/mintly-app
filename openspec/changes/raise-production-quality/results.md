@@ -15,14 +15,18 @@ Measured on the exported web app with the fake API (`node e2e/measure.mjs`), bef
 ## What was checked
 - **Screens** (`e2e/screens.mjs`): 297 views, each at 320, 360, 390 and 430 px, in light and dark, English
   and Spanish, in the five states of design.md, and also over budget, as a read-only member and with
-  another main currency. Nothing cut or wider than the screen, no text under 12 px, no touch area under
+  another main currency. Nothing cut or wider than the screen, no amount
+  broken over two lines, no text under 12 px, no touch area under
   44 px, nothing in the console, no serious or critical accessibility problem.
-- **Flows** (`e2e/flows.mjs`): 40 of 40. They cover the scenarios of the specs, 200% text on nine pages, the
+- **Flows** (`e2e/flows.mjs`): 43 of 43. They cover the scenarios of the specs, 200% text on nine pages, the
   focus inside sheets, and every page under the hosting headers and the content policy without a violation.
-- **Unit tests**: 142, among them the contrast of every pair of colours in both themes.
+- **Unit tests**: 145, among them the contrast of every pair of colours in both themes.
 - **A clean copy** with only the tracked files: install from the lockfile, types, lint and tests pass.
 - **Fresh review**: eight defects found and corrected. The main ones: exchange rates lost decimals, a payment
   that was overdue did not show on Home, and a transaction saved without an answer did not appear in Activity.
+- **Independent test**: four defects found and corrected, each with a check that fails without the correction:
+  Back left the app from the edit form, a mail never linked was called broken, a payment overdue from an
+  earlier statement was dated in the future, and main amounts broke over two lines at 320 px.
 
 Not checked: a real phone, a real screen reader, and Google sign-in on the live site.
 

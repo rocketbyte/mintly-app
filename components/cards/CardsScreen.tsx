@@ -8,8 +8,9 @@ import { useCreditCards } from '@/hooks/use-credit-cards';
 import { useDayLabel } from '@/hooks/use-day-label';
 import { useInsights, usePeriod } from '@/hooks/use-insights';
 import { useMoney } from '@/hooks/use-money';
+import { useToday } from '@/hooks/use-today';
 import { useWalletContext } from '@/hooks/use-wallets';
-import { byUrgency, nextCardPayment, usedPercent } from '@/lib/card-figures';
+import { byUrgency, nextCardPayment, overdueSince, usedPercent } from '@/lib/card-figures';
 import { useTranslation } from '@/lib/i18n';
 import type { CreditCard } from '@/types';
 import { CardFormSheet, type CardFormTarget } from './CardFormSheet';
@@ -71,7 +72,7 @@ function Total({ cards }: { cards: CreditCard[] }) {
   const money = useMoney();
   const dayLabel = useDayLabel();
   const totals = useInsights(usePeriod('thisMonth')).data?.cards;
-  const next = nextCardPayment(cards);
+  const next = nextCardPayment(cards, useToday());
   if (cards.length === 1) return null;
   return (
     <Card title={t('cards.together')}>
@@ -106,7 +107,9 @@ function CardSummary({ card }: { card: CreditCard }) {
   const { t } = useTranslation();
   const money = useMoney();
   const dayLabel = useDayLabel();
+  const today = useToday();
   const { statement } = card.status;
+  const since = overdueSince(statement, today);
   const isDue = statement.remaining.total > 0;
   const used = usedPercent(card);
   return (
@@ -131,7 +134,11 @@ function CardSummary({ card }: { card: CreditCard }) {
               {money(statement.remaining.total)}
             </Text>
             <Text size="label" weight="medium" tone={statement.isOverdue ? 'neg' : 'dim'}>
-              {t(statement.isOverdue ? 'cards.overdueSince' : 'cards.due', { date: dayLabel(statement.dueDate) })}
+              {since
+                ? t('cards.overdueSince', { date: dayLabel(since) })
+                : statement.isOverdue
+                  ? t('cards.someOverdue')
+                  : t(statement.dueDate < today ? 'cards.wasDue' : 'cards.due', { date: dayLabel(statement.dueDate) })}
             </Text>
           </>
         ) : (

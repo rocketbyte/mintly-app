@@ -660,6 +660,7 @@ export const es: Messages = {
     cardsOwed: 'Debes en tus tarjetas',
     cardsDue: 'A pagar: {{amount}}, lo primero antes del {{date}}',
     cardsOverdue: 'A pagar: {{amount}}, con atraso desde el {{date}}',
+    cardsSomeOverdue: 'A pagar: {{amount}}, con un pago atrasado',
     recent: 'Actividad reciente',
     seeAll: 'Ver todo',
     monthlyNote: 'Nota del mes',

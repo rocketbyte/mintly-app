@@ -1,5 +1,5 @@
-import { Text as NativeText, type TextProps as NativeTextProps } from 'react-native';
-import { font, textSize, type TextSize, type Tone } from '@/constants/theme';
+import { Platform, Text as NativeText, type TextProps as NativeTextProps } from 'react-native';
+import { font, space, textSize, type TextSize, type Tone } from '@/constants/theme';
 import { useTheme } from '@/lib/theme';
 
 export interface TextProps extends NativeTextProps {
@@ -28,11 +28,31 @@ export function Text({ size = 'body', weight = 'regular', tone = 'ink', figures,
   );
 }
 
-/** A main amount. Long ones get smaller, so that the whole amount fits the narrowest phone. */
-export function Figure({ children, ...props }: Omit<TextProps, 'children' | 'size'> & { children: string }) {
+/** What a page and a card leave at the sides of an amount. */
+const SIDES = 4 * space.lg;
+
+/**
+ * The largest size at which an amount fits one line of the screen. Its width is
+ * counted from its characters: 0.7 of the size each, 0.3 for points, commas and spaces.
+ */
+function fitted(amount: string, fontSize: unknown): TextProps['style'] {
+  const narrow = amount.match(/[.,\s]/g)?.length ?? 0;
+  const width = ((amount.length - narrow) * 0.7 + narrow * 0.3).toFixed(1);
+  return { fontSize: `min(${fontSize}, calc((100vw - ${SIDES}px) / ${width}))` as unknown as number };
+}
+
+/** A main amount, always on one line. Long ones get smaller, and so does any that is too wide for the screen. */
+export function Figure({ children, style, ...props }: Omit<TextProps, 'children' | 'size'> & { children: string }) {
   const size = children.length <= 12 ? 'hero' : children.length <= 16 ? 'figure' : 'title';
   return (
-    <Text size={size} weight="bold" figures {...props}>
+    <Text
+      size={size}
+      weight="bold"
+      figures
+      {...(Platform.OS !== 'web' && { numberOfLines: 1, adjustsFontSizeToFit: true })}
+      {...props}
+      style={[Platform.OS === 'web' && fitted(children, textSize[size].fontSize), style]}
+    >
       {children}
     </Text>
   );

@@ -20,6 +20,11 @@ On mobile, Home MUST show the blocks of this change's design.md in that order, a
 - **When** Home opens
 - **Then** it shows this month's figures, not the welcome of a new wallet
 
+#### Scenario: Email that was never linked
+- **Given** a user with transactions who never linked an email account, or who unlinked it
+- **When** Home or Settings opens
+- **Then** nothing says that the email stopped syncing; that is said only when the server lost its access
+
 ### Requirement: Changes in plain words
 A comparison MUST say what it compares and in which direction, using the server's figures. Without a previous value it MUST be left out.
 

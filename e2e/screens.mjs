@@ -1,7 +1,7 @@
 /**
  * Draws every screen at each width, theme, language and state of the design, saves
  * the pictures and fails on what a picture cannot show by itself: something cut or
- * wider than the screen, small text, small touch areas, errors and broken rules of
+ * wider than the screen, an amount broken over two lines, small text, small touch areas, errors and broken rules of
  * accessibility.
  *
  *   PICTURES     where the pictures go; none are saved without it
@@ -61,6 +61,15 @@ function inspect() {
     if (box.width === 0 || box.height === 0 || !isShown(el)) continue;
     const hasText = [...el.childNodes].some((node) => node.nodeType === 3 && node.data.trim());
     if (hasText) {
+      for (const node of el.childNodes) {
+        if (node.nodeType !== 3) continue;
+        for (const { 0: amount, index } of node.data.matchAll(/[^\s\d]*\d[\d.,]*\d/g)) {
+          const range = document.createRange();
+          range.setStart(node, index);
+          range.setEnd(node, index + amount.length);
+          if (new Set([...range.getClientRects()].map((line) => Math.round(line.top))).size > 1) found.push(`amount on two lines: ${name(el)}`);
+        }
+      }
       if (parseFloat(style.fontSize) < 12) found.push(`text of ${style.fontSize}: ${name(el)}`);
       if ((box.right > width + 1 || box.left < -1) && !scrollsSideways(el)) found.push(`outside the screen: ${name(el)}`);
       if (style.overflow === 'hidden' && !el.closest('[role="img"]') && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 2)) found.push(`cut: ${name(el)}`);

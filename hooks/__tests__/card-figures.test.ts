@@ -6,20 +6,34 @@ import { cardCostsInBalance } from '@/lib/dashboard-figures';
 import { getCurrentMonthPeriod, getLastMonthPeriod } from '@/lib/period';
 import type { Budget, CreditCard, Transaction } from '@/types';
 
-const card = (total: number, dueDate: string, isOverdue = false) =>
-  ({ status: { statement: { remaining: { total }, dueDate, isOverdue } } }) as CreditCard;
+const TODAY = '2026-05-20';
+const card = (total: number, dueDate: string, isOverdue = false, overduePrincipal = 0) =>
+  ({ status: { statement: { remaining: { total }, dueDate, isOverdue, overduePrincipal } } }) as CreditCard;
 
 test('the next card payment adds every card due and takes the nearest date', () => {
   assert.deepEqual(
-    nextCardPayment([card(100.1, '2026-06-20'), card(0, '2026-06-01'), card(200.2, '2026-06-05')]),
-    { total: 300.3, dueDate: '2026-06-05', isOverdue: false },
+    nextCardPayment([card(100.1, '2026-06-20'), card(0, '2026-06-01'), card(200.2, '2026-06-05')], TODAY),
+    { total: 300.3, dueDate: '2026-06-05', isOverdue: false, overdueSince: null },
   );
-  assert.equal(nextCardPayment([card(100, '2026-05-05', true), card(5, '2026-06-05')])?.isOverdue, true);
+});
+
+test('a payment is dated as overdue only when its own due date has passed', () => {
+  const since = (...cards: CreditCard[]) => {
+    const next = nextCardPayment(cards, TODAY);
+    return [next?.isOverdue, next?.overdueSince];
+  };
+  assert.deepEqual(since(card(100, '2026-05-05', true), card(5, '2026-06-05')), [true, '2026-05-05']);
+  // A minimum of an earlier statement was missed: the date of the current one says nothing about it.
+  assert.deepEqual(since(card(100, '2026-06-05', true, 40)), [true, null]);
+  assert.deepEqual(since(card(100, '2026-05-05', true, 40)), [true, null]);
+  assert.deepEqual(since(card(100, '2026-05-05', true), card(5, '2026-06-05', true, 5)), [true, null]);
+  // The minimum was paid in time, so the rest is late for nothing.
+  assert.deepEqual(since(card(100, '2026-05-01'), card(5, '2026-05-05', true)), [true, '2026-05-05']);
 });
 
 test('no cards, or nothing due, is no payment at all', () => {
-  assert.equal(nextCardPayment([]), null);
-  assert.equal(nextCardPayment([card(0, '2026-06-05')]), null);
+  assert.equal(nextCardPayment([], TODAY), null);
+  assert.equal(nextCardPayment([card(0, '2026-06-05')], TODAY), null);
 });
 
 test('the full amount comes first; what is already covered is not offered to pay again', () => {

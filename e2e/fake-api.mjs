@@ -220,8 +220,8 @@ export function createFakeApi(data) {
       return data.analysis?.id === id ? { status: 200, body: { analysis: data.analysis } } : problem(404, 'NotFound', 'Analysis not found');
     }
 
-    if (path === '/gmail/status/me') return data.gmail ? { status: 200, body: data.gmail } : problem(404, 'NotFound', 'No account');
-    if (path === '/gmail/unlink/me') { data.gmail = null; return { status: 200, body: { status: 'ok', message: '' } }; }
+    if (path === '/gmail/status/me') return { status: 200, body: data.gmail ? { linked: true, ...data.gmail } : { linked: false } };
+    if (path === '/gmail/unlink/me') { data.gmail = { ...data.gmail, isActive: false }; return { status: 200, body: { status: 'ok', message: '' } }; }
     if (path === '/auth/connect') return { status: 200, body: { authUrl: 'https://accounts.example.test/consent', provider: 'gmail', email: body.email } };
     if (resource === 'senders') {
       if (method === 'GET') return { status: 200, body: { senders: data.senders } };

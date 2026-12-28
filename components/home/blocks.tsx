@@ -122,10 +122,11 @@ export function CardsCard({ summary: { cards } }: BlockProps) {
   const { t } = useTranslation();
   const money = useMoney();
   const dayLabel = useDayLabel();
+  const today = useToday();
   const hasCards = cards.limit !== 0 || cards.owed !== 0;
   const list = useCreditCards(hasCards).data;
   if (!hasCards) return null;
-  const next = list && nextCardPayment(list);
+  const next = list && nextCardPayment(list, today);
   return (
     <Card
       title={t('cards.title')}
@@ -140,9 +141,13 @@ export function CardsCard({ summary: { cards } }: BlockProps) {
         </Text>
         {list && (
           <Text size="label" tone={next?.isOverdue ? 'neg' : 'dim'} weight={next?.isOverdue ? 'medium' : 'regular'}>
-            {next
-              ? t(next.isOverdue ? 'home.cardsOverdue' : 'home.cardsDue', { amount: money(next.total), date: dayLabel(next.dueDate) })
-              : t('cards.nothingDue')}
+            {!next
+              ? t('cards.nothingDue')
+              : next.overdueSince
+                ? t('home.cardsOverdue', { amount: money(next.total), date: dayLabel(next.overdueSince) })
+                : next.isOverdue
+                  ? t('home.cardsSomeOverdue', { amount: money(next.total) })
+                  : t('home.cardsDue', { amount: money(next.total), date: dayLabel(next.dueDate) })}
           </Text>
         )}
       </View>

@@ -70,7 +70,7 @@ export function creditCard(over = {}) {
     ...card,
     status: {
       statement: {
-        closingDate: '2026-12-20', dueDate: '2027-01-12', nextClosingDate: '2027-01-20', isEstimated: false,
+        closingDate: '2026-12-20', dueDate: '2027-01-12', nextClosingDate: '2027-01-20', isEstimated: false, overduePrincipal: 0,
         fullAmount: 18420, minimumPayment: 1920, paid: 0,
         remaining: { total: 18420, interestAndFees: 420, principal: 18000 }, remainingMinimum: 1920, isOverdue: false,
       },
@@ -114,7 +114,7 @@ export function scenario(state = 'normal') {
     language: 'en', theme: 'light', role: 'owner', currency: 'DOP', timezone: TIMEZONE, timezoneIsDefault: false,
     budget: BUDGET, budgetHidden: false, transactions: history(240), cards: [
       creditCard({ status: { loans: [{ paymentsBilled: 3, outstanding: 9000, nextInstalment: { principal: 1000, interest: 45 } }] }, loans: [{ name: 'Laptop', amount: 12000, annualRate: 18, payments: 12, paymentsBilled: 3 }] }),
-      creditCard({ name: 'Mastercard Blue', network: 'mastercard', lastFour: '0077', color: '#F4E9C8', issuer: 'BHD', creditLimit: 30000, status: { balance: { total: 4100, interestAndFees: 0, principal: 4100 }, availableCredit: 25900, statement: { closingDate: '2026-12-05', dueDate: '2026-12-30', nextClosingDate: '2027-01-05', isEstimated: false, fullAmount: 3100, minimumPayment: 300, paid: 0, remaining: { total: 3100, interestAndFees: 0, principal: 3100 }, remainingMinimum: 300, isOverdue: false } } }),
+      creditCard({ name: 'Mastercard Blue', network: 'mastercard', lastFour: '0077', color: '#F4E9C8', issuer: 'BHD', creditLimit: 30000, status: { balance: { total: 4100, interestAndFees: 0, principal: 4100 }, availableCredit: 25900, statement: { closingDate: '2026-12-05', dueDate: '2026-12-30', nextClosingDate: '2027-01-05', isEstimated: false, overduePrincipal: 0, fullAmount: 3100, minimumPayment: 300, paid: 0, remaining: { total: 3100, interestAndFees: 0, principal: 3100 }, remainingMinimum: 300, isOverdue: false } } }),
     ],
     alerts: [
       alert('over', 'Food & Dining is over its limit', 'You spent RD$19,200 of RD$18,000 this month.'),
@@ -147,7 +147,7 @@ export function scenario(state = 'normal') {
       budget: { limit: 9999999999.99, categories: { food: huge, groceries: huge } },
       cards: [creditCard({ name: 'Tarjeta de Credito Internacional Platinum Rewards', cardholderName: 'MARIA FERNANDA DE LOS SANTOS RODRIGUEZ', creditLimit: 2000000000, color: '#FFFFFF', status: {
         balance: { total: huge, interestAndFees: 100, principal: huge - 100 }, availableCredit: 765432109.88,
-        statement: { closingDate: '2026-11-20', dueDate: '2026-12-12', nextClosingDate: '2027-01-20', isEstimated: true, fullAmount: huge, minimumPayment: 102880657.51, paid: 0, remaining: { total: huge, interestAndFees: 100, principal: huge - 100 }, remainingMinimum: 102880657.51, isOverdue: true },
+        statement: { closingDate: '2026-11-20', dueDate: '2026-12-12', nextClosingDate: '2027-01-20', isEstimated: true, overduePrincipal: 0, fullAmount: huge, minimumPayment: 102880657.51, paid: 0, remaining: { total: huge, interestAndFees: 100, principal: huge - 100 }, remainingMinimum: 102880657.51, isOverdue: true },
         expectedCharges: { interest: 61728394.5, lateFee: 1500, overLimitFee: 0, loanInterest: 0, total: 61729894.5 },
       } })],
       alerts: Array.from({ length: 120 }, (_, i) => alert('over', `${long} ${i}`, `RD$1,234,567,890.12 of RD$1,000,000,000.00. ${long}.`)),

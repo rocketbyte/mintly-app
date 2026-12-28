@@ -41,6 +41,11 @@ Switching between sections of the bottom bar MUST NOT build a chain of history e
 - **When** the user presses the browser's back button
 - **Then** the sheet closes and Activity stays open with its filters
 
+#### Scenario: Back from a sheet that replaced another
+- **Given** a transaction open in Activity, and Edit tapped
+- **When** the user presses the browser's back button
+- **Then** the edit form closes and Activity stays open
+
 ### Requirement: Failures can be recovered
 An unexpected error MUST show a page with Try again and Go home, never a blank screen, and MUST keep the navigation usable when only one page failed.
 

@@ -82,6 +82,8 @@ export interface CreditCardStatus {
     nextClosingDate: string;
     /** True when it was rolled forward instead of entered. */
     isEstimated: boolean;
+    /** The part of the statement that earlier minimum payments left unpaid. */
+    overduePrincipal: number;
     /** Paying this by the due date avoids interest. */
     fullAmount: number;
     minimumPayment: number;

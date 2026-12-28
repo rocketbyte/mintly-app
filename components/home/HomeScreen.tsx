@@ -5,7 +5,7 @@ import { Button, Card, EmptyState, ErrorState, Loading, Screen, Skeleton, Text }
 import { space } from '@/constants/theme';
 import { googleAddress } from '@/hooks/use-connect-gmail';
 import { useDashboardData } from '@/hooks/use-dashboard-data';
-import { useGmailStatus } from '@/hooks/use-gmail-status';
+import { isGmailBroken, useGmailStatus } from '@/hooks/use-gmail-status';
 import { useWalletContext } from '@/hooks/use-wallets';
 import { useTranslation } from '@/lib/i18n';
 import { useAppStore } from '@/store';
@@ -79,7 +79,7 @@ export function LinkGmailCard() {
   const { t } = useTranslation();
   const { isReadOnly } = useWalletContext();
   const status = useGmailStatus();
-  const isBroken = !!status.data && !status.data.isActive;
+  const isBroken = isGmailBroken(status.data);
   if (isReadOnly || status.data === undefined || status.data?.isActive) return null;
   if (!isBroken && !googleAddress()) return null;
   return (

@@ -662,6 +662,7 @@ export const en = {
     cardsOwed: 'You owe on your cards',
     cardsDue: 'To pay: {{amount}}, the first by {{date}}',
     cardsOverdue: 'To pay: {{amount}}, overdue since {{date}}',
+    cardsSomeOverdue: 'To pay: {{amount}}, with a payment overdue',
     recent: 'Recent activity',
     seeAll: 'See all',
     monthlyNote: 'Monthly note',

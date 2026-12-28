@@ -3,7 +3,7 @@ import { ConnectGmail } from '@/components/ConnectGmail';
 import { Badge, Button, Card, IconButton, ListRow, Loading, Notice, Segmented, Skeleton, Text } from '@/components/primitives';
 import { space } from '@/constants/theme';
 import { useDisconnectGmail } from '@/hooks/use-connect-gmail';
-import { useGmailStatus } from '@/hooks/use-gmail-status';
+import { isGmailBroken, useGmailStatus } from '@/hooks/use-gmail-status';
 import { useUpdateLanguage } from '@/hooks/use-language';
 import { useMe, useWalletSettings } from '@/hooks/use-me';
 import { useRemoveSender, useSenders } from '@/hooks/use-senders';
@@ -121,8 +121,8 @@ export function EmailSection() {
         </>
       ) : (
         <>
-          <Text tone="dim">{t(gmail ? 'gmail.brokenBody' : 'gmail.body')}</Text>
-          <ConnectGmail label={gmail ? t('gmail.reconnect') : undefined} />
+          <Text tone="dim">{t(isGmailBroken(gmail) ? 'gmail.brokenBody' : 'gmail.body')}</Text>
+          <ConnectGmail label={isGmailBroken(gmail) ? t('gmail.reconnect') : undefined} />
         </>
       )}
     </Card>

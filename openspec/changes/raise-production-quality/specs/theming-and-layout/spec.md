@@ -18,7 +18,7 @@ Below 1024 px every screen MUST fit its width from 320 px up, respect the safe a
 #### Scenario: Small phone with large values
 - **Given** a 320 px screen and an amount of 1,234,567,890.12
 - **When** any screen with that amount opens
-- **Then** the whole amount is readable
+- **Then** the whole amount is readable, on one line
 
 #### Scenario: Large text
 - **Given** a text size of 200%

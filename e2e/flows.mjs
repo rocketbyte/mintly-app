@@ -78,6 +78,45 @@ const FLOWS = {
     await sees(page, 'To pay: RD$18,420.00, overdue since Nov 28');
   },
 
+  'overdue: an earlier payment is never dated with the next due date': async (start) => {
+    const { statement } = creditCard().status;
+    const cards = [
+      creditCard({ status: { statement: { ...statement, overduePrincipal: 1500, isOverdue: true } } }),
+      creditCard({ name: 'On time', status: { statement: { ...statement, dueDate: '2026-12-30' } } }),
+    ];
+    const { page } = await start({ patch: { cards } });
+    await sees(page, 'To pay: RD$36,840.00, with a payment overdue');
+    await page.goto(`${page.origin}/cards`);
+    await settled(page);
+    assert.equal(await count(page, /^Overdue since/), 0);
+    // Once for all the cards and once on the card itself.
+    assert.equal(await count(page, 'A payment is overdue'), 2);
+  },
+
+  'email: only a link that broke is called broken': async (start) => {
+    const { page, data } = await start({ patch: { gmail: null } });
+    const isCalledBroken = async () => (await count(page, 'Your email stopped syncing')) + (await count(page, /can no longer read your bank emails/)) > 0;
+    await sees(page, 'Coming up');
+    assert.equal(await isCalledBroken(), false);
+    await page.goto(`${page.origin}/settings`);
+    await sees(page, 'Connect Gmail');
+    assert.equal(await isCalledBroken(), false);
+
+    data.gmail = scenario('normal').gmail;
+    await page.reload();
+    page.once('dialog', (dialog) => dialog.accept());
+    await button(page, 'Unlink this email').click();
+    await sees(page, 'Connect Gmail');
+    assert.equal(await isCalledBroken(), false);
+
+    data.gmail = { ...data.gmail, lastError: 'The last sync failed' };
+    await page.reload();
+    await sees(page, /can no longer read your bank emails/);
+    await page.goto(page.origin);
+    await settled(page);
+    await sees(page, 'Your email stopped syncing');
+  },
+
   'home: when the account does not load, it can be tried again': async (start) => {
     const { page, data } = await start({ patch: { fail: [/^\/me$/] } });
     await sees(page, 'Your account could not be opened');
@@ -138,6 +177,25 @@ const FLOWS = {
       await page.waitForTimeout(150);
     }
     assert.ok((await length()) <= before, `${await length()} entries after ${before}`);
+  },
+
+  'history: Back closes the edit form that replaced the detail, and nothing else': async (start) => {
+    const { page } = await start({ to: '/transactions' });
+    const isSheetEntry = () => page.evaluate(() => history.state?.isSheet === true);
+    const before = await page.evaluate(() => history.length);
+    for (const leave of [() => page.goBack(), () => button(sheet(page), 'Close').click()]) {
+      await main(page).getByRole('button', { name: /^Cafe Aroma/ }).first().click();
+      await button(sheet(page), 'Edit').click();
+      await sheet(page).getByLabel('Merchant or description').fill('Cafe Nuevo');
+      assert.equal(await isSheetEntry(), true);
+      await leave();
+      await page.getByRole('dialog').waitFor({ state: 'hidden' });
+      await page.waitForTimeout(300);
+      assert.equal(new URL(page.url()).pathname, '/transactions');
+      assert.equal(await isSheetEntry(), false);
+    }
+    assert.equal(await page.evaluate(() => history.length), before + 1);
+    await sees(page, 'Cafe Aroma');
   },
 
   'address: an unknown one says so and leads home': async (start) => {

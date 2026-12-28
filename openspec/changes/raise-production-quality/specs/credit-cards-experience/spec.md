@@ -18,6 +18,11 @@ A card's page MUST show, in this order: what to pay and by when; full, minimum o
 - **When** the card opens
 - **Then** the first thing shown is that it is overdue and the amount that solves it
 
+#### Scenario: Overdue from an earlier statement
+- **Given** an earlier statement's minimum payment was missed, and the current one is due on January 12
+- **When** Home or Cards opens before that day
+- **Then** it says that a payment is overdue, without giving January 12 as the day since when
+
 #### Scenario: Money in favour
 - **Given** a card paid above its debt
 - **When** it opens
