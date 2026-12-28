@@ -19,8 +19,7 @@ const canUseStorage = Platform.OS !== 'web' || typeof window !== 'undefined';
  * (no X-Wallet-Id header). Switching repoints the api-client header, persists
  * the choice, and clears the TanStack cache so no data from the previous
  * wallet survives the switch. The id is restored from AsyncStorage at store
- * creation — before auth completes, so the header is in place by the time
- * domain queries fire.
+ * creation, and `walletHydrated` holds every domain query until it is known.
  */
 export const createWalletSlice: StateCreator<RootState, [], [], WalletSlice> = (set, get) => {
   // Registered once for the store's lifetime: if the backend reports the
@@ -31,17 +30,25 @@ export const createWalletSlice: StateCreator<RootState, [], [], WalletSlice> = (
 
   if (canUseStorage) {
     void AsyncStorage.getItem(STORAGE_KEY).then((stored) => {
-      if (stored && get().activeWalletId === null) {
-        apiClient.setWalletId(stored);
-        set({ activeWalletId: stored });
-      }
+      // A sign-out during the read has already settled on the own wallet.
+      if (get().walletHydrated) return;
+      apiClient.setWalletId(stored);
+      set({ activeWalletId: stored, walletHydrated: true });
     }).catch(() => {
       // Unreadable storage just means we start in the own wallet.
+      set({ walletHydrated: true });
     });
   }
 
   return {
     activeWalletId: null,
+    walletHydrated: !canUseStorage,
+
+    forgetWallet: () => {
+      apiClient.setWalletId(null);
+      set({ activeWalletId: null, walletHydrated: true });
+      if (canUseStorage) void AsyncStorage.removeItem(STORAGE_KEY);
+    },
 
     setActiveWallet: (walletId: string | null) => {
       if (walletId === get().activeWalletId) return;

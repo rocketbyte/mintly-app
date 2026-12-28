@@ -83,7 +83,8 @@ export const createChatSlice: StateCreator<RootState, [], [], ChatSlice> = (set,
             onDone: () => {
               activeStream = null;
               set({ isStreaming: false, streamingMessageId: null });
-              if (intent) {
+              // Not after a sign-out: the expense would go to whoever signs in next.
+              if (intent && get().messages.some((m) => m.id === assistantId)) {
                 updateMessage(assistantId, (msg) => ({ ...msg, receipt: intent }));
                 // Auto-log the detected expense, then invalidate the caches that
                 // derive from transactions so the list, dashboard, and budget
@@ -128,6 +129,11 @@ export const createChatSlice: StateCreator<RootState, [], [], ChatSlice> = (set,
       activeStream?.abort();
       activeStream = null;
       set({ isStreaming: false, streamingMessageId: null });
+    },
+
+    clearChat: () => {
+      set({ messages: [] });
+      get().cancelStream();
     },
   };
 };

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Stack, useRouter, useSegments } from 'expo-router';
+import { Stack, useRouter, useSegments, useUnstableGlobalHref, type Href } from 'expo-router';
 import { SplashScreen } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -57,6 +57,7 @@ function ThemeSync() {
 function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
   const router = useRouter();
   const segments = useSegments();
+  const href = useUnstableGlobalHref();
   const authStatus = useAppStore((s) => s.authStatus);
   const isDark = useAppStore((s) => s.isDark);
   const prefsHydrated = useAppStore((s) => s.prefsHydrated);
@@ -77,10 +78,15 @@ function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
   useEffect(() => {
     if (authStatus === AuthStatus.Unknown) return;
     const inAuthGroup = segments[0] === '(auth)';
+    const { returnTo, setReturnTo } = useAppStore.getState();
     if (authStatus === AuthStatus.Unauthenticated && !inAuthGroup) {
+      setReturnTo(href);
       router.replace('/(auth)');
     } else if (authStatus === AuthStatus.Authenticated && inAuthGroup) {
-      router.replace('/(tabs)');
+      router.replace((returnTo ?? '/(tabs)') as Href);
+    } else if (authStatus === AuthStatus.Authenticated && returnTo) {
+      // Arrived. Cleared only now, as this can run again before the page changes.
+      setReturnTo(null);
     }
   }, [authStatus, segments]);
 

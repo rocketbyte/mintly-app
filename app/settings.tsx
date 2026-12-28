@@ -1,13 +1,15 @@
 import React from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 
 import { Colors } from '@/constants/colors';
 import { useThemeColors } from '@/constants/theme';
 import { useAppStore } from '@/store';
 import { useTranslation } from '@/lib/i18n';
+import { goBack } from '@/lib/navigation';
+import { useBreakpoint } from '@/hooks/use-breakpoint';
+import { WebShell } from '@/components/WebShell';
 import {
   AccountSection,
   AppearanceSection,
@@ -20,18 +22,21 @@ import {
  * Dedicated Account & Settings screen — the home for personal/account
  * preferences (profile, appearance, language, email sync), reached from the
  * top-bar profile avatar. A pushed full-screen route (no tab bar / app top
- * bar), so it owns its own header with a back affordance.
+ * bar), so it owns its own header with a back affordance. Desktop web keeps the
+ * menu beside it.
  */
 export default function SettingsScreen() {
   const isDark = useAppStore((s) => s.isDark);
   const c = useThemeColors(isDark);
   const { t } = useTranslation();
 
-  return (
+  const { isDesktop } = useBreakpoint();
+
+  const screen = (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={['top', 'bottom']}>
       <View style={[styles.navBar, { borderBottomColor: c.hair }]}>
         <TouchableOpacity
-          onPress={() => router.back()}
+          onPress={goBack}
           style={styles.backBtn}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           accessibilityRole="button"
@@ -58,6 +63,8 @@ export default function SettingsScreen() {
       </ScrollView>
     </SafeAreaView>
   );
+
+  return Platform.OS === 'web' && isDesktop ? <WebShell>{screen}</WebShell> : screen;
 }
 
 const styles = StyleSheet.create({

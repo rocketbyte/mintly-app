@@ -16,7 +16,8 @@ import {
   type CategoryRow,
 } from '@/lib/dashboard-figures';
 import type { Balance, Transaction } from '@/types';
-import type { DatePeriod } from '@/lib/period';
+import type { DatePeriod, PeriodKey } from '@/lib/period';
+import { useDashboardPeriod } from '@/hooks/use-dashboard-period';
 
 /** Spending in one category over the selected period. */
 export interface CategorySpend {
@@ -26,8 +27,9 @@ export interface CategorySpend {
 
 export interface DashboardData {
   isDark: boolean;
+  periodKey: PeriodKey;
   period: DatePeriod;
-  setPeriod: (period: DatePeriod) => void;
+  setPeriodKey: (key: PeriodKey) => void;
   transactions: Transaction[];
   balance: Balance | null;
   /** Top categories with the limits that apply to the period. */
@@ -66,8 +68,9 @@ export interface DashboardData {
 
 export function useDashboardData(): DashboardData {
   const isDark = useAppStore((s) => s.isDark);
-  const period = useAppStore((s) => s.dashboardPeriod);
-  const setPeriod = useAppStore((s) => s.setDashboardPeriod);
+  const periodKey = useAppStore((s) => s.dashboardPeriodKey);
+  const period = useDashboardPeriod();
+  const setPeriodKey = useAppStore((s) => s.setDashboardPeriodKey);
 
   // All server data flows from the shared Query caches: the period drives the
   // balance/transactions query keys (so changing it refetches), and the budget
@@ -133,8 +136,9 @@ export function useDashboardData(): DashboardData {
 
   return {
     isDark,
+    periodKey,
     period,
-    setPeriod,
+    setPeriodKey,
     transactions: dashboardTransactions,
     balance,
     categoryRows: categoryRows(period, budget, categoryBreakdown),

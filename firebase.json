@@ -5,15 +5,27 @@
       "firebase.json",
       "**/.*"
     ],
+    "cleanUrls": true,
+    "trailingSlash": false,
     "rewrites": [
       {
+        "source": "/analysis/*",
+        "destination": "/analysis/[id].html"
+      },
+      {
         "source": "**",
-        "destination": "/index.html"
+        "destination": "/+not-found.html"
       }
     ],
     "headers": [
       {
-        "source": "**/*.@(html)",
+        "source": "/",
+        "headers": [
+          { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
+        ]
+      },
+      {
+        "source": "**/!(*.*)",
         "headers": [
           { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
         ]

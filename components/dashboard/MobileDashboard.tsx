@@ -14,7 +14,7 @@ import { EmptyMonthlyNote } from '@/components/dashboard/EmptyMonthlyNote';
 import { PeriodPicker } from '@/components/dashboard/PeriodPicker';
 import { useDashboardData, type CategorySpend } from '@/hooks/use-dashboard-data';
 import type { BudgetFill } from '@/lib/dashboard-figures';
-import { describePeriod, utcYesterdayDate } from '@/lib/period';
+import { periodLabel, utcYesterdayDate } from '@/lib/period';
 import { useTranslation, useCategoryLabel } from '@/lib/i18n';
 import { useIsAdmin } from '@/hooks/use-me';
 import type { Transaction } from '@/types';
@@ -79,7 +79,7 @@ export function MobileDashboard({ withSafeArea = true }: MobileDashboardProps) {
       <CategoriesDonut
         isDark={data.isDark}
         categories={data.categoryBreakdown}
-        periodLabel={describePeriod(data.period)}
+        periodLabel={periodLabel(data.periodKey)}
         budgetFill={data.budgetFill}
       />
       <TipsList isDark={data.isDark} />
@@ -110,8 +110,9 @@ function Header({ data }: HeaderProps) {
       <PeriodPicker
         variant="inline"
         isDark={data.isDark}
+        periodKey={data.periodKey}
         period={data.period}
-        onChange={data.setPeriod}
+        onChange={data.setPeriodKey}
       />
     </View>
   );
@@ -134,7 +135,7 @@ function BalanceCard({ data }: DashboardCardProps) {
       <View style={styles.heroTop}>
         <Text style={[styles.label, { color: c.dim, flexShrink: 1 }]}>{t(`dashboard.${label}`)}</Text>
         <Text style={[styles.daysLeft, { color: c.dim, fontFamily: 'JetBrainsMono', flexShrink: 0 }]}>
-          {describePeriod(data.period)} · {balance?.count ?? 0} {t('common.tx')}
+          {periodLabel(data.periodKey)} · {balance?.count ?? 0} {t('common.tx')}
         </Text>
       </View>
       <View style={styles.heroAmountRow}>

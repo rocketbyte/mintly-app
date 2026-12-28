@@ -6,6 +6,7 @@ import {
   useFixedExpensesSummary,
   useSpendingPace,
 } from '@/hooks/use-balance';
+import { useDashboardPeriod } from '@/hooks/use-dashboard-period';
 import { useCurrentBudget } from '@/hooks/useBudget';
 import { useAlertsQuery } from '@/hooks/use-alerts';
 import { useAppStore } from '@/store';
@@ -27,7 +28,7 @@ export function useBootstrapStatus(fontsLoaded: boolean): {
   ready: boolean;
 } {
   const authStatus = useAppStore((s) => s.authStatus);
-  const period = useAppStore((s) => s.dashboardPeriod);
+  const period = useDashboardPeriod();
   const prefsHydrated = useAppStore((s) => s.prefsHydrated);
 
   const me = useMe();

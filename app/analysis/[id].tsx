@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { RefreshableScrollView } from '@/components/AppRefreshControl';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { Colors } from '@/constants/colors';
@@ -10,6 +10,7 @@ import { useThemeColors } from '@/constants/theme';
 import { useAppStore } from '@/store';
 import { useIsAdmin } from '@/hooks/use-me';
 import { useAnalysisById } from '@/hooks/use-analysis';
+import { goBack } from '@/lib/navigation';
 import { analysisKeys } from '@/lib/query-keys';
 import { fmt } from '@/components/primitives';
 import { useAnalysisRunner } from '@/hooks/use-analysis-runner';
@@ -91,7 +92,7 @@ export default function AnalysisDetailScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: bg }} edges={['top', 'bottom']}>
       <View style={styles.navBar}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+        <TouchableOpacity onPress={goBack} style={styles.backBtn}>
           <Text style={[styles.backText, { color: t.accent }]}>{tr('analysis.back')}</Text>
         </TouchableOpacity>
         <Text style={[styles.navTitle, { color: t.ink }]}>{tr('analysis.insight')}</Text>

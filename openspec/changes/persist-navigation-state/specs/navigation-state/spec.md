@@ -15,6 +15,11 @@ Refreshing the web app MUST keep the current page, the dashboard period, the tra
 - **When** the app is used today
 - **Then** the period includes today
 
+#### Scenario: Another account in the same tab
+- **Given** saved filters and chat of one user
+- **When** a different user is signed in
+- **Then** the filters are the defaults and the chat is empty
+
 ### Requirement: Back always works
 A back control MUST return to the previous page, or to a sensible parent page when the page was opened directly.
 
@@ -24,11 +29,16 @@ A back control MUST return to the previous page, or to a sensible parent page wh
 - **Then** the dashboard opens
 
 ### Requirement: The menu shows the current page
-The desktop menu MUST highlight exactly the entry for the current page, and selecting it again MUST NOT add to the history.
+The desktop menu MUST be visible on every page it leads to, MUST highlight exactly the entry for the current page, and selecting it again MUST NOT add to the history. Every entry MUST be a real link that works with the keyboard.
 
 #### Scenario: Plan
 - **When** the user opens Plan
 - **Then** only Plan is highlighted
+
+#### Scenario: Keyboard
+- **Given** the focus is on the Plan entry
+- **When** the user presses Enter
+- **Then** Plan opens
 
 ### Requirement: Every address loads its own page
 Opening or refreshing any valid address MUST load that page's own document, and an unknown address MUST lead to the dashboard.

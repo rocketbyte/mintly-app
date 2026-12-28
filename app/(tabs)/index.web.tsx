@@ -16,7 +16,7 @@ import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { useLatestMonthlyAnalysis } from '@/hooks/use-latest-monthly-analysis';
 import { format } from 'date-fns';
 import { es as esDateFns } from 'date-fns/locale';
-import { describePeriod, describePeriodLong, localDateOf, toIsoDate, type DatePeriod } from '@/lib/period';
+import { describePeriodLong, localDateOf, periodLabel as labelOf, toIsoDate, type DatePeriod } from '@/lib/period';
 import { useTranslation, useCategoryLabel } from '@/lib/i18n';
 import { countsAsSpending } from '@/lib/card-figures';
 import type { CategoryRow } from '@/lib/dashboard-figures';
@@ -96,7 +96,7 @@ function TopBar({ data }: TopBarProps) {
         </Text>
       </View>
       <View style={styles.topBarActions}>
-        <PeriodPicker isDark={data.isDark} period={data.period} onChange={data.setPeriod} />
+        <PeriodPicker isDark={data.isDark} periodKey={data.periodKey} period={data.period} onChange={data.setPeriodKey} />
         <Pressable
           style={[styles.addBtn, { backgroundColor: c.accent }]}
           onPress={() => router.push('/(tabs)/chat' as any)}
@@ -118,7 +118,7 @@ function KpiRow({ data }: KpiRowProps) {
   const { t } = useTranslation();
   const balance = data.balance;
   const { label, amount, isNegative, net } = data.balanceFigure;
-  const periodLabel = describePeriod(data.period);
+  const periodLabel = labelOf(data.periodKey);
 
   const cards = [
     {
@@ -183,7 +183,7 @@ function ChartCard({ data }: { data: ReturnType<typeof useDashboardData> }) {
     <View style={[styles.chartCard, { backgroundColor: c.card, borderColor: c.hair }]}>
       <View style={styles.cardHeader}>
         <Text style={[styles.cardTitle, { color: c.ink }]}>{t('dashboard.dailySpend')}</Text>
-        <Text style={[styles.cardSub, { color: c.dim, fontFamily: 'JetBrainsMono' }]}>{describePeriod(data.period)}</Text>
+        <Text style={[styles.cardSub, { color: c.dim, fontFamily: 'JetBrainsMono' }]}>{labelOf(data.periodKey)}</Text>
       </View>
       <View
         style={{ width: '100%' }}

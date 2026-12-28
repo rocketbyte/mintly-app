@@ -9,28 +9,14 @@ import { CategoryBadge } from '@/components/CategoryBadge';
 import { resolveCategory } from '@/constants/categories';
 import type { CategoryKey } from '@/constants/categories';
 import { useTranslation, useCategoryLabel, type TranslationKey } from '@/lib/i18n';
+import {
+  DATE_FILTER_OPTIONS,
+  TYPE_FILTER_OPTIONS,
+  type DateFilterId,
+  type TypeFilterId,
+} from '@/lib/transaction-filters';
 import { PinIcon, RepeatIcon } from '@/components/icons';
 import type { SupportedCategory } from '@/types';
-
-/** Date-scope options. Ids match the screen's existing filter logic. */
-export const DATE_FILTER_OPTIONS = [
-  { id: 'all', labelKey: 'filters.allTime' },
-  { id: '7d', labelKey: 'filters.last7days' },
-  { id: '30d', labelKey: 'filters.last30days' },
-  { id: 'mtd', labelKey: 'filters.thisMonth' },
-  { id: 'lastMonth', labelKey: 'filters.lastMonth' },
-] as const satisfies ReadonlyArray<{ id: string; labelKey: TranslationKey }>;
-
-export type DateFilterId = (typeof DATE_FILTER_OPTIONS)[number]['id'];
-
-/** Transaction-type options: all rows, fixed expenses only, or recurrent only. */
-export const TYPE_FILTER_OPTIONS = [
-  { id: 'all', labelKey: 'filters.allTypes' },
-  { id: 'fixed', labelKey: 'filters.fixedExpenses' },
-  { id: 'recurrent', labelKey: 'filters.recurrent' },
-] as const satisfies ReadonlyArray<{ id: string; labelKey: TranslationKey }>;
-
-export type TypeFilterId = (typeof TYPE_FILTER_OPTIONS)[number]['id'];
 
 interface TransactionFiltersBarProps {
   isDark: boolean;

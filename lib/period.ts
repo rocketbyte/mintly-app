@@ -74,8 +74,10 @@ export function getThisYearPeriod(now: Date = new Date()): DatePeriod {
   return { startDate: toIsoDate(startOfYear(now)), endDate: toIsoDate(now) };
 }
 
+export type PeriodKey = 'thisWeek' | 'thisMonth' | 'lastMonth' | 'thisQuarter' | 'thisYear' | 'last30' | 'last90';
+
 export interface PeriodPreset {
-  key: 'thisWeek' | 'thisMonth' | 'lastMonth' | 'thisQuarter' | 'thisYear' | 'last30' | 'last90';
+  key: PeriodKey;
   label: string;
   build: (now?: Date) => DatePeriod;
 }
@@ -90,18 +92,24 @@ export const PERIOD_PRESETS: PeriodPreset[] = [
   { key: 'last90',      label: 'Last 90 days', build: (now) => getLastNDaysPeriod(90, now) },
 ];
 
-const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export const DEFAULT_PERIOD_KEY: PeriodKey = 'thisMonth';
 
-/** Returns the matching preset label, or a compact "MMM D — MMM D" range. */
-export function describePeriod(period: DatePeriod, now: Date = new Date()): string {
-  const matched = PERIOD_PRESETS.find((preset) => {
-    const candidate = preset.build(now);
-    return candidate.startDate === period.startDate && candidate.endDate === period.endDate;
-  });
-  if (matched) return matched.label;
+const presetOf = (key: PeriodKey): PeriodPreset => PERIOD_PRESETS.find((preset) => preset.key === key)!;
 
-  return `${formatShortDate(period.startDate)} — ${formatShortDate(period.endDate)}`;
+export function isPeriodKey(value: unknown): value is PeriodKey {
+  return PERIOD_PRESETS.some((preset) => preset.key === value);
 }
+
+/** The dates a named period covers on the day of `now`. */
+export function buildPeriod(key: PeriodKey, now: Date = new Date()): DatePeriod {
+  return presetOf(key).build(now);
+}
+
+export function periodLabel(key: PeriodKey): string {
+  return presetOf(key).label;
+}
+
+const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** Long header label, e.g. "April 2026". Falls back to compact range if not a single calendar month. */
 export function describePeriodLong(period: DatePeriod): string {

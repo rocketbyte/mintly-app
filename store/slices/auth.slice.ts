@@ -13,6 +13,7 @@ import type { StateCreator } from 'zustand';
 import { apiClient } from '@/lib/api-client';
 import { getAuthClient } from '@/lib/firebase';
 import { queryClient } from '@/lib/query-client';
+import { toReturnPath } from '@/lib/saved-session';
 import { AuthStatus } from '@/types';
 import type { AuthSlice, RootState } from '@/store/types';
 
@@ -36,8 +37,24 @@ function makeCancelledError(): Error & { code: string } {
   return err;
 }
 
+/** Leaves nothing of the previous user behind, neither in memory nor in saved state. */
+function forgetUserData(state: RootState): void {
+  queryClient.clear();
+  state.forgetWallet();
+  state.clearChat();
+  state.resetViewChoices();
+}
+
 export const createAuthSlice: StateCreator<RootState, [], [], AuthSlice> = (set, get) => ({
   authStatus: AuthStatus.Unknown,
+  userId: null,
+  returnTo: null,
+  hasSignedOut: false,
+
+  setReturnTo: (href) => {
+    if (href && get().hasSignedOut) return;
+    set({ returnTo: toReturnPath(href) });
+  },
 
   bootstrapAuth: () => {
     let authClient;
@@ -63,11 +80,13 @@ export const createAuthSlice: StateCreator<RootState, [], [], AuthSlice> = (set,
 
       if (!firebaseUser) {
         apiClient.setTokenProvider(null);
-        // Server state lives in the Query cache, not the store — clear it so a
-        // different user signing in next never sees stale data. Chat history is
-        // client state, reset here too.
-        queryClient.clear();
-        set({ authStatus: AuthStatus.Unauthenticated, messages: [] });
+        const signedOut = get().authStatus === AuthStatus.Authenticated;
+        set({
+          authStatus: AuthStatus.Unauthenticated,
+          userId: null,
+          ...(signedOut && { hasSignedOut: true, returnTo: null }),
+        });
+        forgetUserData(get());
         return;
       }
 
@@ -76,7 +95,10 @@ export const createAuthSlice: StateCreator<RootState, [], [], AuthSlice> = (set,
       // keep `/me` as the sole first authed request to preserve the backend's
       // first-sight tenant-provisioning order.
       apiClient.setTokenProvider(getCurrentIdToken);
-      set({ authStatus: AuthStatus.Authenticated });
+      // The account can change without a sign-out seen here, e.g. in another tab.
+      const previousUserId = get().userId;
+      if (previousUserId && previousUserId !== firebaseUser.uid) forgetUserData(get());
+      set({ authStatus: AuthStatus.Authenticated, userId: firebaseUser.uid, hasSignedOut: false });
     });
 
     return () => {
