@@ -1,6 +1,6 @@
 /**
  * Maps the card and loan forms to the `/credit-cards` contract. The form holds
- * what a bank statement prints; no cost is calculated here.
+ * what the bank shows today and on its statement; no cost is calculated here.
  */
 import type { CardFee, CardLoan, CardNetwork, CreditCard, CreditCardDraft, CreditCardUpdate } from '@/types';
 
@@ -13,6 +13,10 @@ export interface CardFormValues {
   annualInterestRate: string;
   statementDay: string;
   paymentDueDay: string;
+
+  /** What the bank shows today, as `balanceKind` says; not asked for in a plain edit. */
+  balance: string;
+  balanceKind: 'owed' | 'available';
 
   /** `YYYY-MM-DD`, always on the statement day; empty until that day is valid. */
   closingDate: string;
@@ -45,7 +49,7 @@ export interface LoanFormValues {
 /** Why a field is wrong; each has a message under `cards.errors`. */
 export type FormError =
   | 'name' | 'lastFour' | 'positive' | 'percent' | 'day' | 'expiry' | 'share' | 'balance'
-  | 'chargesTooHigh' | 'overdueTooHigh' | 'cardNumber' | 'payments' | 'billed' | 'billedTooHigh';
+  | 'today' | 'chargesTooHigh' | 'overdueTooHigh' | 'cardNumber' | 'payments' | 'billed' | 'billedTooHigh';
 
 export type FormErrors<T> = Partial<Record<keyof T, FormError>>;
 
@@ -124,6 +128,8 @@ export function emptyCardForm(): CardFormValues {
     annualInterestRate: '',
     statementDay: '',
     paymentDueDay: '',
+    balance: '',
+    balanceKind: 'owed',
     closingDate: '',
     statementBalance: '',
     statementCharges: '',
@@ -143,7 +149,9 @@ export function emptyCardForm(): CardFormValues {
 
 export function cardToForm(card: CreditCard): CardFormValues {
   const { statement } = card;
+  const isKnown = card.balance?.isStatementKnown !== false;
   return {
+    ...emptyCardForm(),
     name: card.name,
     lastFour: card.lastFour,
     creditLimit: String(card.creditLimit),
@@ -151,9 +159,11 @@ export function cardToForm(card: CreditCard): CardFormValues {
     statementDay: String(card.statementDay),
     paymentDueDay: String(card.paymentDueDay),
     closingDate: statement.closingDate,
-    statementBalance: String(round2(statement.principal + statement.interestAndFees)),
-    statementCharges: String(statement.interestAndFees),
-    overduePrincipal: String(statement.overduePrincipal),
+    ...(isKnown && {
+      statementBalance: String(round2(statement.principal + statement.interestAndFees)),
+      statementCharges: String(statement.interestAndFees),
+      overduePrincipal: String(statement.overduePrincipal),
+    }),
     network: card.network,
     issuer: card.issuer ?? '',
     cardholderName: card.cardholderName ?? '',
@@ -178,8 +188,16 @@ const isPositive = (text: string) => inRange(text, 0.01, MAX_AMOUNT);
 const isWhole = (text: string, min: number, max: number) => /^\d+$/.test(text) && inRange(text, min, max);
 const holdsCardNumber = (text: string) => text.replace(/\D/g, '').length >= CARD_NUMBER_DIGITS;
 
-/** `card` is the one being edited, if any. */
-export function validateCardForm(values: CardFormValues, card?: CreditCard): FormErrors<CardFormValues> {
+/** What is owed today, as the user entered it. */
+const owedToday = ({ balance, balanceKind, creditLimit }: CardFormValues) =>
+  balanceKind === 'owed' ? Number(balance) : Number(creditLimit) - Number(balance);
+
+/** `card` is the one being edited, if any. A new card always asks for today's balance. */
+export function validateCardForm(
+  values: CardFormValues,
+  card?: CreditCard,
+  asksBalance = !card,
+): FormErrors<CardFormValues> {
   const errors: FormErrors<CardFormValues> = {};
 
   if (!values.name.trim()) errors.name = 'name';
@@ -192,15 +210,18 @@ export function validateCardForm(values: CardFormValues, card?: CreditCard): For
   if (dayOf(values.statementDay) === null) errors.statementDay = 'day';
   if (dayOf(values.paymentDueDay) === null) errors.paymentDueDay = 'day';
 
-  // A blank balance on a new card means nothing is due. On another statement of
-  // an existing card it is more likely forgotten, and would erase the debt.
-  const isAnotherStatement = !!card && values.closingDate !== card.statement.closingDate;
-  const balance = Number(values.statementBalance);
+  if (asksBalance && !inRange(values.balance, 0, MAX_AMOUNT)) errors.balance = 'today';
+
+  // Next to today's balance the statement is optional. Alone, on another statement of
+  // an existing card, a blank is more likely forgotten and would erase the debt.
+  const isAnotherStatement = !!card && !asksBalance && values.closingDate !== card.statement.closingDate;
+  const hasStatement = values.statementBalance !== '' || !asksBalance;
+  const balance = hasStatement ? Number(values.statementBalance) : owedToday(values);
   const principal = round2(balance - Number(values.statementCharges));
   if (isAnotherStatement && values.statementBalance === '' && !errors.statementDay) errors.statementBalance = 'balance';
   else if (!inRange(values.statementBalance || '0', 0, MAX_AMOUNT)) errors.statementBalance = 'balance';
-  else if (!(principal >= 0)) errors.statementCharges = 'chargesTooHigh';
-  else if (!(Number(values.overduePrincipal) <= principal)) errors.overduePrincipal = 'overdueTooHigh';
+  else if (Number(values.statementCharges) !== 0 && !(principal >= 0)) errors.statementCharges = 'chargesTooHigh';
+  else if (hasStatement && !(Number(values.overduePrincipal) <= principal)) errors.overduePrincipal = 'overdueTooHigh';
 
   if (values.expiry && !/^(0[1-9]|1[0-2])\/\d{2}$/.test(values.expiry)) errors.expiry = 'expiry';
   if (values.minimumPaymentPercent && !inRange(values.minimumPaymentPercent, 0.01, 100)) {
@@ -222,6 +243,8 @@ const feeOf = (type: FeeChoice, value: string): CardFee | null =>
 /** The request for a valid form. Loans have their own form and are left out. */
 export function formToDraft(values: CardFormValues): CreditCardDraft {
   const interestAndFees = Number(values.statementCharges);
+  const hasBalance = values.balance !== '';
+  const hasStatement = values.statementBalance !== '' || !hasBalance;
   return {
     name: values.name.trim(),
     network: values.network,
@@ -238,12 +261,20 @@ export function formToDraft(values: CardFormValues): CreditCardDraft {
     minimumPaymentShare: values.minimumPaymentPercent ? Number(values.minimumPaymentPercent) / 100 : undefined,
     lateFee: feeOf(values.lateFeeType, values.lateFeeValue),
     overLimitFee: feeOf(values.overLimitFeeType, values.overLimitFeeValue),
-    statement: {
-      closingDate: values.closingDate,
-      principal: round2(Number(values.statementBalance) - interestAndFees),
-      interestAndFees,
-      overduePrincipal: Number(values.overduePrincipal),
-    },
+    ...(hasStatement && {
+      statement: {
+        closingDate: values.closingDate,
+        principal: round2(Number(values.statementBalance) - interestAndFees),
+        interestAndFees,
+        overduePrincipal: Number(values.overduePrincipal),
+      },
+    }),
+    ...(hasBalance && {
+      balance: {
+        [values.balanceKind]: Number(values.balance),
+        ...(!hasStatement && values.statementCharges !== '' && { interestAndFees }),
+      },
+    }),
   };
 }
 
@@ -257,7 +288,7 @@ export function formToUpdate(values: CardFormValues, card: CreditCard): CreditCa
   // A patch cannot unset a field, so clearing the share sends the default itself.
   after.minimumPaymentShare ??= DEFAULT_MINIMUM_SHARE;
   const changed = (Object.keys(after) as (keyof CreditCardDraft)[]).filter(
-    (key) => JSON.stringify(after[key]) !== JSON.stringify(before[key]),
+    (key) => after[key] !== undefined && JSON.stringify(after[key]) !== JSON.stringify(before[key]),
   );
   return Object.fromEntries(changed.map((key) => [key, after[key]]));
 }

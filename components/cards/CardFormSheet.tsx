@@ -49,10 +49,10 @@ const expiryInput = (text: string) => {
   return all.length > 2 ? `${all.slice(0, 2)}/${all.slice(2)}` : all;
 };
 
-export type CardFormTarget = { mode: 'new' } | { mode: 'edit' | 'statement'; card: CreditCard };
+export type CardFormTarget = { mode: 'new' } | { mode: 'edit' | 'balance'; card: CreditCard };
 
 interface CardFormSheetProps {
-  /** What to edit, or null when closed. `statement` starts on the latest statement. */
+  /** What to edit, or null when closed. `balance` only asks for what the bank shows today. */
   target: CardFormTarget | null;
   isDark: boolean;
   onClose: () => void;
@@ -79,6 +79,8 @@ export function CardFormSheet({ target, isDark, onClose, onSaved }: CardFormShee
   const [errors, setErrors] = useState<FormErrors<CardFormValues>>({});
   const [showDetails, setShowDetails] = useState(false);
   const card = target && target.mode !== 'new' ? target.card : undefined;
+  const isEdit = target?.mode === 'edit';
+  const isBalance = target?.mode === 'balance';
 
   // Start clean each time the sheet opens.
   useEffect(() => {
@@ -93,12 +95,12 @@ export function CardFormSheet({ target, isDark, onClose, onSaved }: CardFormShee
   const update = (next: CardFormValues) => {
     setValues(next);
     // Once shown, messages follow the typing.
-    if (Object.keys(errors).length > 0) setErrors(validateCardForm(next, card));
+    if (Object.keys(errors).length > 0) setErrors(validateCardForm(next, card, !isEdit));
   };
 
   const handleSubmit = () => {
     if (save.isPending) return;
-    const found = validateCardForm(values, card);
+    const found = validateCardForm(values, card, !isEdit);
     setErrors(found);
     if (Object.keys(found).length > 0) {
       if (DETAIL_FIELDS.some((field) => found[field])) setShowDetails(true);
@@ -114,7 +116,7 @@ export function CardFormSheet({ target, isDark, onClose, onSaved }: CardFormShee
   };
 
   const field = (
-    name: Exclude<keyof CardFormValues, 'network' | 'color' | 'lateFeeType' | 'overLimitFeeType'>,
+    name: Exclude<keyof CardFormValues, 'network' | 'color' | 'balanceKind' | 'lateFeeType' | 'overLimitFeeType'>,
     clean: (text: string) => string = (text) => text,
   ) => ({
     value: values[name],
@@ -133,7 +135,7 @@ export function CardFormSheet({ target, isDark, onClose, onSaved }: CardFormShee
   return (
     <FormSheet
       visible={target !== null}
-      title={card ? t('cards.edit') : t('cards.add')}
+      title={isBalance ? t('cards.updateBalance') : isEdit ? t('cards.edit') : t('cards.add')}
       submitLabel={t('common.save')}
       submitting={save.isPending}
       error={save.isError ? t('cards.form.saveError') : undefined}
@@ -141,43 +143,79 @@ export function CardFormSheet({ target, isDark, onClose, onSaved }: CardFormShee
       onClose={onClose}
       onSubmit={handleSubmit}
     >
-      <FormField label={t('cards.form.name')} placeholder={t('cards.form.namePlaceholder')} maxLength={60} {...field('name')} />
-      <FormField
-        label={t('cards.form.lastFour')}
-        help={t('cards.form.noNumber')}
-        placeholder="0000"
-        keyboardType="number-pad"
-        maxLength={4}
-        {...field('lastFour', (text) => digits(text, 4))}
-      />
-      <FormField label={t('cards.form.creditLimit')} placeholder="0.00" {...amount} {...field('creditLimit', sanitizeDecimal)} />
-      <FormField label={t('cards.form.annualInterestRate')} placeholder="60" {...amount} {...field('annualInterestRate', sanitizeDecimal)} />
-      <View style={styles.pair}>
-        <View style={styles.half}>
+      {!isBalance && (
+        <>
+          <FormField label={t('cards.form.name')} placeholder={t('cards.form.namePlaceholder')} maxLength={60} {...field('name')} />
           <FormField
-            label={t('cards.form.statementDay')}
-            placeholder={t('cards.form.dayPlaceholder')}
+            label={t('cards.form.lastFour')}
+            help={t('cards.form.noNumber')}
+            placeholder="0000"
             keyboardType="number-pad"
-            {...field('statementDay')}
-            onChangeText={(text) => update(withStatementDay(values, digits(text, 2), today, card))}
+            maxLength={4}
+            {...field('lastFour', (text) => digits(text, 4))}
           />
-        </View>
-        <View style={styles.half}>
-          <FormField
-            label={t('cards.form.paymentDueDay')}
-            placeholder={t('cards.form.dayPlaceholder')}
-            keyboardType="number-pad"
-            {...field('paymentDueDay', (text) => digits(text, 2))}
-          />
-        </View>
-      </View>
+          <FormField label={t('cards.form.creditLimit')} placeholder="0.00" {...amount} {...field('creditLimit', sanitizeDecimal)} />
+          <FormField label={t('cards.form.annualInterestRate')} placeholder="60" {...amount} {...field('annualInterestRate', sanitizeDecimal)} />
+          <View style={styles.pair}>
+            <View style={styles.half}>
+              <FormField
+                label={t('cards.form.statementDay')}
+                placeholder={t('cards.form.dayPlaceholder')}
+                keyboardType="number-pad"
+                {...field('statementDay')}
+                onChangeText={(text) => update(withStatementDay(values, digits(text, 2), today, card))}
+              />
+            </View>
+            <View style={styles.half}>
+              <FormField
+                label={t('cards.form.paymentDueDay')}
+                placeholder={t('cards.form.dayPlaceholder')}
+                keyboardType="number-pad"
+                {...field('paymentDueDay', (text) => digits(text, 2))}
+              />
+            </View>
+          </View>
+        </>
+      )}
 
-      {closingDates.length > 0 && (
+      {!isEdit && (
+        <>
+          <ChoiceChips
+            label={t('cards.form.today')}
+            options={[
+              { value: 'owed', label: t('cards.form.owed') },
+              { value: 'available', label: t('cards.form.available') },
+            ]}
+            value={values.balanceKind}
+            onChange={(balanceKind) => update({ ...values, balanceKind })}
+            isDark={isDark}
+          />
+          <FormField
+            label={t(values.balanceKind === 'owed' ? 'cards.form.owedToday' : 'cards.form.availableToday')}
+            help={t('cards.form.todayHelp')}
+            placeholder="0.00"
+            {...amount}
+            {...field('balance', sanitizeDecimal)}
+          />
+          {closingDates.length > 0 && (
+            <FormField
+              label={t('cards.form.balanceAtClosing', { date: dayLabel(values.closingDate) })}
+              help={t('cards.form.balanceAtClosingHelp')}
+              placeholder="0.00"
+              {...amount}
+              {...field('statementBalance', sanitizeDecimal)}
+            />
+          )}
+          <FormField label={t('cards.form.chargesOptional')} placeholder="0.00" {...amount} {...field('statementCharges', sanitizeDecimal)} />
+        </>
+      )}
+
+      {isEdit && closingDates.length > 0 && (
         <>
           <View>
             <Text style={[styles.section, { color: c.ink }]}>{t('cards.form.statement')}</Text>
             <Text style={[styles.help, { color: c.dim }]}>
-              {card ? t('cards.form.statementEditHelp') : t('cards.form.statementHelp')}
+              {t('cards.form.statementEditHelp')}
             </Text>
           </View>
           <ChoiceChips
@@ -192,9 +230,11 @@ export function CardFormSheet({ target, isDark, onClose, onSaved }: CardFormShee
         </>
       )}
 
-      <Pressable onPress={() => setShowDetails(!showDetails)} role="button" aria-expanded={showDetails} style={styles.more}>
-        <Text style={[styles.moreText, { color: c.accent }]}>{t('cards.form.moreDetails')} {showDetails ? '−' : '+'}</Text>
-      </Pressable>
+      {!isBalance && (
+        <Pressable onPress={() => setShowDetails(!showDetails)} role="button" aria-expanded={showDetails} style={styles.more}>
+          <Text style={[styles.moreText, { color: c.accent }]}>{t('cards.form.moreDetails')} {showDetails ? '−' : '+'}</Text>
+        </Pressable>
+      )}
 
       {showDetails && (
         <>
@@ -218,7 +258,7 @@ export function CardFormSheet({ target, isDark, onClose, onSaved }: CardFormShee
             onChange={(color) => update({ ...values, color })}
             isDark={isDark}
           />
-          {closingDates.length > 0 && (
+          {closingDates.length > 0 && values.statementBalance !== '' && (
             <FormField label={t('cards.form.overduePrincipal')} placeholder="0.00" {...amount} {...field('overduePrincipal', sanitizeDecimal)} />
           )}
           <FormField

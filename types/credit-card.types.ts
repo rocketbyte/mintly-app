@@ -30,6 +30,14 @@ export interface CardLoan {
   paymentsBilled: number;
 }
 
+/** What the bank shows today: either what is owed or what is left to spend. */
+export interface CardBalanceInput {
+  owed?: number;
+  available?: number;
+  /** The part that is interest and fees, when the statement is not sent. */
+  interestAndFees?: number;
+}
+
 /** Everything the user enters about a card. Never the full number, code or PIN. */
 export interface CreditCardDraft {
   name: string;
@@ -50,7 +58,9 @@ export interface CreditCardDraft {
   minimumPaymentShare?: number;
   lateFee?: CardFee | null;
   overLimitFee?: CardFee | null;
-  statement: CardStatement;
+  /** The latest statement; optional when `balance` is sent. */
+  statement?: CardStatement;
+  balance?: CardBalanceInput;
   loans?: CardLoan[];
 }
 
@@ -96,8 +106,11 @@ export interface CreditCardStatus {
   }[];
 }
 
-export interface CreditCard extends CreditCardDraft {
+export interface CreditCard extends Omit<CreditCardDraft, 'balance'> {
   id: string;
+  statement: CardStatement;
+  /** The last balance entered; null when the card starts from its statement. */
+  balance: { asOf: string; owed: number; isStatementKnown: boolean } | null;
   minimumPaymentShare: number;
   loans: CardLoan[];
   status: CreditCardStatus;

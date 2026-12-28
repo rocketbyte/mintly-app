@@ -18,7 +18,7 @@ import type { CreditCard } from '@/types';
 
 const TODAY = '2026-05-20';
 
-/** The six fields a new card needs, as typed. */
+/** The seven fields a new card needs, as typed. */
 const required = (over: Partial<CardFormValues> = {}): CardFormValues => ({
   ...withStatementDay(emptyCardForm(), '10', TODAY),
   name: ' Everyday ',
@@ -26,6 +26,7 @@ const required = (over: Partial<CardFormValues> = {}): CardFormValues => ({
   creditLimit: '100000',
   annualInterestRate: '60',
   paymentDueDay: '5',
+  balance: '27500',
   ...over,
 });
 
@@ -49,7 +50,7 @@ const card = {
   loans: [{ name: 'Fridge', amount: 12000, annualRate: 0, payments: 12, paymentsBilled: 3 }],
 } as unknown as CreditCard;
 
-test('the required fields alone make a card with nothing due on its last statement', () => {
+test('the terms and the balance of today are enough for a card', () => {
   const values = required();
   assert.deepEqual(validateCardForm(values), {});
   assert.deepEqual(JSON.parse(JSON.stringify(formToDraft(values))), {
@@ -66,13 +67,13 @@ test('the required fields alone make a card with nothing due on its last stateme
     paymentDueDay: 5,
     lateFee: null,
     overLimitFee: null,
-    statement: { closingDate: '2026-05-10', principal: 0, interestAndFees: 0, overduePrincipal: 0 },
+    balance: { owed: 27500 },
   });
 });
 
 test('each required field is asked for, and nothing else is', () => {
   assert.deepEqual(Object.keys(validateCardForm(emptyCardForm())).sort(), [
-    'annualInterestRate', 'creditLimit', 'lastFour', 'name', 'paymentDueDay', 'statementDay',
+    'annualInterestRate', 'balance', 'creditLimit', 'lastFour', 'name', 'paymentDueDay', 'statementDay',
   ]);
 });
 
@@ -81,6 +82,40 @@ test('the printed balance is split into principal and charges, to the cent', () 
   assert.deepEqual(draft.statement, {
     closingDate: '2026-05-10', principal: 99.8, interestAndFees: 0.3, overduePrincipal: 20,
   });
+});
+
+test('today is sent as owed or available, with the statement when it is known', () => {
+  const sent = (over: Partial<CardFormValues>) => {
+    const { balance, statement } = formToDraft(required(over));
+    return { balance, statement };
+  };
+  assert.deepEqual(sent({ balance: '22500', balanceKind: 'available', statementCharges: '1000' }), {
+    balance: { available: 22500, interestAndFees: 1000 },
+    statement: undefined,
+  });
+  assert.deepEqual(sent({ statementBalance: '21000', statementCharges: '1000' }), {
+    balance: { owed: 27500 },
+    statement: { closingDate: '2026-05-10', principal: 20000, interestAndFees: 1000, overduePrincipal: 0 },
+  });
+});
+
+test('updating the balance of a card sends only that', () => {
+  const values = { ...withClosingDate(cardToForm(card), '2026-05-10', card), balance: '0' };
+  assert.deepEqual(validateCardForm(values, card, true), {});
+  assert.deepEqual(formToUpdate(values, card), { balance: { owed: 0 } });
+  assert.deepEqual(validateCardForm({ ...values, balance: '' }, card, true), { balance: 'today' });
+});
+
+test('a card that only knows its balance does not show a statement of 0', () => {
+  const fromBalance = {
+    ...card,
+    statement: { closingDate: '2026-05-10', principal: 0, interestAndFees: 0, overduePrincipal: 0 },
+    balance: { asOf: '2026-05-20T12:00:00Z', owed: 27500, isStatementKnown: false },
+  } as CreditCard;
+  const values = cardToForm(fromBalance);
+  assert.equal(values.statementBalance, '');
+  assert.deepEqual(validateCardForm(values, fromBalance), {});
+  assert.deepEqual(formToUpdate({ ...values, name: 'Travel' }, fromBalance), { name: 'Travel' });
 });
 
 test('optional details map to the contract', () => {
@@ -117,6 +152,10 @@ test('wrong values are named before anything is sent', () => {
   assert.deepEqual(errors({ expiry: '13/29' }), { expiry: 'expiry' });
   assert.deepEqual(errors({ minimumPaymentPercent: '0' }), { minimumPaymentPercent: 'share' });
   assert.deepEqual(errors({ statementBalance: '10', statementCharges: '11' }), { statementCharges: 'chargesTooHigh' });
+  assert.deepEqual(errors({ balance: '10', statementCharges: '11' }), { statementCharges: 'chargesTooHigh' });
+  assert.deepEqual(errors({ balance: '99990', balanceKind: 'available', statementCharges: '11' }), {
+    statementCharges: 'chargesTooHigh',
+  });
   assert.deepEqual(errors({ statementBalance: '10', overduePrincipal: '11' }), { overduePrincipal: 'overdueTooHigh' });
   assert.deepEqual(errors({ lateFeeType: 'rate' }), { lateFeeValue: 'positive' });
 });
