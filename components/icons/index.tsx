@@ -8,7 +8,8 @@ const PATHS = {
   home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
   activity: 'M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01',
   plan: 'M12 3a9 9 0 1 0 9 9h-9z|M16 3.5A9 9 0 0 1 20.5 8H16z',
-  assistant: 'M12 4l1.9 5.1L19 11l-5.1 1.9L12 18l-1.9-5.1L5 11l5.1-1.9z|M19 3v4M17 5h4M5 17v3M3.5 18.5h3',
+  /** Mintly's mint leaf. */
+  leaf: 'M6 17.5C3.5 9.5 9.5 4 20.5 4 20.5 15 14 20.5 6 17.5z|M3.5 20.5L14.5 9.5',
   bell: 'M6 9a6 6 0 0 1 12 0c0 6 2.5 8 2.5 8h-17S6 15 6 9z|M10 20.5a2.2 2.2 0 0 0 4 0',
   settings:
     'M4 7h9M17 7h3M4 17h3M11 17h9|M15 4.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4zM9 14.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4z',
@@ -108,13 +109,15 @@ export const GoogleIcon = ({ size = 18 }: { size?: number }) => (
   </Svg>
 );
 
-/** The app's own mark. */
+/** The app's own mark: a mint leaf with its vein. */
 export function Logo({ size = 28 }: { size?: number }) {
   const theme = useTheme();
   return (
     <Svg width={size} height={size} viewBox="0 0 28 28" aria-hidden>
       <Rect width={28} height={28} rx={9} fill={theme.accentFill} />
-      <Path d="M14 6.5l2 5.5 5.5 2-5.5 2-2 5.5-2-5.5-5.5-2 5.5-2z" fill={theme.onAccent} />
+      <Path d="M7.2 18.8C5 11 10.5 6.5 21.5 6.5 21.5 17.5 16 22 7.2 18.8z" fill={theme.onAccent} />
+      <Path d="M5.8 22.2L17 11" stroke={theme.onAccent} strokeWidth={1.8} strokeLinecap="round" />
+      <Path d="M8.8 19.2L17 11" stroke={theme.accentFill} strokeWidth={1.6} strokeLinecap="round" />
     </Svg>
   );
 }

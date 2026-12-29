@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { Button, ErrorState } from '@/components/primitives';
+import { space } from '@/constants/theme';
 import { useMe } from '@/hooks/use-me';
 import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
@@ -16,12 +17,14 @@ export function LaunchError() {
   if (authStatus !== AuthStatus.Authenticated || me.data || !me.isError) return null;
   return (
     <View role="main" style={[styles.fill, { backgroundColor: theme.bg }]}>
+      <View>
       <ErrorState title={t('bootstrap.error')} error={me.error} onRetry={() => void me.refetch()} />
       <Button kind="quiet" label={t('nav.signOut')} onPress={() => void signOut()} />
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  fill: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
+  fill: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', padding: space.xl },
 });

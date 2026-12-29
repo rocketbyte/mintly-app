@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Link, usePathname, type Href } from 'expo-router';
+import { Link, usePathname } from 'expo-router';
 import { Icon, Logo, type IconName } from '@/components/icons';
 import { Text } from '@/components/primitives';
 import { WalletSwitcher } from '@/components/WalletSwitcher';
@@ -7,28 +7,10 @@ import { radius, space } from '@/constants/theme';
 import { useUnreadAlerts } from '@/hooks/use-insights';
 import { useUpdateTheme } from '@/hooks/use-theme';
 import { useTheme } from '@/lib/theme';
-import { useTranslation, type TranslationKey } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n';
+import { leaveUnsaved } from '@/lib/unsaved';
 import { useAppStore } from '@/store';
-
-interface Entry {
-  href: Href;
-  path: string;
-  icon: IconName;
-  label: TranslationKey;
-}
-
-const MAIN: Entry[] = [
-  { href: '/(tabs)', path: '/', icon: 'home', label: 'nav.dashboard' },
-  { href: '/transactions', path: '/transactions', icon: 'activity', label: 'nav.transactions' },
-  { href: '/analysis', path: '/analysis', icon: 'chart', label: 'nav.analysis' },
-  { href: '/cards', path: '/cards', icon: 'card', label: 'nav.cards' },
-  { href: '/chat', path: '/chat', icon: 'assistant', label: 'nav.assistant' },
-  { href: '/alerts', path: '/alerts', icon: 'bell', label: 'nav.alerts' },
-];
-const MORE: Entry[] = [
-  { href: '/budget', path: '/budget', icon: 'plan', label: 'nav.plan' },
-  { href: '/settings', path: '/settings', icon: 'settings', label: 'nav.settings' },
-];
+import { DESTINATIONS, type Destination } from './destinations';
 
 /** The menu beside every page on desktop web. */
 export function Sidebar() {
@@ -51,25 +33,22 @@ export function Sidebar() {
         <WalletSwitcher />
       </View>
       <View style={styles.main}>
-        {MAIN.map((entry) => (
-          <NavLink key={entry.label} entry={entry} count={entry.path === '/alerts' ? unread : 0} />
+        {DESTINATIONS.map((entry) => (
+          <NavLink key={entry.path} entry={entry} count={entry.path === '/alerts' ? unread : 0} />
         ))}
       </View>
-      {MORE.map((entry) => (
-        <NavLink key={entry.label} entry={entry} />
-      ))}
       <Action
         icon={theme.dark ? 'sun' : 'moon'}
         label={t(theme.dark ? 'nav.lightMode' : 'nav.darkMode')}
         onPress={() => updateTheme.mutate(theme.dark ? 'light' : 'dark')}
       />
-      <Action icon="signOut" label={t('nav.signOut')} onPress={() => void signOut()} />
+      <Action icon="signOut" label={t('nav.signOut')} onPress={() => leaveUnsaved(t, () => void signOut())} />
     </View>
   );
 }
 
 /** The entry of the current section is highlighted and leads nowhere new. */
-function NavLink({ entry, count = 0 }: { entry: Entry; count?: number }) {
+function NavLink({ entry, count = 0 }: { entry: Destination; count?: number }) {
   const theme = useTheme();
   const { t } = useTranslation();
   const pathname = usePathname();
@@ -80,7 +59,6 @@ function NavLink({ entry, count = 0 }: { entry: Entry; count?: number }) {
       href={entry.href}
       push
       asChild
-      aria-label={count > 0 ? t('nav.alertsUnread', { count }) : undefined}
       style={[styles.item, { backgroundColor: isOn ? theme.accentTint : 'transparent' }]}
     >
       <Pressable
@@ -94,7 +72,7 @@ function NavLink({ entry, count = 0 }: { entry: Entry; count?: number }) {
           {t(entry.label)}
         </Text>
         {count > 0 && (
-          <View style={[styles.count, { backgroundColor: theme.dangerFill }]}>
+          <View role="img" aria-label={t('nav.unread', { count })} style={[styles.count, { backgroundColor: theme.dangerFill }]}>
             <Text size="caption" weight="bold" tone="onAccent">
               {count}
             </Text>

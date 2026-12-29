@@ -1,7 +1,7 @@
 # restore-friendly-design
 
 **Depends on** `raise-production-quality`: this change keeps its foundation and changes how it looks.
-Archive that change first: it creates the `insights-experience` spec that this one modifies.
+Archive that change first: it creates the `insights-experience` and `app-quality` specs that this one modifies.
 
 ## Why
 `raise-production-quality` fixed how the app works, but its redesign lost what people liked:
@@ -32,6 +32,7 @@ lint and checks. Do not go back to the old code to restore a look; build it from
 ## Impacted capabilities
 - `theming-and-layout`, `insights-experience` (MODIFIED and ADDED)
 - `budget-management`, `chat-experience` (ADDED)
+- `app-quality` (MODIFIED): Home shows its figures after one request; the blocks brought back may need one each
 
 ## Out of scope
 - Any change to the server. Every figure here already comes from the current API.

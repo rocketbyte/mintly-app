@@ -32,6 +32,9 @@ export interface ChatSlice {
   messages: ChatMessage[];
   /** The answer still arriving; null when there is none. */
   streamingMessageId: string | null;
+  /** What is written and not sent, here or brought from another page. */
+  chatDraft: string;
+  setChatDraft: (text: string) => void;
   sendMessage: (text: string) => void;
   /** Asks again the question that an incomplete answer belongs to. */
   retryMessage: (answerId: string) => void;
@@ -64,7 +67,7 @@ export interface UiSlice {
    */
   language: Language;
   setLanguage: (language: Language) => void;
-  /** Selected window of Analysis and the desktop dashboard, by name (see `usePeriod` for its dates). */
+  /** Selected window of Home, the dashboard and Analysis, by name (see `usePeriod` for its dates). */
   dashboardPeriodKey: PeriodKey;
   setDashboardPeriodKey: (key: PeriodKey) => void;
   transactionFilters: TransactionFilters;

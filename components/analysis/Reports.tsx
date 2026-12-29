@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
 import { router } from 'expo-router';
+import { Logo } from '@/components/icons';
 import { Button, Card, Loading, Skeleton, Text } from '@/components/primitives';
 import { RichText } from '@/components/RichText';
-import { useCanRunReports, useLatestMonthlyNote, useLatestReport, useRunMonthlyNote, useRunReport } from '@/hooks/use-reports';
+import { useLatestMonthlyNote, useLatestReport, useRewriteNote, useRewriteReport } from '@/hooks/use-reports';
 import { useToday } from '@/hooks/use-today';
 import { errorMessage } from '@/lib/api-error';
 import { useTranslation, type TranslationKey } from '@/lib/i18n';
-import { addDays, formatLongDay, formatMonth } from '@/lib/period';
+import { formatLongDay, formatMonth } from '@/lib/period';
 
 interface ReportCardProps {
   title: string;
@@ -16,16 +17,17 @@ interface ReportCardProps {
   problem: TranslationKey | null;
 }
 
+/** On the surface of what Mintly writes. */
 function ReportCard({ title, query, children, action, problem }: ReportCardProps) {
   const { t } = useTranslation();
   return (
-    <Card title={title}>
+    <Card mint title={title} start={<Logo size={24} />}>
       {query.isError ? (
         <>
           <Text tone="dim" role="alert">
             {errorMessage(query.error, t)}
           </Text>
-          <Button kind="secondary" icon="refresh" label={t('common.retry')} onPress={() => void query.refetch()} />
+          <Button kind="quiet" icon="refresh" label={t('common.retry')} onPress={() => void query.refetch()} />
         </>
       ) : query.isPending ? (
         <Loading>
@@ -49,12 +51,8 @@ function ReportCard({ title, query, children, action, problem }: ReportCardProps
 export function MonthlyNote() {
   const { t, language } = useTranslation();
   const query = useLatestMonthlyNote();
-  const canRun = useCanRunReports();
-  const { run, isRunning, problem } = useRunMonthlyNote();
-  const today = useToday();
-  const [year, month] = today.split('-').map(Number);
   const note = query.data;
-  const isThisMonth = note?.year === year && note.month === month;
+  const { canRun, rewrite, isRunning, problem } = useRewriteNote(note);
 
   return (
     <ReportCard
@@ -64,11 +62,11 @@ export function MonthlyNote() {
       action={
         canRun && (
           <Button
-            kind="secondary"
+            kind="quiet"
             icon="refresh"
             label={t('analysis.regenNote')}
             busy={isRunning}
-            onPress={() => run({ year, month, prevGeneratedAt: isThisMonth ? note.generatedAt : undefined })}
+            onPress={rewrite}
           />
         )
       }
@@ -91,11 +89,9 @@ export function MonthlyNote() {
 export function DailyReport() {
   const { t, language } = useTranslation();
   const query = useLatestReport();
-  const canRun = useCanRunReports();
-  const { run, isRunning, problem } = useRunReport();
   const today = useToday();
   const report = query.data;
-  const yesterday = addDays(today, -1);
+  const { canRun, rewrite, isRunning, problem } = useRewriteReport(report);
 
   return (
     <ReportCard
@@ -105,16 +101,11 @@ export function DailyReport() {
       action={
         canRun && (
           <Button
-            kind="secondary"
+            kind="quiet"
             icon="refresh"
             label={t('analysis.regenReport')}
             busy={isRunning}
-            onPress={() =>
-              run({
-                analysisDate: yesterday,
-                prevGeneratedAt: report?.analysisDate === yesterday ? report.generatedAt : undefined,
-              })
-            }
+            onPress={rewrite}
           />
         )
       }
@@ -129,7 +120,6 @@ export function DailyReport() {
             kind="quiet"
             label={t('analysis.openReport')}
             onPress={() => router.push({ pathname: '/analysis/[id]', params: { id: report.id } })}
-            style={{ alignSelf: 'flex-start' }}
           />
         </>
       ) : (

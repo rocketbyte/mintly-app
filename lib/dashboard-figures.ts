@@ -138,6 +138,9 @@ export function budgetFill(
   return { percent, isOver: percent >= 100 };
 }
 
+/** The budget minus what was spent, in cents: below zero once it is passed. */
+export const leftOf = (total: number, spent: number): number => (Math.round(total * 100) - Math.round(spent * 100)) / 100;
+
 export interface CategoryRow {
   category: CategoryKey;
   spent: number;

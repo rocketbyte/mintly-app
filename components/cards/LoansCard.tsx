@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button, Card, IconButton, ListRow, Text } from '@/components/primitives';
-import { space } from '@/constants/theme';
+import { CARD_PADDING } from '@/constants/theme';
 import { useSaveCreditCard } from '@/hooks/use-credit-cards';
 import { useMoney } from '@/hooks/use-money';
 import { errorMessage } from '@/lib/api-error';
@@ -72,5 +72,5 @@ export function LoansCard({ card, canEdit }: { card: CreditCard; canEdit: boolea
 
 const styles = StyleSheet.create({
   // The rows bring their own space at the sides.
-  list: { marginHorizontal: -space.lg },
+  list: { marginHorizontal: -CARD_PADDING },
 });

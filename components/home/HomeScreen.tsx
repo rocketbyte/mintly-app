@@ -1,7 +1,9 @@
+import { lazy, Suspense } from 'react';
 import { View } from 'react-native';
-import { router } from 'expo-router';
 import { ConnectGmail } from '@/components/ConnectGmail';
+import { PeriodSelect } from '@/components/PeriodSelect';
 import { Button, Card, EmptyState, ErrorState, Loading, Screen, Skeleton, Text } from '@/components/primitives';
+import { WhenNear } from '@/components/WhenNear';
 import { space } from '@/constants/theme';
 import { googleAddress } from '@/hooks/use-connect-gmail';
 import { useDashboardData } from '@/hooks/use-dashboard-data';
@@ -10,47 +12,64 @@ import { useWalletContext } from '@/hooks/use-wallets';
 import { useTranslation } from '@/lib/i18n';
 import { useAppStore } from '@/store';
 import { BalanceCard } from './BalanceCard';
-import { CardsCard, ChangesCard, MonthlyNoteCard, OtherCurrenciesCard, RecentCard, TodayCard, UpcomingCard } from './blocks';
+import { OtherCurrenciesCard, PaymentLine, RecentCard, UpcomingCard, useUrgentPayment, WhereCard } from './blocks';
 import { HomeHeader } from './HomeHeader';
+import { SpentCard, type Loaded } from './SpentCard';
 
-/** "How am I doing?" on a phone: this month, one block after another, the most important first. */
+// They come near only after the first screen, and so does their code.
+const NoteCard = lazy(async () => ({ default: (await import('./mintly')).NoteCard }));
+const SuggestionsCard = lazy(async () => ({ default: (await import('./mintly')).SuggestionsCard }));
+
+/** "How am I doing?" on a phone: one block after another, the most important first. */
 export function HomeScreen() {
   const { t } = useTranslation();
-  const { insights, summary, figures, isNew } = useDashboardData('thisMonth');
-
-  if (!summary || !figures) {
-    return (
-      <Screen header={<HomeHeader />}>
-        {insights.isError ? (
-          <ErrorState title={t('home.loadError')} error={insights.error} onRetry={() => void insights.refetch()} />
-        ) : (
-          <HomeSkeleton />
-        )}
-      </Screen>
-    );
-  }
-
-  if (isNew) {
-    return (
-      <Screen header={<HomeHeader />}>
-        <Welcome />
-      </Screen>
-    );
-  }
+  const periodKey = useAppStore((s) => s.dashboardPeriodKey);
+  const setPeriodKey = useAppStore((s) => s.setDashboardPeriodKey);
+  const { insights, summary, figures, isNew } = useDashboardData(periodKey);
 
   return (
-    <Screen header={<HomeHeader />}>
+    <Screen header={<HomeHeader />} adds={!isNew}>
+      {summary && isNew ? (
+        <Welcome />
+      ) : (
+        <>
+          <PeriodSelect isTitle value={periodKey} onChange={setPeriodKey} />
+          {summary && figures ? (
+            <Blocks summary={summary} figures={figures} />
+          ) : insights.isError ? (
+            <ErrorState title={t('home.loadError')} error={insights.error} onRetry={() => void insights.refetch()} />
+          ) : (
+            <HomeSkeleton />
+          )}
+        </>
+      )}
+    </Screen>
+  );
+}
+
+function Blocks({ summary, figures }: Loaded) {
+  const urgent = useUrgentPayment(summary);
+  return (
+    <>
       <LinkGmailCard />
+      {urgent && <PaymentLine payment={urgent} />}
+      <SpentCard summary={summary} figures={figures} />
       <BalanceCard summary={summary} figures={figures} />
       <OtherCurrenciesCard summary={summary} />
-      <TodayCard summary={summary} />
-      <UpcomingCard summary={summary} />
-      <ChangesCard summary={summary} />
-      <CardsCard summary={summary} />
+      <WhenNear>
+        <Suspense fallback={null}>
+          <NoteCard summary={summary} />
+        </Suspense>
+      </WhenNear>
+      <WhereCard summary={summary} />
+      <WhenNear>
+        <Suspense fallback={null}>
+          <SuggestionsCard />
+        </Suspense>
+      </WhenNear>
+      <UpcomingCard summary={summary} urgent={urgent} />
       <RecentCard summary={summary} />
-      <MonthlyNoteCard />
-      <Button kind="secondary" icon="chart" label={t('home.openAnalysis')} onPress={() => router.push('/analysis')} />
-    </Screen>
+    </>
   );
 }
 
@@ -60,10 +79,10 @@ export function Welcome() {
   const { isReadOnly } = useWalletContext();
   const { data: gmail } = useGmailStatus();
   const openSheet = useAppStore((s) => s.openTransactionSheet);
-  if (isReadOnly) return <EmptyState icon="wallet" title={t('home.emptyTitle')}>{t('home.emptyMember')}</EmptyState>;
+  if (isReadOnly) return <EmptyState title={t('home.emptyTitle')}>{t('home.emptyMember')}</EmptyState>;
   return (
     <Card>
-      <EmptyState icon="wallet" title={t('home.emptyTitle')}>
+      <EmptyState title={t('home.emptyTitle')}>
         {t(gmail?.isActive ? 'home.emptyLinked' : 'home.emptyBody')}
       </EmptyState>
       <View style={{ gap: space.md }}>

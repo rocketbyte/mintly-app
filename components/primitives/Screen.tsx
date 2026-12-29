@@ -3,7 +3,9 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 're
 import type { Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRefreshControl } from '@/components/AppRefreshControl';
-import { PAGE_WIDTH, space } from '@/constants/theme';
+import { ADD_SPACE, AddButton } from '@/components/navigation/AddButton';
+import { PAGE_WIDTH, space, WIDE_PAGE_WIDTH } from '@/constants/theme';
+import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { goBack } from '@/lib/navigation';
 import { useTheme } from '@/lib/theme';
 import { useTranslation } from '@/lib/i18n';
@@ -39,38 +41,75 @@ interface ScreenProps {
   actions?: ReactNode;
   /** The content scrolls by itself, as a list does. */
   fixed?: boolean;
+  /** The round button that adds a transaction, and room for it under the content. */
+  adds?: boolean;
+  /** Two columns side by side where they fit. */
+  wide?: boolean;
+  /** Nothing in it can take the focus, so the page itself does: the keyboard can then scroll it. */
+  readOnly?: boolean;
   /** Always in view under the content. */
   footer?: ReactNode;
   children: ReactNode;
 }
 
 /** The frame of every page: safe areas, header, width and scrolling. */
-export function Screen({ header, title = '', parent, actions, fixed, footer, children }: ScreenProps) {
+export function Screen({ header, title = '', parent, actions, fixed, adds, wide, readOnly, footer, children }: ScreenProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const refreshControl = useRefreshControl();
+  const width = [styles.width, wide && styles.wide];
   return (
     <KeyboardAvoidingView
       role="main"
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       style={[styles.screen, { backgroundColor: theme.bg, paddingTop: insets.top }]}
     >
-      <View style={styles.width}>{header ?? <PageHeader title={title} parent={parent} actions={actions} />}</View>
+      <View style={width}>{header ?? <PageHeader title={title} parent={parent} actions={actions} />}</View>
       {fixed ? (
-        <View style={[styles.width, styles.fixed]}>{children}</View>
+        <View style={[width, styles.fixed]}>{children}</View>
       ) : (
-        <ScrollView refreshControl={refreshControl} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
-          <View style={[styles.width, styles.content, { paddingBottom: space.xxl + (parent ? insets.bottom : 0) }]}>{children}</View>
+        <ScrollView
+          refreshControl={refreshControl}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.scroll}
+          {...(readOnly && { tabIndex: 0 })}
+        >
+          <View style={[width, styles.content, { paddingBottom: (adds ? ADD_SPACE : space.xxl) + (parent ? insets.bottom : 0) }]}>{children}</View>
         </ScrollView>
       )}
-      {footer && <View style={[styles.width, { paddingBottom: parent ? insets.bottom : 0 }]}>{footer}</View>}
+      {footer && <View style={[width, { paddingBottom: parent ? insets.bottom : 0 }]}>{footer}</View>}
+      {adds && <AddButton />}
     </KeyboardAvoidingView>
   );
 }
 
+/** Two columns of blocks on a desktop; elsewhere one, the wide one first. */
+export function Columns({ wide, narrow }: { wide: ReactNode; narrow: ReactNode }) {
+  const { isDesktop } = useBreakpoint();
+  if (!isDesktop) {
+    return (
+      <>
+        {wide}
+        {narrow}
+      </>
+    );
+  }
+  return (
+    <View style={styles.columns}>
+      <View style={[styles.column, styles.wideColumn]}>{wide}</View>
+      <View style={[styles.column, styles.narrowColumn]}>{narrow}</View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: space.lg },
+  column: { minWidth: 0, gap: space.md },
+  wideColumn: { flex: 3 },
+  narrowColumn: { flex: 2 },
   screen: { flex: 1 },
   width: { width: '100%', maxWidth: PAGE_WIDTH, alignSelf: 'center' },
+  wide: { maxWidth: WIDE_PAGE_WIDTH },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -83,5 +122,5 @@ const styles = StyleSheet.create({
   title: { flex: 1, minWidth: 0 },
   fixed: { flex: 1 },
   scroll: { flexGrow: 1 },
-  content: { gap: space.lg, paddingHorizontal: space.lg, paddingTop: space.xs },
+  content: { gap: space.md, paddingHorizontal: space.lg, paddingTop: space.xs },
 });

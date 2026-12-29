@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { useIsAdmin, useSessionReady } from '@/hooks/use-me';
+import { useToday } from '@/hooks/use-today';
 import { useWalletContext } from '@/hooks/use-wallets';
 import type { TranslationKey } from '@/lib/i18n';
+import { addDays } from '@/lib/period';
 import { analysisKeys } from '@/lib/query-keys';
 import {
   getAnalysisById,
@@ -10,6 +12,7 @@ import {
   runAndPollAnalysis,
   runAndPollMonthly,
 } from '@/services/analysis.service';
+import type { MonthlyAnalysis, TransactionAnalysis } from '@/types/analysis.types';
 
 /** The assistant's report about one day; null before the first one. */
 export function useLatestReport() {
@@ -46,10 +49,35 @@ export function useCanRunReports(): boolean {
   return useIsAdmin() && !isReadOnly;
 }
 
+/** Writes this month's note again, for those who can. */
+export function useRewriteNote(note: MonthlyAnalysis | null | undefined) {
+  const [year, month] = useToday().split('-').map(Number);
+  const { run, isRunning, problem } = useRunMonthlyNote();
+  const isThisMonth = note?.year === year && note.month === month;
+  return {
+    canRun: useCanRunReports(),
+    rewrite: () => run({ year, month, prevGeneratedAt: isThisMonth ? note.generatedAt : undefined }),
+    isRunning,
+    problem,
+  };
+}
+
+/** Writes the report about yesterday again, for those who can. */
+export function useRewriteReport(report: TransactionAnalysis | null | undefined) {
+  const yesterday = addDays(useToday(), -1);
+  const { run, isRunning, problem } = useRunReport();
+  return {
+    canRun: useCanRunReports(),
+    rewrite: () => run({ analysisDate: yesterday, prevGeneratedAt: report?.analysisDate === yesterday ? report.generatedAt : undefined }),
+    isRunning,
+    problem,
+  };
+}
+
 /** Writes a day's report again and waits for it. */
 export const useRunReport = () => useRun(runAndPollAnalysis);
 /** Writes a month's note again and waits for it. */
-export const useRunMonthlyNote = () => useRun(runAndPollMonthly);
+const useRunMonthlyNote = () => useRun(runAndPollMonthly);
 
 type Outcome = { outcome: 'ready' | 'failed'; analysis: { id: string } } | { outcome: 'timeout' | 'forbidden' | 'error' };
 

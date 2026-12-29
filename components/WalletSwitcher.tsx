@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Icon } from '@/components/icons';
-import { Badge, ListRow, Sheet, Text } from '@/components/primitives';
+import { ListRow, Sheet, Text } from '@/components/primitives';
 import { radius, space, TOUCH } from '@/constants/theme';
 import { useWalletContext } from '@/hooks/use-wallets';
 import { useTheme } from '@/lib/theme';
+import { leaveUnsaved } from '@/lib/unsaved';
 import { useTranslation } from '@/lib/i18n';
 import type { Wallet } from '@/types';
 
@@ -49,19 +50,23 @@ export function WalletSwitcher() {
         <Icon name="down" size={16} tone="dim" />
       </Pressable>
       <Sheet visible={isOpen} onClose={() => setOpen(false)} title={t('wallet.switchWallet')}>
-        <View>
+        <View style={{ marginHorizontal: -space.lg }}>
           {wallets.map((wallet, index) => (
             <ListRow
               key={wallet.id}
               title={walletName(wallet)}
               detail={wallet.role === 'member' && wallet.ownerName ? t('wallet.sharedBy', { owner: wallet.ownerName }) : undefined}
               start={<Icon name="wallet" tone="dim" />}
-              end={<Badge kind={wallet.role === 'owner' ? 'good' : 'neutral'} label={t(`wallet.${wallet.role}`)} />}
+              end={
+                <Text size="label" tone="dim">
+                  {t(`wallet.${wallet.role}`)}
+                </Text>
+              }
               selected={wallet.id === activeWallet?.id}
               divided={index > 0}
               onPress={() => {
                 setOpen(false);
-                if (wallet.id !== activeWallet?.id) switchWallet(wallet.role === 'owner' ? null : wallet.id);
+                if (wallet.id !== activeWallet?.id) leaveUnsaved(t, () => switchWallet(wallet.role === 'owner' ? null : wallet.id));
               }}
             />
           ))}

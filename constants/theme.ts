@@ -2,7 +2,7 @@
 import { Platform } from 'react-native';
 
 const light = {
-  bg: '#F6F8F7',
+  bg: '#F2F8F5',
   card: '#FFFFFF',
   field: '#EDF2EF',
   track: '#E2E9E5',
@@ -18,8 +18,14 @@ const light = {
   warn: '#94610A',
   info: '#3268BD',
 
+  /** Bars, the chart and dots. Never under or as text: white on it is 4.35:1. */
+  accentSoft: '#0C8A62',
   accentTint: '#DFF2E9',
-  negBg: '#FAE7E8',
+  /** The surface of what Mintly writes, and its edge. */
+  mint: '#E7F5EE',
+  mintEdge: 'rgba(12,138,98,0.16)',
+  /** The share of the small categories together: greyer than any category, darker than the track. */
+  rest: '#A9B5AF',
   warnBg: '#F8EFDB',
   infoBg: '#E7EFFB',
 };
@@ -40,8 +46,11 @@ const dark: typeof light = {
   warn: '#C07E0D',
   info: '#5F8FD9',
 
+  accentSoft: '#3FBF8F',
   accentTint: '#10261E',
-  negBg: '#261314',
+  mint: '#10231C',
+  mintEdge: 'rgba(63,191,143,0.28)',
+  rest: '#55625C',
   warnBg: '#1F190C',
   infoBg: '#111B2B',
 };
@@ -51,7 +60,6 @@ const fixed = {
   accentFill: '#0B7956',
   dangerFill: '#C23339',
   onAccent: '#FFFFFF',
-  posFill: '#1FA05C',
   negFill: '#D25459',
   warnFill: '#C07E0D',
   backdrop: 'rgba(0,0,0,0.45)',
@@ -66,7 +74,9 @@ export type Theme = typeof lightTheme;
 export type Tone = 'ink' | 'dim' | 'accent' | 'pos' | 'neg' | 'warn' | 'info' | 'onAccent';
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
-export const radius = { control: 12, card: 20, full: 999 } as const;
+export const radius = { tile: 12, control: 14, card: 24, full: 999 } as const;
+/** What a card leaves around its content. */
+export const CARD_PADDING = 20;
 
 /** Browsers apply the reader's own text size to `rem` only; phones scale plain numbers themselves. */
 const text = (size: number): number => (Platform.OS === 'web' ? (`${size / 16}rem` as unknown as number) : size);
@@ -89,3 +99,5 @@ export const motion = { fast: 150, normal: 200, slow: 250 } as const;
 export const TOUCH = 44;
 /** Widest that text and forms get on a large screen. */
 export const PAGE_WIDTH = 720;
+/** Widest that a page of two columns gets. */
+export const WIDE_PAGE_WIDTH = 1240;

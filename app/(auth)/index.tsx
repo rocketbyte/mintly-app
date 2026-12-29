@@ -49,6 +49,7 @@ function SignInForm() {
         kind="secondary"
         start={<GoogleIcon size={18} />}
         label={t('auth.continueWithGoogle')}
+        style={styles.google}
         busy={form.busy === 'google'}
         disabled={form.busy === 'password'}
         onPress={form.withGoogle}
@@ -116,6 +117,7 @@ const styles = StyleSheet.create({
   space: { height: space.xxl * 3 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 56, paddingHorizontal: space.lg },
   heading: { gap: space.xs, paddingTop: space.lg },
+  google: { alignSelf: 'stretch', minHeight: 48 },
   or: { textAlign: 'center' },
   other: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.xs },
 });

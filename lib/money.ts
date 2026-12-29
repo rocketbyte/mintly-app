@@ -14,18 +14,25 @@ export interface MoneyOptions {
   sign?: boolean;
   /** Shortened, as in `RD$1.2M`. Only for charts, with the exact figure one tap away. */
   short?: boolean;
+  /** Without cents, for estimates and limits. Less than one unit keeps them. */
+  whole?: boolean;
 }
 
 const formatters = new Map<string, Intl.NumberFormat>();
 
-function formatter(language: Language, short: boolean): Intl.NumberFormat {
-  const key = `${language}${short}`;
+type Style = 'exact' | 'short' | 'whole';
+
+const STYLES: Record<Style, Intl.NumberFormatOptions> = {
+  exact: { minimumFractionDigits: 2, maximumFractionDigits: 2 },
+  short: { notation: 'compact', maximumFractionDigits: 1 },
+  whole: { maximumFractionDigits: 0 },
+};
+
+function formatter(language: Language, style: Style): Intl.NumberFormat {
+  const key = `${language}${style}`;
   let found = formatters.get(key);
   if (!found) {
-    found = new Intl.NumberFormat(
-      DATE_LOCALES[language],
-      short ? { notation: 'compact', maximumFractionDigits: 1 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 },
-    );
+    found = new Intl.NumberFormat(DATE_LOCALES[language], STYLES[style]);
     formatters.set(key, found);
   }
   return found;
@@ -35,7 +42,8 @@ export const currencySymbol = (currency: string, language: Language): string =>
   SYMBOLS[language][currency] ?? `${currency}\u00A0`;
 
 export function formatMoney(amount: number, currency: string, language: Language, options: MoneyOptions = {}): string {
-  const digits = formatter(language, options.short ?? false).format(Math.abs(amount));
+  const isWhole = options.whole && (Math.abs(amount) >= 1 || amount === 0);
+  const digits = formatter(language, options.short ? 'short' : isWhole ? 'whole' : 'exact').format(Math.abs(amount));
   const isZero = !/[1-9]/.test(digits);
   const sign = isZero ? '' : amount < 0 ? '−' : options.sign ? '+' : '';
   return `${sign}${currencySymbol(currency, language)}${digits}`;
@@ -70,5 +78,5 @@ export function parseAmount(text: string): number | null {
 
 /** An amount as the user would type it, for a field that already has a value. */
 export function amountToText(amount: number, language: Language): string {
-  return formatter(language, false).format(amount).replace(/[.,]00$/, '');
+  return formatter(language, 'exact').format(amount).replace(/[.,]00$/, '');
 }

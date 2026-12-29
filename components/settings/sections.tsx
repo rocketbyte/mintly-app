@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 import { ConnectGmail } from '@/components/ConnectGmail';
-import { Badge, Button, Card, IconButton, ListRow, Loading, Notice, Segmented, Skeleton, Text } from '@/components/primitives';
-import { space } from '@/constants/theme';
+import { Button, Card, IconButton, ListRow, Loading, Notice, Segmented, Skeleton, Text } from '@/components/primitives';
+import { CARD_PADDING } from '@/constants/theme';
 import { useDisconnectGmail } from '@/hooks/use-connect-gmail';
 import { isGmailBroken, useGmailStatus } from '@/hooks/use-gmail-status';
 import { useUpdateLanguage } from '@/hooks/use-language';
@@ -157,7 +157,7 @@ export function SendersSection() {
       ) : list.length === 0 ? (
         <Notice kind="warning">{t('senders.emptyWarning')}</Notice>
       ) : (
-        <View style={{ marginHorizontal: -space.lg }}>
+        <View style={{ marginHorizontal: -CARD_PADDING }}>
           {list.map(({ id, value, kind }, index) => (
             <ListRow
               key={id}
@@ -165,7 +165,9 @@ export function SendersSection() {
               divided={index > 0}
               end={
                 <>
-                  <Badge label={t(kind === 'domain' ? 'senders.kindDomain' : 'senders.kindAddress')} />
+                  <Text size="label" tone="dim">
+                    {t(kind === 'domain' ? 'senders.kindDomain' : 'senders.kindAddress')}
+                  </Text>
                   {!isReadOnly && (
                     <IconButton
                       icon="trash"

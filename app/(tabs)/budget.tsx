@@ -1,2 +1,5 @@
+import { lazyPage } from '@/components/LazyPage';
+
 export { PageError as ErrorBoundary } from '@/components/PageError';
-export { PlanScreen as default } from '@/components/plan/PlanScreen';
+
+export default lazyPage(async () => (await import('@/components/plan/PlanScreen')).PlanScreen);

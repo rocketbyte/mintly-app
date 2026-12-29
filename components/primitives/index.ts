@@ -5,6 +5,7 @@ export * from './Field';
 export * from './ListRow';
 export * from './Screen';
 export * from './Sheet';
+export * from './Slider';
 export * from './Stat';
 export * from './Status';
 export * from './Text';

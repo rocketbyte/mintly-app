@@ -1,11 +1,14 @@
-import { useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { Chip, ChipRow, EmptyState, ErrorState, Field, IconButton, Loading, PageHeader, Screen, Skeleton } from '@/components/primitives';
-import { space } from '@/constants/theme';
+import { useRef } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Logo } from '@/components/icons';
+import { Chip, ChipRow, EmptyState, ErrorState, Field, IconButton, Loading, PageHeader, Screen, Skeleton, Text } from '@/components/primitives';
+import { radius, space, TOUCH } from '@/constants/theme';
 import { useInsights, usePeriod } from '@/hooks/use-insights';
+import { useMe } from '@/hooks/use-me';
 import { useWalletContext, useWallets } from '@/hooks/use-wallets';
 import { chatSuggestions } from '@/lib/chat-suggestions';
 import { useCategoryLabel, useTranslation } from '@/lib/i18n';
+import { useTheme } from '@/lib/theme';
 import { useAppStore } from '@/store';
 import { MessageBubble } from './MessageBubble';
 
@@ -13,6 +16,14 @@ import { MessageBubble } from './MessageBubble';
 const MAX_LENGTH = 4000;
 /** Nearer to the end than this, new text keeps the end in view. */
 const NEAR_END = 120;
+
+/** Questions that the data of this month can answer. */
+function useQuestions(): { questions: string[]; isPending: boolean } {
+  const { t } = useTranslation();
+  const categoryLabel = useCategoryLabel();
+  const { data, isPending } = useInsights(usePeriod('thisMonth'));
+  return { questions: chatSuggestions(data, { t, categoryLabel }), isPending };
+}
 
 /** Questions about the wallet, and transactions told in words. */
 export function ChatScreen() {
@@ -41,7 +52,7 @@ export function ChatScreen() {
   if (isReadOnly) {
     return (
       <Screen title={t('nav.assistant')}>
-        <EmptyState icon="lock" title={t('chat.readOnlyTitle')}>
+        <EmptyState title={t('chat.readOnlyTitle')}>
           {t('chat.readOnlyBody')}
         </EmptyState>
       </Screen>
@@ -66,9 +77,7 @@ export function ChatScreen() {
         onLayout={showEnd}
       >
         {messages.length === 0 && (
-          <EmptyState icon="assistant" title={t('chat.emptyTitle')}>
-            {t('chat.emptyBody')}
-          </EmptyState>
+          <Greeting />
         )}
         {messages.map((message) => (
           <MessageBubble key={message.id} message={message} isStreaming={message.id === streamingId} />
@@ -83,15 +92,48 @@ export function ChatScreen() {
   );
 }
 
+/** Mintly speaks first: hello, and what it can be asked. */
+function Greeting() {
+  const theme = useTheme();
+  const { t } = useTranslation();
+  const me = useMe().data;
+  const name = me?.displayName?.trim().split(/\s+/)[0];
+  const sendMessage = useAppStore((s) => s.sendMessage);
+  const { questions, isPending } = useQuestions();
+  return (
+    <View style={styles.greeting}>
+      <Logo size={40} />
+      <Text size="title" weight="semibold" heading={2}>
+        {name ? t('chat.hello', { name }) : t('chat.helloNoName')}
+      </Text>
+      {questions.map((question) => (
+        <Pressable
+          key={question}
+          role="button"
+          onPress={() => sendMessage(question)}
+          style={({ pressed }) => [styles.question, { backgroundColor: pressed ? theme.accentTint : theme.mint, borderColor: theme.mintEdge }]}
+        >
+          <Text weight="medium" tone="accent">
+            {question}
+          </Text>
+        </Pressable>
+      ))}
+      {!isPending && <Text tone="dim">{t('chat.emptyBody')}</Text>}
+    </View>
+  );
+}
+
 function Composer({ onSend }: { onSend: () => void }) {
   const { t } = useTranslation();
-  const categoryLabel = useCategoryLabel();
   const isAnswering = useAppStore((s) => s.streamingMessageId !== null);
   const sendMessage = useAppStore((s) => s.sendMessage);
   const cancelStream = useAppStore((s) => s.cancelStream);
-  const summary = useInsights(usePeriod('thisMonth')).data;
-  const [draft, setDraft] = useState('');
-  const suggestions = isAnswering ? [] : chatSuggestions(summary, { t, categoryLabel });
+  const hasStarted = useAppStore((s) => s.messages.length > 0);
+  // It can come from another page, to be read and sent from here.
+  const draft = useAppStore((s) => s.chatDraft);
+  const setDraft = useAppStore((s) => s.setChatDraft);
+  const { questions } = useQuestions();
+  const suggestions = isAnswering || !hasStarted ? [] : questions;
 
   const send = (text: string) => {
     if (!text.trim() || isAnswering) return;
@@ -140,6 +182,8 @@ const styles = StyleSheet.create({
   list: { flex: 1 },
   messages: { gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md },
   composer: { gap: space.sm, paddingHorizontal: space.lg, paddingBottom: space.md },
+  greeting: { gap: space.md, paddingVertical: space.sm },
+  question: { minHeight: TOUCH, justifyContent: 'center', paddingHorizontal: space.lg, paddingVertical: space.sm, borderRadius: radius.control, borderWidth: StyleSheet.hairlineWidth },
   input: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   field: { flex: 1 },
 });

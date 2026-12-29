@@ -36,7 +36,7 @@ export function createFakeApi(data) {
     const totalSpent = spent(rows);
     const income = earned(rows);
     const hidden = data.budgetHidden;
-    const progress = (value, limit) => (limit ? round((value / limit) * 100) : 0);
+    const progress = (value, limit) => (limit ? Math.min(100, Math.round((value / limit) * 100)) : 0);
     const used = byCategory(rows);
     const keys = new Set([...Object.keys(data.budget.categories), ...used.map((c) => c.category)]);
     return {
@@ -173,7 +173,7 @@ export function createFakeApi(data) {
       if (id === 'categories') return { status: 200, body: { categories: [] } };
       if (id === 'balance') return { status: 200, body: { currency: data.currency, otherCurrencies: [], credits: earned(rows), debits: spent(rows), balance: round(earned(rows) - spent(rows)), count: rows.length, byCategory: byCategory(rows), variableExpenses: spent(rows.filter((t) => !t.isFixedExpense)) } };
       if (id === 'fixed-expenses') return { status: 200, body: { total: 3740 } };
-      if (id === 'spending-pace') return { status: 200, body: { dailyAverage: 1200, expectedDailyAverage: 1500, projectedExpenses: 40000, variableBudget: 45000, variancePct: -10, safeToSpendRemaining: 9000, safeToSpendPerDay: 1800, reservedForFixed: 0, status: 'under', daysElapsed: 27, daysInMonth: 31 } };
+      if (id === 'spending-pace') return { status: 200, body: { dailyAverage: round(spent(rows.filter((t) => !t.isFixedExpense)) / 27), expectedDailyAverage: 1500, projectedExpenses: round(spent(rows) * 1.12), variableBudget: 45000, variancePct: -10, safeToSpendRemaining: 9000, safeToSpendPerDay: 1800, reservedForFixed: 0, status: 'under', daysElapsed: 27, daysInMonth: 31 } };
       if (method === 'POST') {
         if (Math.abs(body.amount) > 1e10) return problem(400, 'ValidationError', 'amount: must be at most 10000000000', { details: [{ field: 'amount', message: 'must be at most 10000000000' }] });
         const tx = applied(transaction({ currency: data.currency }), body); data.transactions.push(tx); return { status: 201, body: { transaction: tx } };

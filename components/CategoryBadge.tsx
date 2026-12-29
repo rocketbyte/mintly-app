@@ -16,5 +16,5 @@ export function CategoryBadge({ category, size = 40 }: { category: string; size?
 }
 
 const styles = StyleSheet.create({
-  tile: { alignItems: 'center', justifyContent: 'center', borderRadius: radius.control },
+  tile: { alignItems: 'center', justifyContent: 'center', borderRadius: radius.tile },
 });

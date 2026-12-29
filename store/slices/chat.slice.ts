@@ -35,6 +35,9 @@ export const createChatSlice: StateCreator<RootState, [], [], ChatSlice> = (set,
     messages: [],
     streamingMessageId: null,
 
+    chatDraft: '',
+    setChatDraft: (chatDraft) => set({ chatDraft }),
+
     sendMessage: (raw) => {
       const text = raw.trim();
       if (!text) return;
@@ -102,7 +105,7 @@ export const createChatSlice: StateCreator<RootState, [], [], ChatSlice> = (set,
     clearChat: () => {
       activeStream?.abort();
       stopStreaming();
-      set({ messages: [] });
+      set({ messages: [], chatDraft: '' });
     },
   };
 };

@@ -22,6 +22,13 @@ const axe = await readFile(createRequire(import.meta.url).resolve('axe-core/axe.
 
 const openCard = (data) => `/cards/${data.cards[0]?.id ?? 'none'}`;
 const press = (name) => (page) => page.getByRole('button', { name, exact: true }).first().click();
+/** The first slider moves, or a first budget is started, so that what was changed is on the screen. */
+async function changeBudget(page) {
+  const slider = page.getByRole('slider').first();
+  if (!(await slider.count())) return press(/^(Set a budget|Definir un presupuesto)$/)(page);
+  await slider.focus();
+  await page.keyboard.press('ArrowLeft');
+}
 const SCREENS = {
   home: { to: () => '/' },
   activity: { to: () => '/transactions' },
@@ -29,7 +36,8 @@ const SCREENS = {
   add: { to: () => '/', act: press(/^(Add transaction|Añadir transacción)$/), states: ['normal', 'extreme'] },
   transaction: { to: () => '/transactions', act: (page) => page.getByRole('button', { name: /RD\$/ }).first().click(), states: ['normal', 'extreme'] },
   plan: { to: () => '/budget' },
-  budget: { to: () => '/budget', act: press(/^(Edit budget|Editar presupuesto|Set a budget|Definir un presupuesto)$/), states: ['normal', 'empty', 'extreme'] },
+  budget: { to: () => '/budget', act: changeBudget, states: ['normal', 'empty', 'extreme'] },
+  menu: { to: () => '/', act: press(/^(Menu|Menú)/), states: ['normal', 'member'] },
   assistant: { to: () => '/chat' },
   cards: { to: () => '/cards' },
   card: { to: openCard },

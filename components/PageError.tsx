@@ -1,7 +1,7 @@
 import { Platform, View } from 'react-native';
 import { router } from 'expo-router';
 import { Button, EmptyState, Screen } from '@/components/primitives';
-import { darkTheme, lightTheme } from '@/constants/theme';
+import { darkTheme, lightTheme, space } from '@/constants/theme';
 import { useTranslation } from '@/lib/i18n';
 import { useAppStore } from '@/store';
 
@@ -27,7 +27,6 @@ export function PageError(props: ErrorBoundaryProps) {
   return (
     <Screen title={t('pageError.title')}>
       <EmptyState
-        icon="warning"
         title={t('pageError.heading')}
         actions={
           <>
@@ -48,9 +47,8 @@ export function AppError(props: ErrorBoundaryProps) {
   const isDark = useAppStore((s) => s.isDark);
   const tryAgain = useRetry(props);
   return (
-    <View style={{ flex: 1, justifyContent: 'center', backgroundColor: (isDark ? darkTheme : lightTheme).bg }}>
+    <View style={{ flex: 1, justifyContent: 'center', padding: space.xl, backgroundColor: (isDark ? darkTheme : lightTheme).bg }}>
       <EmptyState
-        icon="warning"
         title={t('pageError.heading')}
         actions={
           <>

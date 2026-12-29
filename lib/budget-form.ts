@@ -21,6 +21,18 @@ const cents = (amount: number) => Math.round(amount * 100);
 export const allocated = ({ limits }: BudgetForm): number =>
   Object.values(limits).reduce<number>((sum, limit) => sum + cents(limit ?? 0), 0) / 100;
 
+/** What the limits leave of the budget; below zero when they pass it. */
+export const unshared = (form: BudgetForm): number => (cents(form.total ?? 0) - cents(allocated(form))) / 100;
+
+const isTyping = ({ total, limits }: BudgetForm) => total === undefined || Object.values(limits).some((limit) => limit === undefined);
+
+/** Whether saving one would leave the other. */
+export function isSameBudget(a: BudgetForm, b: BudgetForm): boolean {
+  if (isTyping(a) || isTyping(b)) return false;
+  const keys = Object.keys({ ...a.limits, ...b.limits }) as CategoryKey[];
+  return cents(a.total ?? 0) === cents(b.total ?? 0) && keys.every((key) => cents(a.limits[key] ?? 0) === cents(b.limits[key] ?? 0));
+}
+
 export function budgetProblem(form: BudgetForm): 'total' | 'limits' | 'allocated' | null {
   if (!form.total) return 'total';
   if (Object.values(form.limits).some((limit) => limit === undefined)) return 'limits';
@@ -34,10 +46,7 @@ export function budgetDraft(form: BudgetForm, today: Day, locked: boolean): Budg
     month,
     limitAmount: form.total!,
     locked,
-    categories: EXPENSE_CATEGORY_KEYS.flatMap((category) => {
-      const budget = form.limits[category];
-      return budget ? [{ category, budget }] : [];
-    }),
+    categories: Object.entries(form.limits).flatMap(([category, budget]) => (budget ? [{ category: category as CategoryKey, budget }] : [])),
   };
 }
 

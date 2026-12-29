@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Badge, Button, Card, Field, IconButton, ListRow, Loading, Notice, Skeleton, SwitchRow, Text } from '@/components/primitives';
-import { space } from '@/constants/theme';
+import { Button, Card, Field, IconButton, ListRow, Loading, Notice, Skeleton, SwitchRow, Text } from '@/components/primitives';
+import { CARD_PADDING, space } from '@/constants/theme';
 import { useTenant } from '@/hooks/use-me';
 import { useUpdateTenant } from '@/hooks/use-tenant';
 import { useInviteMember, useRemoveMember, useWalletMembers } from '@/hooks/use-wallets';
@@ -51,7 +51,9 @@ export function MembersCard() {
                 divided={index > 0}
                 end={
                   <>
-                    <Badge kind={member.role === 'owner' ? 'good' : 'neutral'} label={t(`wallet.${member.role}`)} />
+                    <Text size="label" tone="dim">
+                      {t(`wallet.${member.role}`)}
+                    </Text>
                     {member.role === 'member' && (
                       <IconButton
                         icon="trash"
@@ -134,5 +136,5 @@ function Invite() {
 const styles = StyleSheet.create({
   invite: { gap: space.sm },
   // The rows bring their own space at the sides.
-  list: { marginHorizontal: -space.lg },
+  list: { marginHorizontal: -CARD_PADDING },
 });

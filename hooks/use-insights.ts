@@ -25,13 +25,13 @@ export function useInsights(period: DatePeriod) {
   });
 }
 
-/** Only the desktop dashboard shows the daily average, so only it asks for it. */
-export function useSpendingPace(period: DatePeriod) {
+/** How fast the money of this month goes. It waits for the figures of the page, and never holds them. */
+export function useSpendingPace(period: DatePeriod, enabled: boolean) {
   const ready = useSessionReady();
   return useQuery({
     queryKey: spendingPaceKeys.range(period),
     queryFn: ({ signal }) => getSpendingPace(period, { signal }),
-    enabled: ready,
+    enabled: ready && enabled,
   });
 }
 

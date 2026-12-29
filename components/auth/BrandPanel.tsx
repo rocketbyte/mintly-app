@@ -10,7 +10,7 @@ export function BrandPanel() {
   const theme = useTheme();
   const { t } = useTranslation();
   return (
-    <View style={[styles.panel, { backgroundColor: theme.dark ? theme.card : theme.accentTint, borderRightColor: theme.hair }]}>
+    <View style={[styles.panel, { backgroundColor: theme.mint, borderRightColor: theme.hair }]}>
       <View style={styles.logo}>
         <Logo />
         <Text size="title" weight="bold">
