@@ -14,6 +14,11 @@ Plan MUST let the owner change the budget and the limit of each category on the 
 - **When** the owner types 14,250.50 as a limit and saves
 - **Then** the limit is 14,250.50
 
+#### Scenario: First budget
+- **Given** a wallet without a budget
+- **When** the owner types 50,000 and saves
+- **Then** the budget reads 50,000 and the limits stay on the screen, without an empty field in between
+
 #### Scenario: Lower budget
 - **Given** limits that add up to 100,000
 - **When** the owner sets the budget to 80,000

@@ -3,12 +3,17 @@
 ## MODIFIED Requirements
 
 ### Requirement: Home answers "how am I doing?"
-On mobile, Home MUST show the blocks of the `restore-friendly-design` design.md in that order, for the period the user chose, and leave out a block that has nothing to say. The desktop dashboard MUST show the same blocks. An amount MUST NOT be repeated in two blocks, except the total in the centre of the donut.
+On mobile, Home MUST show the blocks of the `restore-friendly-design` design.md in that order, for the period the user chose, and leave out a block that has nothing to say. The desktop dashboard MUST show the same blocks. An amount MUST NOT be repeated in two blocks, except the total in the centre of the donut. The amount of a single transaction, payment or category in a list is its own, also when it equals another figure.
 
 #### Scenario: Over budget
 - **Given** a budget of 25,000, income of 2,000 and expenses of 26,000
 - **When** Home opens
 - **Then** it leads with 26,000 spent of 25,000, says it is 1,000 over budget, shows a full bar, and says nothing is left to spend this month
+
+#### Scenario: Month without income
+- **Given** expenses of 2,000.50 this month and no income
+- **When** Home opens
+- **Then** 2,000.50 is said once, as what was spent; with a budget of 9,000 the balance says only that 6,999.50 is left, and without a budget, or past it, there is no balance block
 
 #### Scenario: New user
 - **Given** a wallet without transactions

@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { router, usePathname } from 'expo-router';
-import { useQueryClient } from '@tanstack/react-query';
+import { notifyManager, useQueryClient } from '@tanstack/react-query';
 import { Button, Sheet, Text } from '@/components/primitives';
 import { useMoney } from '@/hooks/use-money';
 import { useToday } from '@/hooks/use-today';
@@ -61,7 +61,10 @@ export function PlanChangesProvider({ children }: { children: ReactNode }) {
     const isLocked = queryClient.getQueryData<Budget | null>(budgetKeys.current())?.locked ?? false;
     save.mutateAsync(budgetDraft(changed, today, isLocked)).then(
       () => {
-        if (useAppStore.getState().planChanges === changed) discard();
+        // The pages hear of the saved budget in the next batch. Before that, a first budget would be gone for a moment.
+        notifyManager.schedule(() => {
+          if (useAppStore.getState().planChanges === changed) discard();
+        });
       },
       () => {
         // `save.isError` says so on the screen, and the changes stay.

@@ -2,19 +2,16 @@ import { StyleSheet, View } from 'react-native';
 import { Card, Figure, Stat, Text } from '@/components/primitives';
 import { space } from '@/constants/theme';
 import { useMoney } from '@/hooks/use-money';
-import { leftOf } from '@/lib/dashboard-figures';
+import { balanceLines } from '@/lib/dashboard-figures';
 import { useTranslation } from '@/lib/i18n';
 import type { Loaded } from './SpentCard';
 
-/** What is left, or how much over, and the income it comes from. What was spent stands above. */
+/** What is left, or how much over, and the income it comes from. What was spent stands above, and is not said again. */
 export function BalanceCard({ summary, figures: { balance, cardCosts } }: Loaded) {
   const { t } = useTranslation();
   const money = useMoney();
-  const { income, expenses, net } = summary.cashFlow;
-  const limit = summary.budget?.total;
-  // How much over the budget was already said with what was spent.
-  const isRepeated = balance.label === 'overBudget' && !!limit && balance.amount === -leftOf(limit, expenses);
-  const lead = isRepeated ? { label: 'incomeMinusExpenses' as const, amount: net } : balance;
+  const [lead, ...others] = balanceLines(summary, balance);
+  if (!lead) return null;
 
   return (
     <Card>
@@ -24,11 +21,14 @@ export function BalanceCard({ summary, figures: { balance, cardCosts } }: Loaded
         </Text>
         <Figure size="figure">{money(lead.amount)}</Figure>
       </View>
-      <View style={styles.flow}>
-        <Stat label={t('dashboard.income')} value={money(income)} />
-        {!isRepeated && balance.net !== null && <Stat label={t('dashboard.incomeMinusExpenses')} value={money(balance.net)} />}
-      </View>
-      {!isRepeated && cardCosts > 0 && (
+      {others.length > 0 && (
+        <View style={styles.flow}>
+          {others.map(({ label, amount }) => (
+            <Stat key={label} label={t(`dashboard.${label}`)} value={money(amount)} />
+          ))}
+        </View>
+      )}
+      {lead.label === balance.label && cardCosts > 0 && (
         <Text size="label" tone="dim">
           {t('dashboard.cardCosts', { amount: money(cardCosts) })}
         </Text>

@@ -100,6 +100,42 @@ export function cardCostsInBalance(
   return showsBudgetBalance(period, budget, today) ? budget.cardCosts ?? 0 : 0;
 }
 
+export interface BalanceLine {
+  /** The name of its `dashboard.*` label. */
+  label: BalanceFigure['label'] | 'income' | 'incomeMinusExpenses';
+  amount: number;
+}
+
+/**
+ * What the balance block adds to the spending that stands above it, the main
+ * figure first. An amount that was said there, or that another line says, is
+ * left out; nothing remains when all of it was.
+ */
+export function balanceLines(
+  { cashFlow: { income, expenses, net }, budget, forecast }: Pick<InsightsSummary, 'cashFlow' | 'budget' | 'forecast'>,
+  balance: BalanceFigure,
+): BalanceLine[] {
+  const limit = budget?.total;
+  const over = limit ? -leftOf(limit, expenses) : 0;
+  // On the last day, what can be spent a day is all that is left.
+  const leftToday = forecast?.daysLeft === 1 ? forecast.safeToSpendPerDay : null;
+
+  // Without income it is what was spent, and without expenses it is the income.
+  const isNetSaid = income === 0 || expenses === 0 || net === leftToday || (over > 0 && net === -over);
+  const isBalanceSaid = {
+    balance: isNetSaid,
+    overBudget: balance.amount === over,
+    overIncome: false,
+    leftOfBudget: balance.amount === leftToday || (expenses === 0 && balance.amount === limit),
+    leftOfIncome: balance.amount === leftToday || (expenses === 0 && balance.amount === income),
+  }[balance.label];
+
+  const earned: BalanceLine[] = income > 0 ? [{ label: 'income', amount: income }] : [];
+  const flow: BalanceLine[] = isNetSaid ? [] : [{ label: 'incomeMinusExpenses', amount: net }];
+  if (isBalanceSaid) return [...flow, ...earned];
+  return [{ label: balance.label, amount: balance.amount }, ...earned, ...(balance.net === null ? [] : flow)];
+}
+
 /** Whether budget progress, and the current month's pace against it, apply to the period. */
 export function progressVisibility(
   period: DatePeriod,

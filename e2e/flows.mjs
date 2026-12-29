@@ -52,6 +52,18 @@ const FLOWS = {
     assert.equal(await page.getByRole('progressbar').first().getAttribute('aria-valuenow'), '100');
   },
 
+  'home: without income, what was spent is said once': async (start) => {
+    const { page, data } = await start({ patch: { budget: null, cards: [], transactions: [transaction({ amount: -700 }), transaction({ amount: -1300.5 })] } });
+    for (const [limit, left] of [[null, 0], [9000, 1], [1500, 0]]) {
+      data.budget = limit && { limit, categories: {} };
+      await page.reload();
+      await settled(page);
+      await sees(page, limit ? `of RD$${limit.toLocaleString('en')}` : 'Spent this month');
+      assert.equal(await count(page, /2,000\.50/), 1);
+      assert.equal(await count(page, 'RD$6,999.50'), left);
+    }
+  },
+
   'home: no estimate is called too early': async (start) => {
     const { page } = await start({ patch: { forecast: { projectedExpenses: null, safeToSpendPerDay: 1200, reservedForFixed: 0, daysLeft: 30, status: 'under' } } });
     await button(page, /^By month end/).click();
@@ -397,6 +409,24 @@ const FLOWS = {
     await button(page, 'Try again').click();
     await button(page, 'Undo').waitFor({ state: 'hidden' });
     assert.deepEqual([data.budget.limit, data.budget.categories.food, data.budget.categories.groceries], [130000, 14250.5, 30000]);
+  },
+
+  'plan: a first budget stays on the screen once it is saved': async (start) => {
+    const { page, data } = await start({ to: '/budget', patch: { budget: null } });
+    await button(page, 'Set a budget').click();
+    await page.getByLabel('Budget for the month').fill('50000');
+    // A page that loses its limits for a moment also loses its place.
+    await page.evaluate(() => {
+      globalThis.__wasGone = false;
+      const look = () => { globalThis.__wasGone ||= !document.body.textContent.includes('Limits by category'); };
+      new MutationObserver(look).observe(document.body, { childList: true, subtree: true });
+    });
+    await button(page, 'Save').click();
+    await button(page, 'Undo').waitFor({ state: 'hidden' });
+    await button(page, 'Budget for the month: RD$50,000.00').waitFor();
+    assert.equal(await page.getByRole('textbox', { name: 'Budget for the month' }).count(), 0);
+    assert.equal(await page.evaluate(() => globalThis.__wasGone), false);
+    assert.equal(data.budget.limit, 50000);
   },
 
   'plan: a slider ends at what is free, and answers to keys, mouse and finger': async (start) => {

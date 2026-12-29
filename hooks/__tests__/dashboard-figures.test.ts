@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { budgetFill, categoryRows, pickBalance, progressVisibility } from '@/lib/dashboard-figures';
+import { balanceLines, budgetFill, categoryRows, pickBalance, progressVisibility } from '@/lib/dashboard-figures';
 import { getCurrentMonthPeriod, getLastMonthPeriod, getLastNDaysPeriod, getThisWeekPeriod } from '@/lib/period';
 import type { Balance, Budget } from '@/types';
 
@@ -58,6 +58,48 @@ test('income above the budget: the balance names income and the net is not repea
 
 test('the net is left out when the budget balance already equals it', () => {
   assert.deepEqual(balanceOf(25_000, 10_000), { label: 'leftOfBudget', amount: 15_000, isNegative: false, net: null });
+});
+
+test('the balance block says no amount that stands with the spending', () => {
+  const lines = (income: number, expenses: number, limit: number | null, daysLeft = 5) => {
+    const net = income - expenses;
+    const basis = limit !== null && income > limit ? 'income' : 'budget';
+    const balance = limit === null ? null : Math.max(income, limit) - expenses;
+    const figure = pickBalance(
+      getCurrentMonthPeriod(NOW),
+      { balance: net } as Balance,
+      limit === null ? null : budget({ totalBudget: limit, balance, balanceBasis: basis }),
+      NOW,
+    );
+    return balanceLines(
+      {
+        cashFlow: { income, expenses, net, savingsRate: null, fixed: 0, variable: expenses, count: 1 },
+        budget: limit === null ? null : { total: limit, spent: expenses, percentUsed: null, balance, balanceBasis: basis },
+        forecast: { projectedExpenses: null, safeToSpendPerDay: Math.max(0, balance ?? 0) / daysLeft, reservedForFixed: 0, daysLeft, status: 'under' },
+      },
+      figure,
+    ).map(({ label, amount }) => [label, amount]);
+  };
+  assert.deepEqual(lines(2_000, 10_000, 25_000), [['leftOfBudget', 15_000], ['income', 2_000], ['incomeMinusExpenses', -8_000]]);
+
+  // Without income, income minus expenses is what was spent.
+  assert.deepEqual(lines(0, 2_000.5, null), []);
+  assert.deepEqual(lines(0, 2_000.5, 9_000), [['leftOfBudget', 6_999.5]]);
+  assert.deepEqual(lines(0, 2_000.5, 1_500), []);
+
+  // How much over the budget was said with what was spent.
+  assert.deepEqual(lines(2_000, 26_000, 25_000), [['incomeMinusExpenses', -24_000], ['income', 2_000]]);
+  assert.deepEqual(lines(25_000, 26_000, 25_000), [['income', 25_000]]);
+  assert.deepEqual(lines(40_000, 45_000, 25_000), [['overIncome', 5_000], ['income', 40_000]]);
+
+  // Before the first expense, what is left is the budget or the income itself.
+  assert.deepEqual(lines(0, 0, 25_000), []);
+  assert.deepEqual(lines(2_000, 0, 25_000), [['income', 2_000]]);
+  assert.deepEqual(lines(2_000, 0, null), [['income', 2_000]]);
+
+  // On the last day, what can be spent today is all that is left.
+  assert.deepEqual(lines(2_000, 10_000, 25_000, 1), [['incomeMinusExpenses', -8_000], ['income', 2_000]]);
+  assert.deepEqual(lines(40_000, 26_000, 25_000, 1), [['income', 40_000]]);
 });
 
 test('the net is left out until the totals load', () => {

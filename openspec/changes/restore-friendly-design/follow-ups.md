@@ -7,8 +7,8 @@ Open points found while building. None of them blocks this change.
   one request less.
 - **The daily average is not in the summary.** It comes from `/transactions/spending-pace`, and only for the
   current month; earlier months show no average. With it in the summary, Home would need one request less.
-- **Entry size.** The entry scripts are close to their limit (see `scripts/entry-size.json`). The note, the
-  suggestions and Plan already load apart; the next larger addition to Home will need the same.
+- **Entry size.** The entry scripts are about 5 kB under their limit (see `scripts/entry-size.json`). The note, the
+  suggestions and every page but Home, Activity and sign-in already load apart; the next larger addition to Home will need the same.
 - **Store icons and the splash image** still show the previous mark. They were out of scope; only the web
   favicon has the leaf.
 - **Archive order.** `raise-production-quality` goes first: it creates the `insights-experience` and

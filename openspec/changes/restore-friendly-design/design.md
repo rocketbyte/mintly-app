@@ -113,8 +113,11 @@ At 320 px the five labels must fit at 12 px in both languages: Inicio, Actividad
    - "You can spend RD$820 a day for the 5 days left", or that nothing is left.
    - Three figures in a row: **By month end**, **Daily average**, **Fixed**. Each opens its explanation.
 4. **Balance**: labelled as `clarify-dashboard-budget-status` defines, then income and, when it differs,
-   income minus expenses. The expenses stand just above, in block 3, and are not repeated. Card interest included in it is said in one line. When the
-   balance only repeats the "over budget" amount of block 3, the block leads with income minus expenses.
+   income minus expenses. The expenses stand just above, in block 3, and are not repeated. Card interest included in it is said in one line.
+   An amount that block 3 already says is left out, and the next one leads: the amount over budget; income minus
+   expenses in a month without income, which is only what was spent; what is left before the first expense, which
+   is the budget itself; and what is left on the last day, when it is what can be spent today. An income of zero
+   is not shown. When nothing remains, the block is left out.
 5. **Mintly's note** of the month on screen, on the mint surface, up to four lines and then "Read all". Actions: "Ask about
    this", and write again for those who can.
 6. **Where it went**: the donut, then one sentence of what changed, then "See analysis".
@@ -170,7 +173,8 @@ without holding the page: the email link, the daily average, and the cards, for 
 The note and the report load when their blocks come near; the note is near on most phones. So
 the limit of three requests in `raise-production-quality` becomes five, never one twice: see
 the `app-quality` delta. Returning within a minute repeats none.
-Entry scripts stay under the limit of `scripts/entry-size.json`; do not raise it.
+Entry scripts stay under the limit of `scripts/entry-size.json`; do not raise it. Every page but Home, Activity and
+sign-in loads its code when it is first opened, Settings and Alerts too.
 
 ## Daily chart
 Bars with rounded tops in `accentSoft` at 35%, today and the chosen day at 100%, and a thin line at the
