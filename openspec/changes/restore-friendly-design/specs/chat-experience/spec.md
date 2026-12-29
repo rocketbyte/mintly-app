@@ -2,7 +2,7 @@
 
 ## ADDED Requirements
 
-### Requirement: Mintly starts the conversation
+### Requirement: Kualtico starts the conversation
 An empty conversation MUST greet the user by name when it is known and offer up to four questions that the data of their wallet can answer. Choosing one MUST send it. A question brought from another screen MUST be written in the input without being sent.
 
 #### Scenario: Questions of this month
@@ -17,5 +17,5 @@ An empty conversation MUST greet the user by name when it is known and offer up 
 
 #### Scenario: Question from the note
 - **Given** a conversation in progress
-- **When** the user taps "Ask about this" in Mintly's note
+- **When** the user taps "Ask about this" in Kualtico's note
 - **Then** the conversation stays, and the question waits in the input

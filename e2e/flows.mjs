@@ -195,7 +195,7 @@ const FLOWS = {
 
     const length = () => page.evaluate(() => history.length);
     const before = await length();
-    for (const name of ['Plan', 'Mintly', 'Home', 'Cards', 'Activity', 'Plan']) {
+    for (const name of ['Plan', 'Kualtico', 'Home', 'Cards', 'Activity', 'Plan']) {
       await tab(page, name);
       await page.waitForTimeout(150);
     }
@@ -755,7 +755,7 @@ const FLOWS = {
     const { page, api } = await start({ state: 'member' });
     await sees(page, /Read-only access/);
     assert.equal(await button(page, 'Add transaction').count(), 0);
-    await tab(page, 'Mintly');
+    await tab(page, 'Kualtico');
     await sees(page, 'Only for the owner');
     await tab(page, 'Plan');
     await sees(page, 'The owner keeps the amount private.');
@@ -854,7 +854,7 @@ const FLOWS = {
   'keyboard: Enter on the bottom bar changes section, without piling up history': async (start) => {
     const { page } = await start();
     const before = await page.evaluate(() => history.length);
-    for (const [name, path] of [['Plan', '/budget'], ['Activity', '/transactions'], ['Cards', '/cards'], ['Mintly', '/chat'], ['Home', '/']]) {
+    for (const [name, path] of [['Plan', '/budget'], ['Activity', '/transactions'], ['Cards', '/cards'], ['Kualtico', '/chat'], ['Home', '/']]) {
       const link = page.getByRole('link', { name, exact: true });
       await link.focus();
       await page.keyboard.press('Enter');

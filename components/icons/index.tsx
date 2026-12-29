@@ -8,7 +8,7 @@ const PATHS = {
   home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
   activity: 'M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01',
   plan: 'M12 3a9 9 0 1 0 9 9h-9z|M16 3.5A9 9 0 0 1 20.5 8H16z',
-  /** Mintly's mint leaf. */
+  /** Kualtico's mint leaf. */
   leaf: 'M6 17.5C3.5 9.5 9.5 4 20.5 4 20.5 15 14 20.5 6 17.5z|M3.5 20.5L14.5 9.5',
   bell: 'M6 9a6 6 0 0 1 12 0c0 6 2.5 8 2.5 8h-17S6 15 6 9z|M10 20.5a2.2 2.2 0 0 0 4 0',
   settings:

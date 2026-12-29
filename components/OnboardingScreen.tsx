@@ -25,7 +25,7 @@ const STEPS: Step[] = [
   { icon: 'chart', title: 'onboarding.step4Title', body: 'onboarding.step4Sub' },
 ];
 
-/** The first minutes with Mintly: what it does, and what it needs to start. */
+/** The first minutes with Kualtico: what it does, and what it needs to start. */
 export function OnboardingScreen() {
   const { t } = useTranslation();
   const [at, setAt] = useState(0);

@@ -22,7 +22,7 @@ const TITLES: Record<string, TranslationKey> = {
 export function usePageTitle(): void {
   const { t } = useTranslation();
   const title = TITLES[useSegments().join('/')];
-  const text = title ? `${t(title)} · Mintly` : 'Mintly';
+  const text = title ? `${t(title)} · Kualtico` : 'Kualtico';
   useEffect(() => {
     if (Platform.OS === 'web') document.title = text;
   }, [text]);

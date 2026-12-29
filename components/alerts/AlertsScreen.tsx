@@ -13,7 +13,7 @@ import type { Alert, AlertKind } from '@/types';
 
 const ICONS: Record<AlertKind, IconName> = { over: 'warning', large: 'arrowUp', low: 'wallet', tip: 'leaf' };
 
-/** What Mintly noticed, newest first. Each one opens what it is about. */
+/** What Kualtico noticed, newest first. Each one opens what it is about. */
 export function AlertsScreen() {
   const { t } = useTranslation();
   const dayLabel = useDayLabel();

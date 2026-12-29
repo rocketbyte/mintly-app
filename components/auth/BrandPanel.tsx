@@ -5,7 +5,7 @@ import { space } from '@/constants/theme';
 import { useTheme } from '@/lib/theme';
 import { useTranslation } from '@/lib/i18n';
 
-/** What Mintly is, beside the sign-in form where there is room for it. */
+/** What Kualtico is, beside the sign-in form where there is room for it. */
 export function BrandPanel() {
   const theme = useTheme();
   const { t } = useTranslation();
@@ -14,7 +14,7 @@ export function BrandPanel() {
       <View style={styles.logo}>
         <Logo />
         <Text size="title" weight="bold">
-          Mintly
+          Kualtico
         </Text>
       </View>
       <View style={styles.words}>

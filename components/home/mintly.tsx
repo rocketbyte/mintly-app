@@ -44,7 +44,7 @@ const LINES = 4;
 const lineHeight = textSize.body.lineHeight as number | string;
 const FOUR_LINES = (typeof lineHeight === 'string' ? `${parseFloat(lineHeight) * LINES}rem` : lineHeight * LINES) as number;
 
-/** What Mintly wrote about the month that is on screen. */
+/** What Kualtico wrote about the month that is on screen. */
 export function NoteCard({ summary: { period } }: { summary: InsightsSummary }) {
   const { t, language } = useTranslation();
   const query = useLatestMonthlyNote();

@@ -92,7 +92,7 @@ export function ChatScreen() {
   );
 }
 
-/** Mintly speaks first: hello, and what it can be asked. */
+/** Kualtico speaks first: hello, and what it can be asked. */
 function Greeting() {
   const theme = useTheme();
   const { t } = useTranslation();

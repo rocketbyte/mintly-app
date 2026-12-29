@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Mobile navigation = bottom tabs
-Mobile platforms, and the web below 1024 px, MUST use a bottom bar with Home, Activity, Cards, Plan and Mintly, each with an icon and a label. Alerts MUST be reachable from Home through a bell that shows the unread count. The profile picture on Home MUST open a menu with Analysis, Alerts, Settings, the theme and Sign out.
+Mobile platforms, and the web below 1024 px, MUST use a bottom bar with Home, Activity, Cards, Plan and Kualtico, each with an icon and a label. Alerts MUST be reachable from Home through a bell that shows the unread count. The profile picture on Home MUST open a menu with Analysis, Alerts, Settings, the theme and Sign out.
 
 #### Scenario: Unread alerts
 - **Given** three unread alerts

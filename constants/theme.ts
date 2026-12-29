@@ -21,7 +21,7 @@ const light = {
   /** Bars, the chart and dots. Never under or as text: white on it is 4.35:1. */
   accentSoft: '#0C8A62',
   accentTint: '#DFF2E9',
-  /** The surface of what Mintly writes, and its edge. */
+  /** The surface of what Kualtico writes, and its edge. */
   mint: '#E7F5EE',
   mintEdge: 'rgba(12,138,98,0.16)',
   /** The share of the small categories together: greyer than any category, darker than the track. */

@@ -10,7 +10,7 @@ interface CardProps {
   action?: ReactNode;
   /** Without inner space, for lists whose rows bring their own. */
   flush?: boolean;
-  /** The surface of what Mintly writes. */
+  /** The surface of what Kualtico writes. */
   mint?: boolean;
   /** Before the title. */
   start?: ReactNode;

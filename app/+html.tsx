@@ -13,8 +13,8 @@ export default function Root({ children }: { children: ReactNode }) {
           name="viewport"
           content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
         />
-        <title>Mintly</title>
-        <meta name="description" content="Mintly reads your bank emails and shows how your money is doing." />
+        <title>Kualtico</title>
+        <meta name="description" content="Kualtico reads your bank emails and shows how your money is doing." />
         <meta name="theme-color" media="(prefers-color-scheme: light)" content={lightTheme.bg} />
         <meta name="theme-color" media="(prefers-color-scheme: dark)" content={darkTheme.bg} />
         <ScrollViewStyleReset />

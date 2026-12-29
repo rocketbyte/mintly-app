@@ -86,7 +86,7 @@ The dashboard MUST show up to three suggestions of the latest daily report, the 
 - **When** Home opens
 - **Then** that block offers to try again, and every other block works
 
-### Requirement: Mintly's note is near the top
+### Requirement: Kualtico's note is near the top
 The monthly note MUST be shown after the balance, on a surface of its own, with a way to ask about it. A user who may write it again MUST be able to do so there.
 
 #### Scenario: Ask about the note

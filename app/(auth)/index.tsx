@@ -26,7 +26,7 @@ function Brand() {
     <View style={styles.brand}>
       <Logo />
       <Text size="title" weight="bold">
-        Mintly
+        Kualtico
       </Text>
     </View>
   );

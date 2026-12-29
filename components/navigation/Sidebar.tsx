@@ -27,7 +27,7 @@ export function Sidebar() {
     >
       <View style={styles.brand}>
         <Logo />
-        <Text weight="bold">Mintly</Text>
+        <Text weight="bold">Kualtico</Text>
       </View>
       <View style={styles.wallet}>
         <WalletSwitcher />

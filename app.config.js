@@ -17,7 +17,7 @@
 //
 // IMPORTANT: a non-clean `expo prebuild` will not remove a scheme that was written
 // previously, so after pulling this config run `npx expo prebuild --clean` to be
-// sure ios/Mintly/Info.plist has no com.googleusercontent.apps.* scheme.
+// sure ios/Kualtico/Info.plist has no com.googleusercontent.apps.* scheme.
 module.exports = ({ config }) => {
   const iosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
 

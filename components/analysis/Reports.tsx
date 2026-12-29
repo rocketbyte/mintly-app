@@ -17,7 +17,7 @@ interface ReportCardProps {
   problem: TranslationKey | null;
 }
 
-/** On the surface of what Mintly writes. */
+/** On the surface of what Kualtico writes. */
 function ReportCard({ title, query, children, action, problem }: ReportCardProps) {
   const { t } = useTranslation();
   return (
