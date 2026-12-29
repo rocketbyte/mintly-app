@@ -31,12 +31,12 @@ export function Card({ title, action, flush, mint, start, children, style }: Car
       ]}
     >
       {title && (
-        <View style={[styles.head, flush && styles.flushHead, !!action && (flush ? styles.flushActionHead : styles.actionHead)]}>
+        <View style={[styles.head, flush && styles.flushHead, flush && !!action && styles.flushActionHead]}>
           {start}
           <Text size="title" weight="semibold" heading={2} style={styles.title}>
             {title}
           </Text>
-          {action}
+          {action && <View style={styles.action}>{action}</View>}
         </View>
       )}
       {children}
@@ -51,9 +51,9 @@ const styles = StyleSheet.create({
   padded: { padding: CARD_PADDING, gap: space.md },
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
   flushHead: { paddingHorizontal: CARD_PADDING, paddingTop: CARD_PADDING, paddingBottom: space.xs },
-  // A control is taller than the title; the title keeps its distance to the edge.
-  actionHead: { marginVertical: -ACTION_EXCESS },
-  flushActionHead: { paddingTop: CARD_PADDING - ACTION_EXCESS, paddingBottom: 0 },
+  // A control is taller than one line of the title. Only the control reaches out of the head, so a title of any length keeps its distance.
+  action: { marginVertical: -ACTION_EXCESS },
+  flushActionHead: { paddingBottom: ACTION_EXCESS },
   // A long title takes more lines, and its control stays beside it.
   title: { flexGrow: 1, flexShrink: 1, flexBasis: 120 },
 });
