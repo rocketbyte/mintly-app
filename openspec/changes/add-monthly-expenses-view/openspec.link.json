@@ -1,0 +1,5 @@
+{
+  "crossRepo": [
+    { "repo": "../mywallet", "name": "mywallet", "changeId": "add-monthly-expenses-view", "role": "consumer" }
+  ]
+}
