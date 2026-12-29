@@ -1,0 +1,5 @@
+{
+  "crossRepo": [
+    { "repo": "../mywallet", "name": "mywallet", "changeId": "persist-chat-conversations", "role": "consumer" }
+  ]
+}
