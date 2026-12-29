@@ -2,13 +2,12 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { ConnectGmail } from '@/components/ConnectGmail';
-import { Icon, type IconName } from '@/components/icons';
+import { Icon, Logo, type IconName } from '@/components/icons';
 import { Badge, Button, Notice, Screen, Text } from '@/components/primitives';
 import { SenderForm } from '@/components/settings/SenderForm';
-import { radius, space } from '@/constants/theme';
+import { space } from '@/constants/theme';
 import { useGmailStatus } from '@/hooks/use-gmail-status';
 import { useSenders } from '@/hooks/use-senders';
-import { useTheme } from '@/lib/theme';
 import { useTranslation, type TranslationKey } from '@/lib/i18n';
 
 interface Step {
@@ -19,16 +18,15 @@ interface Step {
 }
 
 const STEPS: Step[] = [
-  { icon: 'wallet', title: 'onboarding.step1Title', body: 'onboarding.step1Sub' },
+  { icon: 'leaf', title: 'onboarding.step1Title', body: 'onboarding.step1Sub' },
   { icon: 'mail', title: 'onboarding.step2Title', body: 'onboarding.step2Sub', Action: LinkMail },
   { icon: 'housing', title: 'onboarding.sendersTitle', body: 'onboarding.sendersSub', Action: AddSenders },
-  { icon: 'assistant', title: 'onboarding.step3Title', body: 'onboarding.step3Sub' },
+  { icon: 'leaf', title: 'onboarding.step3Title', body: 'onboarding.step3Sub' },
   { icon: 'chart', title: 'onboarding.step4Title', body: 'onboarding.step4Sub' },
 ];
 
 /** The first minutes with Mintly: what it does, and what it needs to start. */
 export function OnboardingScreen() {
-  const theme = useTheme();
   const { t } = useTranslation();
   const [at, setAt] = useState(0);
   const { icon, title, body, Action } = STEPS[at];
@@ -56,9 +54,7 @@ export function OnboardingScreen() {
         </View>
       }
     >
-      <View style={[styles.icon, { backgroundColor: theme.accentTint }]}>
-        <Icon name={icon} size={36} tone="accent" />
-      </View>
+      {icon === 'leaf' ? <Logo size={40} /> : <Icon name={icon} size={40} tone="accent" />}
       <Text size="figure" weight="bold" heading={1}>
         {t(title)}
       </Text>
@@ -92,7 +88,6 @@ function AddSenders() {
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: space.lg },
   count: { flex: 1 },
-  icon: { width: 72, height: 72, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
   senders: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   footer: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, padding: space.lg },
   next: { flexGrow: 1 },

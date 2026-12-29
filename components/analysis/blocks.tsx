@@ -1,13 +1,14 @@
 import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
+import { SpendingDonut } from '@/components/charts/SpendingDonut';
 import { Icon } from '@/components/icons';
 import { Button, Card, Figure, ListRow, Stat, Text } from '@/components/primitives';
-import { radius, space } from '@/constants/theme';
+import { CARD_PADDING, radius, space } from '@/constants/theme';
 import { useDayLabel } from '@/hooks/use-day-label';
 import { useMoney } from '@/hooks/use-money';
 import { useOpenActivity } from '@/hooks/use-open-activity';
 import { spendingChange } from '@/lib/insight-text';
-import { useCategoryLabel, useTranslation } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n';
 import { formatMonth } from '@/lib/period';
 import { useTheme } from '@/lib/theme';
 import type { TransactionFilters } from '@/lib/transaction-filters';
@@ -24,18 +25,17 @@ export interface AnalysisBlockProps {
 export function CashFlowCard({ summary, base }: AnalysisBlockProps) {
   const { t, language } = useTranslation();
   const money = useMoney();
-  const categoryLabel = useCategoryLabel();
   const openActivity = useOpenActivity();
   const { income, expenses, net, savingsRate } = summary.cashFlow;
-  const change = spendingChange(summary, { t, language, categoryLabel, money });
+  const change = spendingChange(summary, { t, language });
   const max = Math.max(income, expenses);
   return (
     <Card title={t('analysis.cashFlow')}>
       <View>
-        <Text size="label" tone="dim">
+        <Text size="label" tone={net < 0 ? 'neg' : 'dim'}>
           {t(net < 0 ? 'analysis.netNegative' : 'analysis.netPositive')}
         </Text>
-        <Figure tone={net < 0 ? 'neg' : 'ink'}>{money(Math.abs(net))}</Figure>
+        <Figure size="figure">{money(Math.abs(net))}</Figure>
         {savingsRate !== null && (
           <Text size="label" tone="dim">
             {savingsRate >= 0
@@ -48,22 +48,17 @@ export function CashFlowCard({ summary, base }: AnalysisBlockProps) {
         label={t('dashboard.income')}
         amount={money(income)}
         share={income / max}
-        color="posFill"
+        color="accentSoft"
         onPress={() => openActivity({ ...base, type: 'income' })}
       />
       <FlowRow
         label={t('dashboard.expenses')}
         amount={money(expenses)}
         share={expenses / max}
-        color="dim"
+        color="rest"
         onPress={() => openActivity({ ...base, type: 'expense' })}
       />
-      {change && (
-        <View style={styles.sentence}>
-          <Icon name={change.icon} tone="dim" />
-          <Text style={styles.grow}>{change.text}</Text>
-        </View>
-      )}
+      {change && <Text>{change}</Text>}
     </Card>
   );
 }
@@ -72,7 +67,7 @@ interface FlowRowProps {
   label: string;
   amount: string;
   share: number;
-  color: 'posFill' | 'dim';
+  color: 'accentSoft' | 'rest';
   onPress: () => void;
 }
 
@@ -109,8 +104,8 @@ export function CategoriesCard({ summary, base }: AnalysisBlockProps) {
     const change = changePct === null ? null : Math.round(changePct);
     return [
       t('analysis.share', { percent: Math.round(sharePct) }),
-      change !== null &&
-        t(change === 0 ? 'analysis.changeNone' : change > 0 ? 'analysis.changeMore' : 'analysis.changeLess', { percent: Math.abs(change) }),
+      !!change &&
+        t(change > 0 ? 'analysis.changeMore' : 'analysis.changeLess', { percent: Math.abs(change) }),
       isUnusual && t('analysis.unusual'),
     ]
       .filter(Boolean)
@@ -119,6 +114,12 @@ export function CategoriesCard({ summary, base }: AnalysisBlockProps) {
 
   return (
     <Card title={t('analysis.categories')} flush>
+      <View style={styles.donut}>
+        <SpendingDonut
+          summary={summary}
+          onOpen={(slice) => openActivity({ ...base, type: 'expense', categories: slice })}
+        />
+      </View>
       <View style={styles.bars}>
         {categories.map((row) => (
           <CategoryBar
@@ -147,12 +148,12 @@ export function FixedCard({ summary: { cashFlow }, base }: AnalysisBlockProps) {
   return (
     <Card title={t('analysis.fixedVariable')}>
       <View aria-hidden style={styles.split}>
-        {fixed > 0 && <View style={[styles.part, { flex: fixed, backgroundColor: theme.accent }]} />}
-        {variable > 0 && <View style={[styles.part, { flex: variable, backgroundColor: theme.info }]} />}
+        {fixed > 0 && <View style={[styles.part, { flex: fixed, backgroundColor: theme.accentSoft }]} />}
+        {variable > 0 && <View style={[styles.part, { flex: variable, backgroundColor: theme.rest }]} />}
       </View>
       <View style={styles.stats}>
-        <Legend color={theme.accent} label={t('analysis.fixed')} value={money(fixed)} />
-        <Legend color={theme.info} label={t('analysis.variable')} value={money(variable)} />
+        <Legend color={theme.accentSoft} label={t('analysis.fixed')} value={money(fixed)} />
+        <Legend color={theme.rest} label={t('analysis.variable')} value={money(variable)} />
       </View>
       <Text size="label" tone="dim">
         {t('analysis.fixedHelp', { percent })}
@@ -259,11 +260,10 @@ export function CardCostsCard({ summary: { cards, period } }: AnalysisBlockProps
 
 const styles = StyleSheet.create({
   // The rows bring their own space at the sides.
-  list: { marginHorizontal: -space.lg },
+  list: { marginHorizontal: -CARD_PADDING },
+  donut: { paddingHorizontal: CARD_PADDING, paddingVertical: space.sm },
   bars: { paddingBottom: space.sm },
-  inset: { paddingHorizontal: space.lg, paddingBottom: space.md },
-  sentence: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
-  grow: { flex: 1 },
+  inset: { paddingHorizontal: CARD_PADDING, paddingBottom: space.md },
   split: { flexDirection: 'row', gap: 2, height: 12, borderRadius: radius.full, overflow: 'hidden' },
   part: { height: 12 },
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },

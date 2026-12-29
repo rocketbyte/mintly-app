@@ -22,11 +22,19 @@ const IDENTITY = /^\/(me|me\/wallets|tenants\/me)$/;
 const dataCalls = (api) => api.calls.filter(({ path }) => !IDENTITY.test(path));
 
 const FLOWS = {
-  'home: three data requests, and none on returning within a minute': async (start) => {
-    const { page, api } = await start();
+  'home: the figures need one request, the blocks in view one each, and returning none': async (start) => {
+    const { page, api } = await start({ patch: { fail: [/^\/(gmail|credit-cards|analyses|transactions\/spending-pace)/] } });
+    await sees(page, 'RD$133,085.09');
+    await sees(page, 'Coming up');
+    api.data.fail = [];
+    await page.reload();
+    await settled(page);
+    api.calls.length = 0;
+    await page.reload();
+    await settled(page);
     await page.waitForTimeout(1500);
     const first = dataCalls(api).map(({ method, path }) => `${method} ${path}`);
-    assert.ok(first.length <= 3, first.join(', '));
+    assert.ok(first.length <= 5 && new Set(first).size === first.length, first.join(', '));
     await tab(page, 'Activity');
     await settled(page);
     const before = api.calls.length;
@@ -37,15 +45,30 @@ const FLOWS = {
 
   'home: over budget says by how much and that nothing is left': async (start) => {
     const { page } = await start({ state: 'over' });
-    await sees(page, 'Over budget by');
-    await sees(page, 'RD$1,000.00');
-    await sees(page, 'There is nothing left to spend safely this month.');
+    await sees(page, 'RD$26,000.00');
+    await sees(page, 'of RD$25,000');
+    await sees(page, 'RD$1,000 over budget');
+    await sees(page, 'There is nothing left to spend this month');
     assert.equal(await page.getByRole('progressbar').first().getAttribute('aria-valuenow'), '100');
+  },
+
+  'home: without income, what was spent is said once': async (start) => {
+    const { page, data } = await start({ patch: { budget: null, cards: [], transactions: [transaction({ amount: -700 }), transaction({ amount: -1300.5 })] } });
+    for (const [limit, left] of [[null, 0], [9000, 1], [1500, 0]]) {
+      data.budget = limit && { limit, categories: {} };
+      await page.reload();
+      await settled(page);
+      await sees(page, limit ? `of RD$${limit.toLocaleString('en')}` : 'Spent this month');
+      assert.equal(await count(page, /2,000\.50/), 1);
+      assert.equal(await count(page, 'RD$6,999.50'), left);
+    }
   },
 
   'home: no estimate is called too early': async (start) => {
     const { page } = await start({ patch: { forecast: { projectedExpenses: null, safeToSpendPerDay: 1200, reservedForFixed: 0, daysLeft: 30, status: 'under' } } });
-    await sees(page, 'Too early to estimate how the month will end');
+    await button(page, /^By month end/).click();
+    await sees(sheet(page), 'Too early');
+    await sees(sheet(page), /a few more days of this month are needed/);
   },
 
   'home: the owner can make the currency they use the main one': async (start) => {
@@ -60,7 +83,8 @@ const FLOWS = {
 
   'home: a new month is not a new wallet': async (start) => {
     const { page } = await start({ patch: { transactions: [transaction({ transactionDate: '2026-11-20T12:00:00Z' })] } });
-    await sees(page, 'Left of your budget');
+    await sees(page, 'Spent this month');
+    await sees(page, 'of RD$120,000');
     assert.equal(await count(page, 'Your wallet is ready'), 0);
   },
 
@@ -75,7 +99,7 @@ const FLOWS = {
     const card = creditCard();
     card.status.statement = { ...card.status.statement, dueDate: '2026-11-28', isOverdue: true };
     const { page } = await start({ patch: { cards: [card] } });
-    await sees(page, 'To pay: RD$18,420.00, overdue since Nov 28');
+    await sees(page, /Visa Gold, RD\$18,420.00 late since Nov 28/);
   },
 
   'overdue: an earlier payment is never dated with the next due date': async (start) => {
@@ -85,12 +109,12 @@ const FLOWS = {
       creditCard({ name: 'On time', status: { statement: { ...statement, dueDate: '2026-12-30' } } }),
     ];
     const { page } = await start({ patch: { cards } });
-    await sees(page, 'To pay: RD$36,840.00, with a payment overdue');
+    await sees(page, /Visa Gold, RD\$18,420.00 has a late payment/);
     await page.goto(`${page.origin}/cards`);
     await settled(page);
     assert.equal(await count(page, /^Overdue since/), 0);
-    // Once for all the cards and once on the card itself.
-    assert.equal(await count(page, 'A payment is overdue'), 2);
+    await sees(page, 'You have RD$36,840.00 to pay on your cards. In all you owe RD$50,000.00.');
+    assert.equal(await count(page, 'A payment is overdue'), 1);
   },
 
   'email: only a link that broke is called broken': async (start) => {
@@ -127,7 +151,7 @@ const FLOWS = {
 
   'home: an older server without the summary still shows the figures': async (start) => {
     const { page } = await start({ patch: { insights: false } });
-    await sees(page, 'Over budget by');
+    await sees(page, 'RD$13,085 over budget');
     await sees(page, 'RD$90,000.00');
   },
 
@@ -137,7 +161,6 @@ const FLOWS = {
       ['/settings', '/'],
       ['/alerts', '/'],
       ['/analysis', '/'],
-      ['/cards', '/'],
       [`/cards/${data.cards[0].id}`, '/cards'],
       [`/analysis/${data.analysis.id}`, '/analysis'],
     ];
@@ -153,7 +176,7 @@ const FLOWS = {
       await at(page, parent);
       await settled(page);
     }
-    for (const path of ['/transactions', '/budget', '/chat', '/onboarding']) {
+    for (const path of ['/transactions', '/cards', '/budget', '/chat', '/onboarding']) {
       await page.goto(page.origin + path);
       await page.reload();
       await settled(page);
@@ -172,7 +195,7 @@ const FLOWS = {
 
     const length = () => page.evaluate(() => history.length);
     const before = await length();
-    for (const name of ['Plan', 'Assistant', 'Home', 'Activity', 'Plan']) {
+    for (const name of ['Plan', 'Mintly', 'Home', 'Cards', 'Activity', 'Plan']) {
       await tab(page, name);
       await page.waitForTimeout(150);
     }
@@ -262,6 +285,15 @@ const FLOWS = {
   'totals: describe everything that matches, not what has loaded': async (start) => {
     const { page } = await start({ patch: { transactions: history(120, 5) }, to: '/transactions' });
     await sees(page, '120 transactions');
+  },
+
+  'list: the Add button leaves the last row free': async (start) => {
+    const { page } = await start({ patch: { transactions: history(30) }, to: '/transactions' });
+    await page.mouse.move(195, 600);
+    for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, 2500); await page.waitForTimeout(120); }
+    const last = await main(page).getByRole('button', { name: /RD\$/ }).last().boundingBox();
+    const add = await button(page, 'Add transaction').last().boundingBox();
+    assert.ok(last.y + last.height <= add.y, `${last.y + last.height} is under ${add.y}`);
   },
 
   'list: few rows in the page, and one change does not redraw the others': async (start) => {
@@ -361,28 +393,280 @@ const FLOWS = {
     assert.equal(needsReview, true);
   },
 
-  'plan: a budget that is not saved goes back': async (start) => {
-    const { page, data } = await start({ to: '/budget' });
-    await button(page, 'Edit budget').click();
+  'plan: changes that are not saved stay, and one save sends them all': async (start) => {
+    const { page, api, data } = await start({ to: '/budget' });
+    await button(page, /^Budget for the month/).click();
+    await page.getByLabel('Budget for the month').fill('130,000');
+    await button(page, /^Limit for Food/).click();
+    await page.getByRole('textbox', { name: 'Limit for Food & Dining' }).fill('14,250.50');
+    await sees(page, 'RD$39,749.50 left to share out');
+    assert.equal(calls(api, 'POST', '/budgets').length + calls(api, 'PUT', '/budgets').length + calls(api, 'PATCH', '/budgets').length, 0);
     data.fail = [/^\/budgets/];
-    await sheet(page).getByLabel('Budget for the month').fill('130000');
-    await button(sheet(page), 'Save').click();
-    await sees(page, /The budget was not saved|having trouble/);
+    await button(page, 'Save').click();
+    await sees(page, 'The changes were not saved. They are still here.');
+    await sees(page, 'RD$14,250.50');
     data.fail = [];
-    if (await page.getByRole('dialog').count()) await button(sheet(page), 'Close').click();
-    await sees(page, 'RD$120,000.00');
-    await button(page, 'Edit budget').click();
-    await sheet(page).getByLabel('Budget for the month').fill('130,000');
+    await button(page, 'Try again').click();
+    await button(page, 'Undo').waitFor({ state: 'hidden' });
+    assert.deepEqual([data.budget.limit, data.budget.categories.food, data.budget.categories.groceries], [130000, 14250.5, 30000]);
+  },
+
+  'plan: a first budget stays on the screen once it is saved': async (start) => {
+    const { page, data } = await start({ to: '/budget', patch: { budget: null } });
+    await button(page, 'Set a budget').click();
+    await page.getByLabel('Budget for the month').fill('50000');
+    // A page that loses its limits for a moment also loses its place.
+    await page.evaluate(() => {
+      globalThis.__wasGone = false;
+      const look = () => { globalThis.__wasGone ||= !document.body.textContent.includes('Limits by category'); };
+      new MutationObserver(look).observe(document.body, { childList: true, subtree: true });
+    });
+    await button(page, 'Save').click();
+    await button(page, 'Undo').waitFor({ state: 'hidden' });
+    await button(page, 'Budget for the month: RD$50,000.00').waitFor();
+    assert.equal(await page.getByRole('textbox', { name: 'Budget for the month' }).count(), 0);
+    assert.equal(await page.evaluate(() => globalThis.__wasGone), false);
+    assert.equal(data.budget.limit, 50000);
+  },
+
+  'plan: a slider ends at what is free, and answers to keys, mouse and finger': async (start) => {
+    const { page } = await start({ to: '/budget', hasTouch: true, patch: { budget: { limit: 120000, categories: { food: 18000, groceries: 50000, bills: 32000 } } } });
+    const food = page.getByRole('slider', { name: 'Limit for Food & Dining' });
+    await food.focus();
+    await page.keyboard.press('End');
+    assert.equal(await food.getAttribute('aria-valuetext'), 'RD$38,000.00');
+    await sees(page, 'Nothing left to share out');
+    await page.keyboard.press('Home');
+    assert.equal(await food.getAttribute('aria-valuenow'), '0');
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await food.getAttribute('aria-valuenow'), '500');
+
+    await food.scrollIntoViewIfNeeded();
+    const box = await food.boundingBox();
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + 14, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2, y, { steps: 5 });
+    await page.mouse.up();
+    assert.ok(Math.abs(Number(await food.getAttribute('aria-valuenow')) - 19000) <= 1000);
+    await page.touchscreen.tap(box.x + box.width - 3, y);
+    await page.waitForTimeout(200);
+    assert.equal(await food.getAttribute('aria-valuenow'), '38000');
+    await button(page, 'Undo').click();
+    assert.equal(await food.getAttribute('aria-valuenow'), '18000');
+  },
+
+  'plan: a budget lower than its limits is said, not saved': async (start) => {
+    const { page, api } = await start({ to: '/budget', patch: { budget: { limit: 120000, categories: { food: 18000, groceries: 50000, bills: 32000 } } } });
+    await button(page, /^Budget for the month/).click();
+    await page.getByLabel('Budget for the month').fill('80,000');
+    await sees(page, 'The limits pass the budget by RD$20,000.00');
+    assert.ok(await button(page, 'Save').isDisabled());
+    assert.deepEqual(api.calls.filter(({ method, path }) => method !== 'GET' && path.startsWith('/budgets')), []);
+  },
+
+  'plan: leaving with changes asks first': async (start) => {
+    const { page, data } = await start({ to: '/budget' });
+    const change = async () => {
+      await page.getByRole('slider', { name: 'Limit for Transport' }).focus();
+      await page.keyboard.press('Home');
+      await button(page, 'Undo').waitFor();
+    };
+    await change();
+    await tab(page, 'Activity');
+    await sees(sheet(page), 'Save your changes in Plan?');
+    await button(sheet(page), 'Discard changes').click();
+    await page.getByRole('dialog').waitFor({ state: 'hidden' });
+    await page.waitForTimeout(300);
+    assert.equal(new URL(page.url()).pathname, '/transactions');
+    assert.equal(data.budget.categories.transport, 9000);
+    await tab(page, 'Plan');
+    await sees(page, 'RD$9,000.00');
+    await change();
+    await tab(page, 'Home');
     await button(sheet(page), 'Save').click();
-    await sees(page, 'RD$130,000.00');
-    assert.equal(data.budget.limit, 130000);
+    await page.getByRole('dialog').waitFor({ state: 'hidden' });
+    await page.waitForTimeout(300);
+    assert.equal(new URL(page.url()).pathname, '/');
+    assert.ok(!data.budget.categories.transport);
+  },
+
+  'plan: the browser’s Back asks too, and keeps the changes until it is answered': async (start) => {
+    const { page, data } = await start({ to: '/settings', width: 1280, height: 900 });
+    const food = page.getByRole('slider', { name: 'Limit for Food & Dining' }).filter({ visible: true });
+    const leave = async () => {
+      await tab(page, 'Plan');
+      await food.focus();
+      await page.keyboard.press('Home');
+      await button(page, 'Undo').waitFor();
+      await page.goBack();
+      await at(page, '/settings');
+      await sees(sheet(page), 'Save your changes in Plan?');
+    };
+    const isAnswered = async () => {
+      await page.getByRole('dialog').waitFor({ state: 'hidden' });
+      await page.waitForTimeout(300);
+      assert.equal(new URL(page.url()).pathname, '/settings');
+    };
+    await leave();
+    await button(sheet(page), 'Close').click();
+    await isAnswered();
+    await tab(page, 'Plan');
+    await button(page, 'Undo').waitFor();
+    assert.equal(await food.getAttribute('aria-valuenow'), '0');
+    await page.goBack();
+    await button(sheet(page), 'Discard changes').click();
+    await isAnswered();
+    await tab(page, 'Plan');
+    assert.equal(await food.getAttribute('aria-valuenow'), '18000');
+    assert.equal(await button(page, 'Undo').count(), 0);
+    await page.goBack();
+    await at(page, '/settings');
+
+    await leave();
+    data.fail = [/^\/budgets/];
+    await button(sheet(page), 'Save').click();
+    await sees(sheet(page), 'The changes were not saved. They are still here.');
+    data.fail = [];
+    await button(sheet(page), 'Try again').click();
+    await isAnswered();
+    assert.ok(!data.budget.categories.food);
+  },
+
+  'plan: on a phone, Back after a visit to Settings asks, and what is not an amount can be put right': async (start) => {
+    const { page } = await start();
+    await button(page, /^Menu/).click();
+    await sheet(page).getByRole('link', { name: 'Settings' }).click();
+    await at(page, '/settings');
+    await settled(page);
+    await button(page, 'Back').click();
+    await at(page, '/');
+    await tab(page, 'Plan');
+    await button(page, /^Limit for Food/).click();
+    await page.getByRole('textbox', { name: 'Limit for Food & Dining' }).fill('12,x');
+    await button(page, 'Undo').waitFor();
+    await page.goBack();
+    await sees(sheet(page), 'Save your changes in Plan?');
+    await button(sheet(page), 'Back to Plan').click();
+    await at(page, '/budget');
+    await page.getByRole('dialog').waitFor({ state: 'hidden' });
+    await page.getByRole('textbox', { name: 'Limit for Food & Dining' }).filter({ visible: true }).fill('12,000');
+    await sees(page, 'RD$32,000.00 left to share out');
+  },
+
+  'plan: signing out anywhere says that the changes go with it': async (start) => {
+    const { page, api } = await start({ to: '/budget' });
+    const asked = [];
+    let accept = false;
+    page.on('dialog', (dialog) => {
+      asked.push(dialog.message());
+      return accept ? dialog.accept() : dialog.dismiss();
+    });
+    await page.getByRole('slider', { name: 'Limit for Transport' }).focus();
+    await page.keyboard.press('Home');
+    await button(page, 'Undo').waitFor();
+    await tab(page, 'Home');
+    await button(sheet(page), 'Close').click();
+    await page.getByRole('dialog').waitFor({ state: 'hidden' });
+    await button(page, /^Menu/).click();
+    await button(sheet(page), 'Sign out').click();
+    await sheet(page).getByRole('link', { name: 'Settings' }).click();
+    await at(page, '/settings');
+    await settled(page);
+    accept = true;
+    await button(page, 'Sign out').click();
+    await page.getByLabel('Email').waitFor();
+    assert.deepEqual(asked, Array(2).fill('Your changes in Plan are not saved. Discard them?'));
+    assert.deepEqual(api.calls.filter(({ method, path }) => method !== 'GET' && path.startsWith('/budgets')), []);
+    await page.waitForTimeout(400);
+    assert.equal(await page.getByRole('dialog').count(), 0);
+  },
+
+  'plan: a locked budget says so and does not move': async (start) => {
+    const { page } = await start({ to: '/budget', patch: { budget: { limit: 120000, locked: true, categories: { food: 18000 } } } });
+    const food = page.getByRole('slider', { name: 'Limit for Food & Dining' });
+    await food.scrollIntoViewIfNeeded();
+    await food.click({ position: { x: 200, y: 20 }, force: true });
+    assert.equal(await food.getAttribute('aria-valuenow'), '18000');
+    await sees(page, 'The budget is locked. Unlock it to change it or its limits.');
+    assert.equal(await button(page, 'Undo').count(), 0);
+  },
+
+  'menu: every other page is two taps away, and Back returns to Home': async (start) => {
+    const { page } = await start();
+    for (const [name, path] of [['Analysis', '/analysis'], ['Alerts, 3 unread', '/alerts'], ['Settings', '/settings']]) {
+      await button(page, /^Menu/).click();
+      await sheet(page).getByRole('link', { name }).click();
+      await at(page, path);
+      await settled(page);
+      assert.equal(await page.getByRole('dialog').filter({ visible: true }).count(), 0);
+      await page.goBack();
+      await at(page, '/');
+      await page.waitForTimeout(400);
+      assert.equal(await page.getByRole('dialog').filter({ visible: true }).count(), 0);
+    }
+  },
+
+  'dashboard: last month has no allowance, no estimate and no payments to come': async (start) => {
+    const { page } = await start();
+    await button(page, /^December 2026/).click();
+    await sheet(page).getByRole('button', { name: /^Last month/ }).click();
+    await settled(page);
+    await page.getByRole('heading', { name: 'Spent', exact: true }).waitFor();
+    for (const text of ['Coming up', 'By month end', 'Daily average', /a day for the/]) assert.equal(await count(page, text), 0, String(text));
+    await button(page, 'See analysis').click();
+    await at(page, '/analysis');
+    await sees(page, 'Last month');
+  },
+
+  'dashboard: a chosen category stands in the middle and opens its transactions': async (start) => {
+    const { page } = await start();
+    const groceries = button(page, /^Groceries \d+%/);
+    await groceries.click();
+    assert.equal(await groceries.getAttribute('aria-pressed'), 'true');
+    await sees(page, 'RD$34,025');
+    await button(page, 'See transactions').click();
+    await at(page, '/transactions');
+    await sees(page, /Expenses RD\$34,025.40/);
+  },
+
+  'dashboard: the urgent suggestion comes first and says so; one that fails can be tried again': async (start) => {
+    const analysis = structuredClone(scenario('normal').analysis);
+    analysis.suggestions.push({ id: 's3', title: 'Pay the card today', body: 'It is due.', urgency: 'urgent', category: null });
+    const { page, data } = await start({ patch: { analysis, fail: [/^\/analyses\/latest/] } });
+    const place = page.getByText('Suggestions', { exact: true });
+    await page.mouse.move(195, 500);
+    for (let i = 0; i < 12 && !(await place.count()); i++) { await page.mouse.wheel(0, 400); await page.waitForTimeout(150); }
+    await button(page, 'Try again').waitFor();
+    await sees(page, 'Coming up');
+    data.fail = [];
+    await button(page, 'Try again').click();
+    await sees(page, 'Pay the card today');
+    const text = await main(page).innerText();
+    assert.ok(text.indexOf('Pay the card today') < text.indexOf('Watch the taxi rides') && /Urgent/.test(text));
+  },
+
+  'dashboard: a question about the note waits in the conversation': async (start) => {
+    const { page, api } = await start({ to: '/chat' });
+    await page.getByLabel('Your message').fill('Groceries?');
+    await button(page, 'Send').click();
+    await sees(page, /on groceries this month/);
+    await tab(page, 'Home');
+    await page.mouse.move(195, 500);
+    const ask = button(page, 'Ask about this');
+    for (let i = 0; i < 12 && !(await ask.count()); i++) { await page.mouse.wheel(0, 300); await page.waitForTimeout(150); }
+    await ask.click();
+    await at(page, '/chat');
+    await sees(page, /on groceries this month/);
+    assert.match(await page.getByLabel('Your message').inputValue(), /note for December 2026/);
+    assert.equal(calls(api, 'POST', '/chat').length, 1);
   },
 
   'analysis: a category opens its transactions with the same total': async (start) => {
     const { page } = await start({ to: '/analysis' });
     await button(page, 'This month').click();
     await sheet(page).getByRole('button', { name: /^Last month/ }).click();
-    const row = main(page).getByRole('button', { name: /^Groceries/ }).first();
+    const row = main(page).getByRole('button', { name: /^Groceries/ }).last();
     await page.waitForTimeout(600);
     const [amount] = (await row.innerText()).match(/RD\$[\d,.]+/);
     await row.click();
@@ -464,18 +748,20 @@ const FLOWS = {
     await page.getByLabel('Your message').fill('Hello');
     await button(page, 'Send').click();
     await sees(page, 'You reached today’s limit');
-    await sees(page, /available again (today|on).* at /);
+    await sees(page, /You can ask again (today|on).* at /);
   },
 
   'member: looks at everything and changes nothing': async (start) => {
     const { page, api } = await start({ state: 'member' });
     await sees(page, /Read-only access/);
     assert.equal(await button(page, 'Add transaction').count(), 0);
-    await tab(page, 'Assistant');
+    await tab(page, 'Mintly');
     await sees(page, 'Only for the owner');
     await tab(page, 'Plan');
     await sees(page, 'The owner keeps the amount private.');
-    assert.equal(await button(page, 'Edit budget').count(), 0);
+    await sees(page, /% used/);
+    assert.equal(await page.getByRole('slider').count(), 0);
+    assert.equal(await button(page, /^(Budget|Limit) for/).count(), 0);
     assert.deepEqual(api.calls.filter(({ method, path }) => method !== 'GET' && !path.startsWith('/me')).map(({ path }) => path), []);
   },
 
@@ -568,7 +854,7 @@ const FLOWS = {
   'keyboard: Enter on the bottom bar changes section, without piling up history': async (start) => {
     const { page } = await start();
     const before = await page.evaluate(() => history.length);
-    for (const [name, path] of [['Plan', '/budget'], ['Activity', '/transactions'], ['Assistant', '/chat'], ['Home', '/']]) {
+    for (const [name, path] of [['Plan', '/budget'], ['Activity', '/transactions'], ['Cards', '/cards'], ['Mintly', '/chat'], ['Home', '/']]) {
       const link = page.getByRole('link', { name, exact: true });
       await link.focus();
       await page.keyboard.press('Enter');

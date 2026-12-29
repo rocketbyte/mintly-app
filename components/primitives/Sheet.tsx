@@ -77,9 +77,11 @@ export function Sheet({ visible, onClose, title, children, footer }: SheetProps)
     });
 
   const shadeStyle = useAnimatedStyle(() => ({ opacity: shade.value }));
-  const sheetStyle = useAnimatedStyle(() =>
-    isDialog ? { opacity: shade.value } : { transform: [{ translateY: offset.value }] },
-  );
+  // Both always, as the width can change: what one form leaves out would stay from the other.
+  const sheetStyle = useAnimatedStyle(() => ({
+    opacity: isDialog ? shade.value : 1,
+    transform: [{ translateY: isDialog ? 0 : offset.value }],
+  }));
 
   if (!isMounted) return null;
   const surface: ViewStyle = { backgroundColor: theme.bg, borderColor: theme.hair, shadowColor: theme.shadow };

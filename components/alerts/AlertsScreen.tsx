@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { Icon, type IconName } from '@/components/icons';
-import { Badge, Button, Card, EmptyState, ErrorState, ListRow, Loading, Notice, Screen, Skeleton, Text } from '@/components/primitives';
+import { Button, Card, EmptyState, ErrorState, ListRow, Loading, Notice, Screen, Skeleton, Text } from '@/components/primitives';
 import { useAlerts, useMarkAlertsRead } from '@/hooks/use-alerts';
 import { useDayLabel } from '@/hooks/use-day-label';
 import { useWalletSettings } from '@/hooks/use-me';
@@ -11,7 +11,7 @@ import { useTranslation } from '@/lib/i18n';
 import { dayIn } from '@/lib/period';
 import type { Alert, AlertKind } from '@/types';
 
-const ICONS: Record<AlertKind, IconName> = { over: 'warning', large: 'arrowUp', low: 'wallet', tip: 'assistant' };
+const ICONS: Record<AlertKind, IconName> = { over: 'warning', large: 'arrowUp', low: 'wallet', tip: 'leaf' };
 
 /** What Mintly noticed, newest first. Each one opens what it is about. */
 export function AlertsScreen() {
@@ -47,7 +47,7 @@ export function AlertsScreen() {
           </Loading>
         )
       ) : alerts.length === 0 ? (
-        <EmptyState icon="bell" title={t('alerts.allClear')}>
+        <EmptyState title={t('alerts.allClear')}>
           {t('alerts.allClearBody')}
         </EmptyState>
       ) : (
@@ -73,10 +73,14 @@ export function AlertsScreen() {
                     <Text size="caption" tone="dim">
                       {dayLabel(dayIn(timezone, alert.createdAt))}
                     </Text>
-                    {!alert.read && <Badge kind="info" label={t('alerts.new')} />}
+                    {!alert.read && (
+                      <Text size="caption" weight="semibold" tone="accent">
+                        {t('alerts.new')}
+                      </Text>
+                    )}
                   </>
                 }
-                start={<Icon name={ICONS[alert.kind] ?? 'bell'} tone={alert.kind === 'over' ? 'neg' : 'dim'} />}
+                start={<Icon name={ICONS[alert.kind] ?? 'bell'} tone={alert.kind === 'over' ? 'neg' : 'accent'} />}
                 end={<Icon name="next" size={18} tone="dim" />}
                 divided={index > 0}
                 onPress={() => open(alert)}

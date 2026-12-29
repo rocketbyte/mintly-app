@@ -1,7 +1,7 @@
-import { Button, Card, EmptyState, ErrorState, Loading, Screen, Skeleton } from '@/components/primitives';
+import { Button, Card, Columns, EmptyState, ErrorState, Loading, Screen, Skeleton } from '@/components/primitives';
 import { OtherCurrenciesCard } from '@/components/home/blocks';
 import { PeriodSelect } from '@/components/PeriodSelect';
-import { useInsights, usePeriod } from '@/hooks/use-insights';
+import { useInsights, usePeriod, useSpendingPace } from '@/hooks/use-insights';
 import { useTranslation } from '@/lib/i18n';
 import type { TransactionFilters } from '@/lib/transaction-filters';
 import { useAppStore } from '@/store';
@@ -14,8 +14,10 @@ export function AnalysisScreen() {
   const { t } = useTranslation();
   const periodKey = useAppStore((s) => s.dashboardPeriodKey);
   const setPeriodKey = useAppStore((s) => s.setDashboardPeriodKey);
-  const query = useInsights(usePeriod(periodKey));
+  const period = usePeriod(periodKey);
+  const query = useInsights(period);
   const summary = query.data;
+  const average = useSpendingPace(query.data?.period ?? period, summary?.period.isCurrentMonth === true).data?.dailyAverage;
 
   const base: Partial<TransactionFilters> = {
     period: periodKey,
@@ -24,7 +26,7 @@ export function AnalysisScreen() {
   };
 
   return (
-    <Screen title={t('nav.analysis')} parent="/(tabs)">
+    <Screen title={t('nav.analysis')} parent="/(tabs)" wide>
       <PeriodSelect value={periodKey} onChange={setPeriodKey} />
       {!summary ? (
         query.isError ? (
@@ -35,7 +37,6 @@ export function AnalysisScreen() {
       ) : summary.cashFlow.count === 0 ? (
         <>
           <EmptyState
-            icon="chart"
             title={t('analysis.emptyTitle')}
             actions={periodKey !== 'last90' && <Button kind="secondary" label={t('analysis.seeLonger')} onPress={() => setPeriodKey('last90')} />}
           >
@@ -44,21 +45,29 @@ export function AnalysisScreen() {
           <OtherCurrenciesCard summary={summary} />
         </>
       ) : (
-        <>
-          <CashFlowCard summary={summary} base={base} />
-          <OtherCurrenciesCard summary={summary} />
-          <Card title={t('analysis.daily')}>
-            {/* Another period is another chart. */}
-            <DailyChart key={periodKey} daily={summary.daily} currency={base.currency ?? null} />
-          </Card>
-          <CategoriesCard summary={summary} base={base} />
-          <FixedCard summary={summary} base={base} />
-          <MerchantsCard summary={summary} base={base} />
-          <RecurringCard summary={summary} base={base} />
-          <CardCostsCard summary={summary} base={base} />
-          <MonthlyNote />
-          <DailyReport />
-        </>
+        <Columns
+          wide={
+            <>
+              <CashFlowCard summary={summary} base={base} />
+              <OtherCurrenciesCard summary={summary} />
+              <Card title={t('analysis.daily')}>
+                {/* Another period is another chart. */}
+                <DailyChart key={periodKey} daily={summary.daily} currency={base.currency ?? null} average={average} />
+              </Card>
+              <CategoriesCard summary={summary} base={base} />
+            </>
+          }
+          narrow={
+            <>
+              <FixedCard summary={summary} base={base} />
+              <MerchantsCard summary={summary} base={base} />
+              <RecurringCard summary={summary} base={base} />
+              <CardCostsCard summary={summary} base={base} />
+              <MonthlyNote />
+              <DailyReport />
+            </>
+          }
+        />
       )}
     </Screen>
   );

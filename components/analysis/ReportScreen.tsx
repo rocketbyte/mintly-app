@@ -1,21 +1,18 @@
 import { StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Badge, Button, Card, EmptyState, ErrorState, Loading, Notice, Screen, Skeleton, Stat, Text, type StatusKind } from '@/components/primitives';
+import { Button, Card, EmptyState, ErrorState, Loading, Notice, Screen, Skeleton, Stat, Text } from '@/components/primitives';
+import { Suggestion } from '@/components/analysis/Suggestion';
+import { Logo } from '@/components/icons';
 import { RichText } from '@/components/RichText';
 import { space } from '@/constants/theme';
 import { useMoney } from '@/hooks/use-money';
 import { useCanRunReports, useReport, useRunReport } from '@/hooks/use-reports';
 import { useToday } from '@/hooks/use-today';
 import { ApiError } from '@/lib/api-error';
+import { URGENCY } from '@/lib/insight-text';
 import { useTranslation } from '@/lib/i18n';
 import { formatLongDay } from '@/lib/period';
-import type { AnalysisSuggestion, TransactionAnalysis } from '@/types/analysis.types';
-
-const URGENCY = {
-  urgent: { rank: 0, kind: 'bad', label: 'analysis.urgent' },
-  warn: { rank: 1, kind: 'warning', label: 'analysis.warning' },
-  info: { rank: 2, kind: 'info', label: 'analysis.info' },
-} as const satisfies Record<AnalysisSuggestion['urgency'], { rank: number; kind: StatusKind; label: string }>;
+import type { TransactionAnalysis } from '@/types/analysis.types';
 
 /** One day's report by the assistant. */
 export function ReportScreen() {
@@ -30,7 +27,6 @@ export function ReportScreen() {
         <Report report={query.data} />
       ) : isMissing ? (
         <EmptyState
-          icon="note"
           title={t('analysis.notFound')}
           actions={<Button label={t('home.seeAnalysis')} onPress={() => router.replace('/analysis')} />}
         >
@@ -69,18 +65,14 @@ function Report({ report }: { report: TransactionAnalysis }) {
       </Text>
       {report.status === 'failed' && <Notice kind="warning" title={t('analysis.didNotComplete')} />}
       {report.fullSummary !== '' && (
-        <Card title={t('analysis.summary')}>
+        <Card mint start={<Logo size={24} />} title={t('analysis.summary')}>
           <RichText>{report.fullSummary}</RichText>
         </Card>
       )}
       {suggestions.length > 0 && (
-        <Card title={t('analysis.suggestions')}>
-          {suggestions.map(({ id, urgency, title, body }) => (
-            <View key={id} style={styles.suggestion}>
-              <Badge kind={URGENCY[urgency].kind} label={t(URGENCY[urgency].label)} />
-              <Text weight="semibold">{title}</Text>
-              <Text tone="dim">{body}</Text>
-            </View>
+        <Card title={t('analysis.suggestions')} flush>
+          {suggestions.map((suggestion, index) => (
+            <Suggestion key={suggestion.id} suggestion={suggestion} divided={index > 0} />
           ))}
         </Card>
       )}
@@ -112,6 +104,5 @@ function Report({ report }: { report: TransactionAnalysis }) {
 }
 
 const styles = StyleSheet.create({
-  suggestion: { gap: space.xs, alignItems: 'flex-start' },
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: space.lg },
 });

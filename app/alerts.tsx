@@ -1,2 +1,5 @@
+import { lazyPage } from '@/components/LazyPage';
+
 export { PageError as ErrorBoundary } from '@/components/PageError';
-export { AlertsScreen as default } from '@/components/alerts/AlertsScreen';
+
+export default lazyPage(async () => (await import('@/components/alerts/AlertsScreen')).AlertsScreen);

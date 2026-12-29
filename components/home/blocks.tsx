@@ -1,24 +1,27 @@
-import { StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Link, router } from 'expo-router';
+import { SpendingDonut } from '@/components/charts/SpendingDonut';
 import { LimitUse } from '@/components/LimitUse';
 import { Icon } from '@/components/icons';
-import { Button, Card, Figure, ListRow, Notice, Text } from '@/components/primitives';
-import { RichText } from '@/components/RichText';
-import { WhenNear } from '@/components/WhenNear';
+import { Button, Card, ListRow, Notice, Text } from '@/components/primitives';
 import { TransactionRow } from '@/components/transactions/TransactionRow';
-import { space } from '@/constants/theme';
+import { CARD_PADDING, radius, space, TOUCH } from '@/constants/theme';
 import { useCreditCards } from '@/hooks/use-credit-cards';
 import { useDayLabel } from '@/hooks/use-day-label';
 import { useMoney } from '@/hooks/use-money';
-import { useLatestMonthlyNote } from '@/hooks/use-reports';
+import { useOpenActivity } from '@/hooks/use-open-activity';
 import { useUpdateTenant } from '@/hooks/use-tenant';
 import { useToday } from '@/hooks/use-today';
 import { useWalletContext } from '@/hooks/use-wallets';
 import { errorMessage } from '@/lib/api-error';
 import { confirmDestructive } from '@/lib/confirm';
-import { nextCardPayment } from '@/lib/card-figures';
-import { mainOtherCurrency, periodChanges } from '@/lib/insight-text';
-import { useCategoryLabel, useTranslation } from '@/lib/i18n';
+import { byUrgency, overdueSince } from '@/lib/card-figures';
+import { mainOtherCurrency, spendingChange } from '@/lib/insight-text';
+import { useTranslation } from '@/lib/i18n';
+import { addDays, weekdayName } from '@/lib/period';
+import type { Slice } from '@/lib/spending-slices';
+import { useTheme } from '@/lib/theme';
+import { useAppStore } from '@/store';
 import type { InsightsSummary } from '@/types';
 
 interface BlockProps {
@@ -26,111 +29,133 @@ interface BlockProps {
 }
 
 const MAX_UPCOMING = 3;
+/** A card payment this many days away, or fewer, stands near the top. */
+const NEAR_DAYS = 3;
 
-/** How much can be spent today without passing the budget. */
-export function TodayCard({ summary: { forecast } }: BlockProps) {
-  const { t } = useTranslation();
+interface UrgentPayment {
+  cardId: string;
+  name: string;
+  amount: number;
+  dueDate: string;
+  isLate: boolean;
+  /** Since when it is late, if that is known. */
+  since: string | null;
+}
+
+/** The card payment that cannot wait: the first that is late, or else the next one if it is near. */
+export function useUrgentPayment({ period, cards, upcoming }: InsightsSummary): UrgentPayment | null {
+  const today = useToday();
+  // Only the cards themselves know of payments that are late.
+  const list = useCreditCards(period.isCurrentMonth && (cards.limit !== 0 || cards.owed !== 0)).data;
+  if (!period.isCurrentMonth) return null;
+  const late = byUrgency(list ?? []).find(({ status: { statement } }) => statement.isOverdue && statement.remaining.total > 0);
+  if (late) {
+    const { statement } = late.status;
+    return {
+      cardId: late.id,
+      name: late.name,
+      amount: statement.remaining.total,
+      dueDate: statement.dueDate,
+      isLate: true,
+      since: overdueSince(statement, today),
+    };
+  }
+  const near = upcoming.find(({ cardId, dueDate }) => cardId && dueDate && dueDate >= today && dueDate <= addDays(today, NEAR_DAYS));
+  if (!near?.cardId || !near.dueDate) return null;
+  return { cardId: near.cardId, name: near.label, amount: near.amount, dueDate: near.dueDate, isLate: false, since: null };
+}
+
+/** One line about the payment that cannot wait. It opens its card. */
+export function PaymentLine({ payment }: { payment: UrgentPayment }) {
+  const theme = useTheme();
+  const { t, language } = useTranslation();
   const money = useMoney();
-  if (!forecast || forecast.safeToSpendPerDay === null) return null;
-  const { safeToSpendPerDay, daysLeft, reservedForFixed, projectedExpenses } = forecast;
+  const dayLabel = useDayLabel();
+  const today = useToday();
+  const { cardId, name, amount, dueDate, isLate, since } = payment;
+  const when = isLate
+    ? since
+      ? t('home.lateSince', { date: dayLabel(since) })
+      : t('home.late')
+    : dueDate === today
+      ? t('home.dueToday')
+      : dueDate === addDays(today, 1)
+        ? t('home.dueTomorrow')
+        : t('home.dueBy', { day: weekdayName(dueDate, language) });
   return (
-    <Card title={t('home.today')}>
-      {safeToSpendPerDay > 0 ? (
-        <View>
-          <Figure>{money(safeToSpendPerDay)}</Figure>
-          <Text size="label" tone="dim">
-            {t(daysLeft === 1 ? 'home.safeLastDay' : 'home.safePerDay', { count: daysLeft })}
+    <Link
+      href={{ pathname: '/cards/[id]', params: { id: cardId } }}
+      push
+      asChild
+      style={[styles.payment, { backgroundColor: theme.card, borderColor: theme.hair }]}
+    >
+      <Pressable>
+        <Icon name="card" tone="accent" />
+        <Text size="label" weight="medium" style={styles.grow}>
+          {t('home.payment', { name, amount: money(amount) })}{' '}
+          <Text size="label" weight="medium" tone={isLate ? 'neg' : 'dim'}>
+            {when}
           </Text>
-        </View>
-      ) : (
-        <Text weight="medium">{t('home.nothingSafe')}</Text>
-      )}
-      {reservedForFixed > 0 && (
-        <Text size="label" tone="dim">
-          {t('home.reserved', { amount: money(reservedForFixed) })}
         </Text>
-      )}
-      <Text size="label" tone="dim">
-        {projectedExpenses === null ? t('home.tooEarly') : t('home.projected', { amount: money(projectedExpenses) })}
-      </Text>
-    </Card>
+        <Icon name="next" size={18} tone="dim" />
+      </Pressable>
+    </Link>
   );
 }
 
-/** The next payments, those of cards and the fixed ones. */
-export function UpcomingCard({ summary: { upcoming } }: BlockProps) {
+/** The next payments, those of cards and the fixed ones, without the one that already stands near the top. */
+export function UpcomingCard({ summary: { period, upcoming }, urgent }: BlockProps & { urgent: UrgentPayment | null }) {
   const { t } = useTranslation();
   const money = useMoney();
-  const today = useToday();
   const dayLabel = useDayLabel();
-  if (upcoming.length === 0) return null;
+  const payments = upcoming.filter(({ cardId }) => !urgent || cardId !== urgent.cardId).slice(0, MAX_UPCOMING);
+  if (!period.isCurrentMonth || payments.length === 0) return null;
   return (
     <Card title={t('home.comingUp')} flush>
-      {upcoming.slice(0, MAX_UPCOMING).map((payment, index) => {
-        const isLate = payment.dueDate !== null && payment.dueDate < today;
-        const when = payment.dueDate
-          ? t(isLate ? 'home.wasDue' : 'home.due', { date: dayLabel(payment.dueDate) })
-          : t('home.dueThisMonth');
-        return (
-          <ListRow
-            key={`${payment.kind}${payment.label}${payment.dueDate}`}
-            title={payment.label}
-            detail={
-              <Text size="label" tone={isLate ? 'neg' : 'dim'}>
-                {when}
-              </Text>
-            }
-            start={<Icon name={payment.kind === 'card' ? 'card' : 'calendar'} tone="dim" />}
-            end={
-              <Text weight="semibold" figures>
-                {money(payment.amount)}
-              </Text>
-            }
-            href={payment.cardId ? { pathname: '/cards/[id]', params: { id: payment.cardId } } : undefined}
-            divided={index > 0}
-          />
-        );
-      })}
-    </Card>
-  );
-}
-
-/** Up to three sentences about how this month differs from the last. */
-export function ChangesCard({ summary }: BlockProps) {
-  const { t, language } = useTranslation();
-  const categoryLabel = useCategoryLabel();
-  const money = useMoney();
-  const sentences = periodChanges(summary, { t, language, categoryLabel, money });
-  if (sentences.length === 0) return null;
-  return (
-    <Card
-      title={t('home.whatChanged')}
-      action={<Button kind="quiet" label={t('home.seeAnalysis')} onPress={() => router.push('/analysis')} />}
-    >
-      {sentences.map(({ text, icon }) => (
-        <View key={text} style={styles.sentence}>
-          <Icon name={icon} tone="dim" />
-          <Text style={styles.sentenceText}>{text}</Text>
-        </View>
+      {payments.map((payment, index) => (
+        <ListRow
+          key={`${payment.kind}${payment.label}${payment.dueDate}`}
+          title={payment.label}
+          detail={payment.dueDate ? t('home.due', { date: dayLabel(payment.dueDate) }) : t('home.dueThisMonth')}
+          start={<Icon name={payment.kind === 'card' ? 'card' : 'calendar'} tone="accent" />}
+          end={
+            <Text weight="semibold" figures>
+              {money(payment.amount)}
+            </Text>
+          }
+          href={payment.cardId ? { pathname: '/cards/[id]', params: { id: payment.cardId } } : undefined}
+          divided={index > 0}
+        />
       ))}
     </Card>
   );
 }
 
-/** What is owed and what to pay next. The payment comes from the cards, which know what is overdue. */
+/** What the spending went on, and in one sentence how it differs from before. */
+export function WhereCard({ summary, detail }: BlockProps & { detail?: (slice: Slice) => string | null }) {
+  const { t, language } = useTranslation();
+  const openActivity = useOpenActivity();
+  const period = useAppStore((s) => s.dashboardPeriodKey);
+  const change = summary.cashFlow.expenses > 0 ? spendingChange(summary, { t, language }) : null;
+  const currency = summary.otherCurrencies.length > 0 ? summary.currency : null;
+  return (
+    <Card title={t('dashboard.whereItWent')}>
+      <SpendingDonut summary={summary} detail={detail} onOpen={(categories) => openActivity({ period, currency, type: 'expense', categories })} />
+      {change && <Text>{change}</Text>}
+      <Button kind="quiet" label={t('home.seeAnalysis')} style={styles.last} onPress={() => router.push('/analysis')} />
+    </Card>
+  );
+}
+
+/** What is owed on all the cards. What to pay next stands with the payments. */
 export function CardsCard({ summary: { cards } }: BlockProps) {
   const { t } = useTranslation();
   const money = useMoney();
-  const dayLabel = useDayLabel();
-  const today = useToday();
-  const hasCards = cards.limit !== 0 || cards.owed !== 0;
-  const list = useCreditCards(hasCards).data;
-  if (!hasCards) return null;
-  const next = list && nextCardPayment(list, today);
+  if (cards.limit === 0 && cards.owed === 0) return null;
   return (
     <Card
       title={t('cards.title')}
-      action={<Button kind="quiet" label={t('home.seeCards')} onPress={() => router.push('/cards')} />}
+      action={<Button kind="quiet" label={t('home.seeCards')} onPress={() => router.navigate('/cards')} />}
     >
       <View>
         <Text size="label" tone="dim">
@@ -139,17 +164,6 @@ export function CardsCard({ summary: { cards } }: BlockProps) {
         <Text size="title" weight="bold" figures>
           {money(Math.abs(cards.owed))}
         </Text>
-        {list && (
-          <Text size="label" tone={next?.isOverdue ? 'neg' : 'dim'} weight={next?.isOverdue ? 'medium' : 'regular'}>
-            {!next
-              ? t('cards.nothingDue')
-              : next.overdueSince
-                ? t('home.cardsOverdue', { amount: money(next.total), date: dayLabel(next.overdueSince) })
-                : next.isOverdue
-                  ? t('home.cardsSomeOverdue', { amount: money(next.total) })
-                  : t('home.cardsDue', { amount: money(next.total), date: dayLabel(next.dueDate) })}
-          </Text>
-        )}
       </View>
       {cards.usePct !== null && <LimitUse percent={cards.usePct} />}
     </Card>
@@ -168,25 +182,6 @@ export function RecentCard({ summary: { recent } }: BlockProps) {
       {recent.map((tx, index) => (
         <TransactionRow key={tx.id} transaction={tx} showDay divided={index > 0} />
       ))}
-    </Card>
-  );
-}
-
-/** The assistant's note about the month. It is the last block, so it loads when it comes near. */
-export const MonthlyNoteCard = () => (
-  <WhenNear>
-    <MonthlyNote />
-  </WhenNear>
-);
-
-/** Without a note there is nothing to say. */
-function MonthlyNote() {
-  const { t } = useTranslation();
-  const note = useLatestMonthlyNote().data;
-  if (note?.status !== 'ready' || !note.note) return null;
-  return (
-    <Card title={t('home.monthlyNote')}>
-      <RichText>{note.note}</RichText>
     </Card>
   );
 }
@@ -237,6 +232,16 @@ export function OtherCurrenciesCard({ summary }: BlockProps) {
 }
 
 const styles = StyleSheet.create({
-  sentence: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
-  sentenceText: { flex: 1 },
+  payment: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    minHeight: TOUCH,
+    paddingHorizontal: CARD_PADDING,
+    paddingVertical: space.md,
+    borderRadius: radius.card,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  grow: { flex: 1, minWidth: 0 },
+  last: { marginVertical: -space.sm },
 });

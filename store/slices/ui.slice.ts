@@ -91,11 +91,15 @@ export const createUiSlice: StateCreator<RootState, [], [], UiSlice> = (set, get
     openTransactionSheet: (sheet) => set({ transactionSheet: sheet }),
     closeTransactionSheet: () => set({ transactionSheet: null }),
 
+    planChanges: null,
+    setPlanChanges: (form) => set({ planChanges: form }),
+
     resetViewChoices: () =>
       set({
         dashboardPeriodKey: DEFAULT_PERIOD_KEY,
         transactionFilters: DEFAULT_TRANSACTION_FILTERS,
         transactionSheet: null,
+        planChanges: null,
       }),
   };
 };

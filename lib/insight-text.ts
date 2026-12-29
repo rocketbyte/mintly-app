@@ -2,62 +2,29 @@ import type { IconName } from '@/components/icons';
 import type { Language, TranslationKey } from '@/lib/i18n';
 import { formatRange } from '@/lib/period';
 import type { InsightsSummary } from '@/types';
+import type { SuggestionUrgency } from '@/types/analysis.types';
 
 export interface Words {
   t: (key: TranslationKey, options?: Record<string, string | number>) => string;
   language: Language;
   categoryLabel: (category: string) => string;
-  money: (amount: number) => string;
-}
-
-export interface Sentence {
-  text: string;
-  icon: IconName;
 }
 
 /** How spending compares with the same days before; null without anything to compare. */
-export function spendingChange({ comparison, period }: InsightsSummary, { t, language }: Words): Sentence | null {
+export function spendingChange({ comparison, period }: InsightsSummary, { t, language }: Pick<Words, 't' | 'language'>): string | null {
   if (!comparison || comparison.expensesChangePct === null) return null;
   const change = Math.round(comparison.expensesChangePct);
   const ranges = { period: formatRange(period, language), before: formatRange(comparison, language) };
-  if (change === 0) return { text: t('changes.same', ranges), icon: 'check' };
-  const key = change > 0 ? 'changes.more' : 'changes.less';
-  return { text: t(key, { ...ranges, percent: Math.abs(change) }), icon: change > 0 ? 'arrowUp' : 'arrowDown' };
+  if (change === 0) return t('changes.same', ranges);
+  return t(change > 0 ? 'changes.more' : 'changes.less', { ...ranges, percent: Math.abs(change) });
 }
 
-/** What stands out: the total, the category that moved most and one that is unusual. */
-export function periodChanges(summary: InsightsSummary, words: Words): Sentence[] {
-  const { t, language, categoryLabel, money } = words;
-  const { categories, comparison } = summary;
-  const total = spendingChange(summary, words);
-  if (!total || !comparison) return [];
-
-  const before = formatRange(comparison, language);
-  const [moved] = categories
-    .filter((row) => row.changePct !== null && Math.round(row.changePct) !== 0)
-    .sort((a, b) => Math.abs(b.spent - b.previous) - Math.abs(a.spent - a.previous));
-  const unusual = categories.find((row) => row.isUnusual && row !== moved);
-
-  const sentences: Sentence[] = [total];
-  if (moved) {
-    const change = Math.round(moved.changePct!);
-    sentences.push({
-      text: t(change > 0 ? 'changes.categoryMore' : 'changes.categoryLess', {
-        category: categoryLabel(moved.category),
-        percent: Math.abs(change),
-        before,
-      }),
-      icon: change > 0 ? 'arrowUp' : 'arrowDown',
-    });
-  }
-  if (unusual) {
-    sentences.push({
-      text: t('changes.unusual', { category: categoryLabel(unusual.category), amount: money(unusual.spent) }),
-      icon: 'info',
-    });
-  }
-  return sentences;
-}
+/** How each urgency of a suggestion is ordered and shown. */
+export const URGENCY = {
+  urgent: { rank: 0, icon: 'warning' },
+  warn: { rank: 1, icon: 'info' },
+  info: { rank: 2, icon: 'leaf' },
+} as const satisfies Record<SuggestionUrgency, { rank: number; icon: IconName }>;
 
 /** The other currency with more transactions than all the rest together, if there is one. */
 export function mainOtherCurrency({ cashFlow, otherCurrencies }: InsightsSummary): string | null {

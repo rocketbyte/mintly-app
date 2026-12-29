@@ -132,6 +132,9 @@ export function formatLongDay(value: Day, language: Language, today: Day): strin
   return day(value, language, { weekday: 'long', month: 'long', day: 'numeric', ...(!isThisYear && { year: 'numeric' }) });
 }
 
+/** `Wednesday`. */
+export const weekdayName = (value: Day, language: Language): string => day(value, language, { weekday: 'long' });
+
 /** `December 2026`. */
 export const formatMonth = (value: Day, language: Language): string =>
   day(value, language, { month: 'long', year: 'numeric' });

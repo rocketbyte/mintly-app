@@ -6,11 +6,12 @@ import { useTheme } from '@/lib/theme';
 import { Text } from './Text';
 
 const KINDS = {
-  primary: { fill: 'accentFill', edge: null, tone: 'onAccent' },
-  secondary: { fill: null, edge: 'edge', tone: 'ink' },
+  primary: { fill: 'accentFill', tone: 'onAccent' },
+  /** A soft fill, as wide as its words. */
+  secondary: { fill: 'accentTint', tone: 'accent' },
   /** Text alone, for what matters less than what is beside it. */
-  quiet: { fill: null, edge: null, tone: 'accent' },
-  danger: { fill: null, edge: 'neg', tone: 'neg' },
+  quiet: { fill: null, tone: 'accent' },
+  danger: { fill: null, tone: 'neg' },
 } as const;
 
 interface ButtonProps {
@@ -28,7 +29,8 @@ interface ButtonProps {
 
 export function Button({ label, onPress, kind = 'primary', icon, start, busy = false, disabled = false, style }: ButtonProps) {
   const theme = useTheme();
-  const { fill, edge, tone } = KINDS[kind];
+  const { fill, tone } = KINDS[kind];
+  const isText = kind === 'quiet' || kind === 'danger';
   return (
     <Pressable
       role="button"
@@ -38,14 +40,15 @@ export function Button({ label, onPress, kind = 'primary', icon, start, busy = f
       aria-disabled={disabled || busy}
       style={({ pressed }) => [
         styles.button,
-        kind === 'quiet' && styles.quiet,
-        { backgroundColor: fill ? theme[fill] : 'transparent', borderColor: edge ? theme[edge] : 'transparent' },
+        kind !== 'primary' && styles.narrow,
+        isText && styles.quiet,
+        { backgroundColor: fill ? theme[fill] : 'transparent' },
         (pressed || disabled) && styles.dimmed,
         style,
       ]}
     >
       {busy ? <ActivityIndicator size="small" color={theme[tone]} /> : icon ? <Icon name={icon} size={18} tone={tone} /> : start}
-      <Text size={kind === 'quiet' ? 'label' : 'body'} weight="semibold" tone={tone} style={styles.label}>
+      <Text size={kind === 'primary' ? 'body' : 'label'} weight="semibold" tone={tone} style={styles.label}>
         {label}
       </Text>
     </Pressable>
@@ -109,9 +112,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     paddingVertical: space.sm,
     borderRadius: radius.control,
-    borderWidth: 1,
   },
-  quiet: { minHeight: TOUCH, paddingHorizontal: space.sm },
+  narrow: { alignSelf: 'flex-start', minHeight: TOUCH },
+  // Its words line up with the text above them.
+  quiet: { paddingHorizontal: space.sm, marginHorizontal: -space.sm },
   label: { flexShrink: 1, textAlign: 'center' },
   dimmed: { opacity: 0.6 },
   icon: { width: TOUCH, height: TOUCH, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },

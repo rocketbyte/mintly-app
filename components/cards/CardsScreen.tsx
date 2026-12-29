@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Link, router } from 'expo-router';
 import { LimitUse } from '@/components/LimitUse';
-import { Button, Card, EmptyState, ErrorState, Figure, IconButton, Loading, Screen, Skeleton, Stat, Text } from '@/components/primitives';
+import { Button, Card, EmptyState, ErrorState, Loading, Screen, Skeleton, Text } from '@/components/primitives';
 import { space } from '@/constants/theme';
 import { useCreditCards } from '@/hooks/use-credit-cards';
 import { useDayLabel } from '@/hooks/use-day-label';
@@ -14,7 +14,7 @@ import { byUrgency, nextCardPayment, overdueSince, usedPercent } from '@/lib/car
 import { useTranslation } from '@/lib/i18n';
 import type { CreditCard } from '@/types';
 import { CardFormSheet, type CardFormTarget } from './CardFormSheet';
-import { CardVisual } from './CardVisual';
+import { CARD_WIDTH, CardVisual } from './CardVisual';
 
 /** Every card, the most urgent first. */
 export function CardsScreen() {
@@ -30,8 +30,9 @@ export function CardsScreen() {
   return (
     <Screen
       title={t('cards.title')}
-      parent="/(tabs)"
-      actions={canEdit && !!cards?.length && <IconButton icon="plus" label={t('cards.add')} onPress={add} />}
+      adds
+      wide
+      actions={canEdit && !!cards?.length && <Button kind="quiet" icon="plus" label={t('cards.add')} onPress={add} style={styles.add} />}
     >
       {!cards ? (
         query.isError ? (
@@ -41,7 +42,6 @@ export function CardsScreen() {
         )
       ) : cards.length === 0 ? (
         <EmptyState
-          icon="card"
           title={t('cards.emptyTitle')}
           actions={canEdit && <Button icon="plus" label={t('cards.add')} onPress={add} />}
         >
@@ -50,9 +50,11 @@ export function CardsScreen() {
       ) : (
         <>
           <Total cards={cards} />
-          {byUrgency(cards).map((card) => (
-            <CardSummary key={card.id} card={card} />
-          ))}
+          <View style={styles.cards}>
+            {byUrgency(cards).map((card) => (
+              <CardSummary key={card.id} card={card} />
+            ))}
+          </View>
         </>
       )}
       {canEdit && (
@@ -66,40 +68,18 @@ export function CardsScreen() {
   );
 }
 
-/** What all the cards ask for together. One card says it by itself. */
+/** What all the cards ask for together, in a line. One card says it by itself. */
 function Total({ cards }: { cards: CreditCard[] }) {
   const { t } = useTranslation();
   const money = useMoney();
-  const dayLabel = useDayLabel();
   const totals = useInsights(usePeriod('thisMonth')).data?.cards;
   const next = nextCardPayment(cards, useToday());
   if (cards.length === 1) return null;
-  return (
-    <Card title={t('cards.together')}>
-      <View>
-        <Text size="label" tone="dim">
-          {t(next ? 'cards.toPay' : 'cards.nothingDue')}
-        </Text>
-        {next && (
-          <>
-            <Figure>{money(next.total)}</Figure>
-            <Text size="label" tone={next.isOverdue ? 'neg' : 'dim'}>
-              {next.isOverdue ? t('cards.someOverdue') : t('cards.firstDue', { date: dayLabel(next.dueDate) })}
-            </Text>
-          </>
-        )}
-      </View>
-      {totals && (
-        <>
-          <View style={styles.stats}>
-            <Stat label={t(totals.owed < 0 ? 'cards.creditToday' : 'cards.owed')} value={money(Math.abs(totals.owed))} />
-            <Stat label={t('cards.limit')} value={money(totals.limit)} />
-          </View>
-          {totals.usePct !== null && <LimitUse percent={totals.usePct} />}
-        </>
-      )}
-    </Card>
-  );
+  const parts = [
+    next ? t('cards.allToPay', { amount: money(next.total) }) : t('cards.allPaid'),
+    totals && t(totals.owed < 0 ? 'cards.allInFavour' : 'cards.allOwed', { amount: money(Math.abs(totals.owed)) }),
+  ];
+  return <Text tone="dim">{parts.filter(Boolean).join(' ')}</Text>;
 }
 
 /** One card: what it asks for and how much of it is used. It opens the card's page. */
@@ -113,7 +93,7 @@ function CardSummary({ card }: { card: CreditCard }) {
   const isDue = statement.remaining.total > 0;
   const used = usedPercent(card);
   return (
-    <Card>
+    <View style={styles.card}>
       <Link
         href={{ pathname: '/cards/[id]', params: { id: card.id } }}
         push
@@ -124,47 +104,49 @@ function CardSummary({ card }: { card: CreditCard }) {
           <CardVisual card={card} />
         </Pressable>
       </Link>
-      <View>
-        {isDue ? (
-          <>
-            <Text size="label" tone="dim">
-              {t('cards.toPay')}
-            </Text>
-            <Text size="title" weight="bold" figures>
-              {money(statement.remaining.total)}
-            </Text>
-            <Text size="label" weight="medium" tone={statement.isOverdue ? 'neg' : 'dim'}>
-              {since
-                ? t('cards.overdueSince', { date: dayLabel(since) })
-                : statement.isOverdue
-                  ? t('cards.someOverdue')
-                  : t(statement.dueDate < today ? 'cards.wasDue' : 'cards.due', { date: dayLabel(statement.dueDate) })}
-            </Text>
-          </>
-        ) : (
-          <Text weight="medium">{t('cards.nothingDue')}</Text>
-        )}
-      </View>
-      {used !== null && <LimitUse percent={used} />}
-      <Button
-        kind="secondary"
-        label={t(isDue ? 'cards.seeAndPay' : 'cards.see')}
-        onPress={() => router.push({ pathname: '/cards/[id]', params: { id: card.id } })}
-      />
-    </Card>
+      <Card>
+        <View>
+          {isDue ? (
+            <>
+              <Text size="label" tone="dim">
+                {t('cards.toPay')}
+              </Text>
+              <Text size="title" weight="bold" figures>
+                {money(statement.remaining.total)}
+              </Text>
+              <Text size="label" weight="medium" tone={statement.isOverdue ? 'neg' : 'dim'}>
+                {since
+                  ? t('cards.overdueSince', { date: dayLabel(since) })
+                  : statement.isOverdue
+                    ? t('cards.someOverdue')
+                    : t(statement.dueDate < today ? 'cards.wasDue' : 'cards.due', { date: dayLabel(statement.dueDate) })}
+              </Text>
+            </>
+          ) : (
+            <Text weight="medium">{t('cards.nothingDue')}</Text>
+          )}
+        </View>
+        {used !== null && <LimitUse percent={used} />}
+        <Button
+          kind="secondary"
+          label={t(isDue ? 'cards.seeAndPay' : 'cards.see')}
+          onPress={() => router.push({ pathname: '/cards/[id]', params: { id: card.id } })}
+        />
+      </Card>
+    </View>
   );
 }
 
 function CardsSkeleton() {
   return (
     <Loading>
+      <Skeleton height={210} />
       <Card>
-        <Skeleton height={190} />
         <Skeleton width="50%" height={28} />
         <Skeleton height={8} />
       </Card>
+      <Skeleton height={210} />
       <Card>
-        <Skeleton height={190} />
         <Skeleton width="50%" height={28} />
         <Skeleton height={8} />
       </Card>
@@ -173,6 +155,9 @@ function CardsSkeleton() {
 }
 
 const styles = StyleSheet.create({
+  add: { marginLeft: 0, marginRight: space.xs },
+  cards: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl, rowGap: space.xl },
+  // Two beside each other where they fit; a card alone in its line does not grow over all of it.
+  card: { flexGrow: 1, flexShrink: 1, flexBasis: 360, maxWidth: CARD_WIDTH, gap: space.md },
   link: { width: '100%' },
-  stats: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
 });

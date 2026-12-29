@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { StyleSheet, View, type DimensionValue, type ViewStyle } from 'react-native';
 import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
-import { radius, space, type Tone } from '@/constants/theme';
+import { motion, radius, space, type Tone } from '@/constants/theme';
 import { Icon, type IconName } from '@/components/icons';
 import { useIsHydrated } from '@/hooks/use-is-hydrated';
 import { errorMessage } from '@/lib/api-error';
@@ -13,9 +13,10 @@ import { Text } from './Text';
 const KINDS = {
   neutral: { background: 'field', tone: 'dim', icon: 'info' },
   info: { background: 'infoBg', tone: 'info', icon: 'info' },
-  good: { background: 'accentTint', tone: 'accent', icon: 'success' },
+  good: { background: 'mint', tone: 'accent', icon: 'success' },
   warning: { background: 'warnBg', tone: 'warn', icon: 'warning' },
-  bad: { background: 'negBg', tone: 'neg', icon: 'warning' },
+  // The icon alone is red: bad news does not fill its place.
+  bad: { background: 'field', tone: 'neg', icon: 'warning' },
 } as const satisfies Record<string, { background: string; tone: Tone; icon: IconName }>;
 
 export type StatusKind = keyof typeof KINDS;
@@ -66,14 +67,14 @@ interface ProgressBarProps {
   /** What it measures, for screen readers. */
   label: string;
   kind?: 'good' | 'warning' | 'bad';
-  /** A category's own colour. */
+  /** A category's own colour, or the soft accent when it is as it should be. */
   color?: string;
   height?: number;
 }
 
 export function ProgressBar({ percent, label, kind = 'good', color, height = 8 }: ProgressBarProps) {
   const theme = useTheme();
-  const fill = color ?? { good: theme.posFill, warning: theme.warnFill, bad: theme.negFill }[kind];
+  const fill = color ?? { good: theme.accentSoft, warning: theme.warnFill, bad: theme.negFill }[kind];
   return (
     <View
       role="progressbar"
@@ -84,9 +85,23 @@ export function ProgressBar({ percent, label, kind = 'good', color, height = 8 }
       {...{ 'aria-valuetext': `${Math.round(percent)}%` }}
       style={[styles.track, { height, backgroundColor: theme.track }]}
     >
-      <View style={{ width: `${Math.min(100, Math.max(0, percent))}%`, height, borderRadius: radius.full, backgroundColor: fill }} />
+      <Grow percent={percent}>
+        <View style={{ height, borderRadius: radius.full, backgroundColor: fill }} />
+      </Grow>
     </View>
   );
+}
+
+/** A bar that grows to its length, or has it at once for who prefers no motion. */
+export function Grow({ percent, children }: { percent: number; children: ReactNode }) {
+  const isStill = useReducedMotion();
+  const end = Math.min(100, Math.max(0, percent));
+  const length = useSharedValue(isStill ? end : 0);
+  useEffect(() => {
+    length.value = isStill ? end : withTiming(end, { duration: motion.slow });
+  }, [end, isStill, length]);
+  const style = useAnimatedStyle(() => ({ width: `${length.value}%` as const }));
+  return <Animated.View style={style}>{children}</Animated.View>;
 }
 
 const PULSE_MS = 800;
@@ -121,50 +136,36 @@ export function Loading({ children }: { children: ReactNode }) {
 }
 
 interface EmptyStateProps {
-  icon: IconName;
   title: string;
   children?: string;
   /** What to do next. */
   actions?: ReactNode;
 }
 
-export function EmptyState({ icon, title, children, actions }: EmptyStateProps) {
-  const theme = useTheme();
+/** Nothing here yet: what will be, and what to do about it. */
+export function EmptyState({ title, children, actions }: EmptyStateProps) {
   return (
     <View style={styles.state}>
-      <View style={[styles.stateIcon, { backgroundColor: theme.accentTint }]}>
-        <Icon name={icon} size={28} tone="accent" />
-      </View>
-      <Text size="title" weight="semibold" heading={2} style={styles.centered}>
+      <Text weight="semibold" heading={2}>
         {title}
       </Text>
-      {children && (
-        <Text tone="dim" style={styles.centered}>
-          {children}
-        </Text>
-      )}
-      {actions && <View style={styles.stateActions}>{actions}</View>}
+      {children && <Text tone="dim">{children}</Text>}
+      {actions && <View style={styles.actions}>{actions}</View>}
     </View>
   );
 }
 
 /** Something could not be loaded: what, why, and a way to try again. */
 export function ErrorState({ title, error, onRetry }: { title: string; error: unknown; onRetry: () => void }) {
-  const theme = useTheme();
   const { t } = useTranslation();
   return (
     <View role="alert" style={styles.state}>
-      <View style={[styles.stateIcon, { backgroundColor: theme.negBg }]}>
-        <Icon name="offline" size={28} tone="neg" />
-      </View>
-      <Text size="title" weight="semibold" heading={2} style={styles.centered}>
+      <Text weight="semibold" heading={2}>
         {title}
       </Text>
-      <Text tone="dim" style={styles.centered}>
-        {errorMessage(error, t)}
-      </Text>
-      <View style={styles.stateActions}>
-        <Button label={t('common.retry')} icon="refresh" onPress={onRetry} />
+      <Text tone="dim">{errorMessage(error, t)}</Text>
+      <View style={styles.actions}>
+        <Button kind="secondary" label={t('common.retry')} icon="refresh" onPress={onRetry} />
       </View>
     </View>
   );
@@ -184,9 +185,6 @@ const styles = StyleSheet.create({
   noticeText: { flex: 1, minWidth: 0, gap: space.xs },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.xs },
   track: { width: '100%', borderRadius: radius.full, overflow: 'hidden' },
-  loading: { gap: space.lg },
-  state: { alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.xxl },
-  stateIcon: { width: 64, height: 64, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
-  centered: { textAlign: 'center', maxWidth: 420 },
-  stateActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.sm, marginTop: space.sm },
+  loading: { gap: space.md },
+  state: { gap: space.sm, maxWidth: 520, paddingVertical: space.sm },
 });

@@ -1,5 +1,5 @@
-import { memo, useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, View, type ListRenderItem } from 'react-native';
+import { memo, useCallback, useMemo, useState, type ReactNode } from 'react';
+import { ActivityIndicator, FlatList, Platform, StyleSheet, View, type ListRenderItem } from 'react-native';
 import { useRefreshControl } from '@/components/AppRefreshControl';
 import {
   Button,
@@ -15,7 +15,9 @@ import {
   Skeleton,
   Text,
 } from '@/components/primitives';
-import { space } from '@/constants/theme';
+import { ADD_SPACE } from '@/components/navigation/AddButton';
+import { radius, space } from '@/constants/theme';
+import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { useInsights, usePeriod } from '@/hooks/use-insights';
 import { useWalletSettings } from '@/hooks/use-me';
@@ -44,6 +46,7 @@ export function TransactionsScreen() {
   const setFilters = useAppStore((s) => s.setTransactionFilters);
   const openSheet = useAppStore((s) => s.openTransactionSheet);
   const refreshControl = useRefreshControl();
+  const { isDesktop } = useBreakpoint();
   const [isFiltering, setFiltering] = useState(false);
 
   const search = useDebouncedValue(filters.search);
@@ -55,7 +58,12 @@ export function TransactionsScreen() {
     () =>
       isByDay
         ? groupByDay(transactions, timezone)
-        : transactions.map((transaction, index) => ({ type: 'transaction', transaction, isFirst: index === 0 })),
+        : transactions.map((transaction, index) => ({
+            type: 'transaction',
+            transaction,
+            isFirst: index === 0,
+            isLast: index === transactions.length - 1,
+          })),
     [transactions, timezone, isByDay],
   );
   const renderItem = useCallback<ListRenderItem<ListItem>>(
@@ -63,7 +71,9 @@ export function TransactionsScreen() {
       item.type === 'day' ? (
         <DayHeading day={item.day} />
       ) : (
-        <TransactionRow transaction={item.transaction} showDay={!isByDay} divided={!item.isFirst} />
+        <CardPart isFirst={item.isFirst} isLast={item.isLast}>
+          <TransactionRow transaction={item.transaction} showDay={!isByDay} divided={!item.isFirst} />
+        </CardPart>
       ),
     [isByDay],
   );
@@ -75,11 +85,15 @@ export function TransactionsScreen() {
   return (
     <Screen
       fixed
+      adds
       header={
         <PageHeader
-          title={t('nav.activity')}
+          title={t(isDesktop ? 'nav.transactions' : 'nav.activity')}
           actions={
-            !isReadOnly && <IconButton icon="plus" label={t('transactions.add')} onPress={() => openSheet({ mode: 'add' })} />
+            // Phones have the round button.
+            isDesktop &&
+            Platform.OS === 'web' &&
+            !isReadOnly && <Button kind="secondary" icon="plus" label={t('transactions.add')} onPress={() => openSheet({ mode: 'add' })} style={styles.add} />
           }
         />
       }
@@ -111,7 +125,9 @@ export function TransactionsScreen() {
       {isLoading && !query.isError ? (
         <ListSkeleton />
       ) : query.isError && transactions.length === 0 ? (
-        <ErrorState title={t('transactions.loadError')} error={query.error} onRetry={() => void query.refetch()} />
+        <View style={styles.message}>
+          <ErrorState title={t('transactions.loadError')} error={query.error} onRetry={() => void query.refetch()} />
+        </View>
       ) : (
         <FlatList
           data={items}
@@ -135,23 +151,23 @@ export function TransactionsScreen() {
             </View>
           }
           ListEmptyComponent={
-            isNarrowed ? (
-              <EmptyState
-                icon="search"
-                title={t('transactions.noneMatch')}
-                actions={<Button kind="secondary" label={t('filters.clear')} onPress={clear} />}
-              >
-                {t('transactions.noneMatchBody')}
-              </EmptyState>
-            ) : (
-              <EmptyState
-                icon="activity"
-                title={t('transactions.none')}
-                actions={!isReadOnly && <Button icon="plus" label={t('transactions.add')} onPress={() => openSheet({ mode: 'add' })} />}
-              >
-                {t('transactions.noneBody')}
-              </EmptyState>
-            )
+            <View style={styles.message}>
+              {isNarrowed ? (
+                  <EmptyState
+                    title={t('transactions.noneMatch')}
+                    actions={<Button kind="secondary" label={t('filters.clear')} onPress={clear} />}
+                  >
+                    {t('transactions.noneMatchBody')}
+                  </EmptyState>
+                ) : (
+                  <EmptyState
+                    title={t('transactions.none')}
+                    actions={!isReadOnly && <Button icon="plus" label={t('transactions.add')} onPress={() => openSheet({ mode: 'add' })} />}
+                  >
+                    {t('transactions.noneBody')}
+                  </EmptyState>
+                )}
+            </View>
           }
           ListFooterComponent={isFetchingNextPage ? <ActivityIndicator style={styles.more} aria-label={t('common.loading')} /> : null}
         />
@@ -163,6 +179,23 @@ export function TransactionsScreen() {
 }
 
 const keyOf = (item: ListItem) => (item.type === 'day' ? item.day : item.transaction.id);
+
+/** One row of a card that is as long as its day, so that the list can still leave out the rows out of view. */
+function CardPart({ isFirst, isLast, children }: { isFirst: boolean; isLast: boolean; children: ReactNode }) {
+  const theme = useTheme();
+  return (
+    <View
+      style={[
+        styles.part,
+        { backgroundColor: theme.card, borderColor: theme.hair },
+        isFirst && styles.firstPart,
+        isLast && styles.lastPart,
+      ]}
+    >
+      {children}
+    </View>
+  );
+}
 
 const DayHeading = memo(function DayHeading({ day }: { day: Day }) {
   const theme = useTheme();
@@ -193,7 +226,7 @@ function ReviewNotice() {
       title={t(count === 1 ? 'transactions.reviewOne' : 'transactions.reviewCount', { count })}
       actions={
         <Button
-          kind="secondary"
+          kind="quiet"
           label={t('transactions.review')}
           onPress={() => setFilters({ ...DEFAULT_TRANSACTION_FILTERS, period: 'all', needsReview: true })}
         />
@@ -232,13 +265,18 @@ function ListSkeleton() {
 }
 
 const styles = StyleSheet.create({
+  add: { marginRight: space.md },
   tools: { gap: space.xs, paddingHorizontal: space.lg, paddingBottom: space.sm },
   search: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   searchField: { flex: 1 },
-  list: { paddingBottom: space.xxl },
+  list: { paddingBottom: ADD_SPACE },
+  message: { paddingHorizontal: space.lg },
+  part: { marginHorizontal: space.lg, overflow: 'hidden', borderLeftWidth: StyleSheet.hairlineWidth, borderRightWidth: StyleSheet.hairlineWidth },
+  firstPart: { borderTopWidth: StyleSheet.hairlineWidth, borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card },
+  lastPart: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomLeftRadius: radius.card, borderBottomRightRadius: radius.card },
   old: { opacity: 0.5 },
   head: { gap: space.md, paddingHorizontal: space.lg, paddingBottom: space.sm },
-  day: { paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.xs },
+  day: { paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.sm },
   more: { padding: space.lg },
   skeleton: { paddingHorizontal: space.lg },
 });

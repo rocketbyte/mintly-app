@@ -2,8 +2,8 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import { Icon, type IconName } from '@/components/icons';
-import { Badge, Text } from '@/components/primitives';
-import { space } from '@/constants/theme';
+import { Badge, RowLine, Text } from '@/components/primitives';
+import { CARD_PADDING, space } from '@/constants/theme';
 import { useDayLabel } from '@/hooks/use-day-label';
 import { useWalletSettings } from '@/hooks/use-me';
 import { useMoney } from '@/hooks/use-money';
@@ -34,6 +34,8 @@ export const TransactionRow = memo(function TransactionRow({ transaction: tx, sh
   const isPayment = isCardPayment(tx);
   const category = isPayment ? t('transactions.cardPayment') : categoryLabel(tx.category);
   const when = showDay ? dayLabel(dayIn(timezone, tx.transactionDate)) : timeIn(timezone, tx.transactionDate);
+  // A date or a time stays on one line.
+  const whenTogether = when.replaceAll(' ', '\u00a0');
   const amount = money(tx.amount, { currency: tx.currency, sign: true });
 
   return (
@@ -42,22 +44,22 @@ export const TransactionRow = memo(function TransactionRow({ transaction: tx, sh
       onPress={() => open({ mode: 'view', id: tx.id })}
       style={({ pressed }) => [
         styles.row,
-        divided && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.hair },
         pressed && { backgroundColor: theme.field },
       ]}
     >
+      {divided && <RowLine hasStart />}
       <CategoryBadge category={tx.category} />
       <View style={styles.text}>
         <Text weight="medium" numberOfLines={2} style={styles.wrap}>
           {tx.merchant}
         </Text>
         <View style={styles.detail}>
-          <Text size="label" tone="dim">
-            {category} · {when}
-          </Text>
           {tx.isFixedExpense && <Mark icon="pin" label={t('transactions.fixed')} />}
           {tx.isRecurrent && <Mark icon="repeat" label={t('transactions.recurrent')} />}
           {tx.creditCardId && !isPayment && <Mark icon="card" label={t('transactions.card')} />}
+          <Text size="label" tone="dim" style={styles.when}>
+            {category} · {whenTogether}
+          </Text>
         </View>
         {tx.needsReview && <Badge kind="warning" icon="warning" label={t('transactions.needsReview')} />}
       </View>
@@ -85,11 +87,12 @@ const styles = StyleSheet.create({
     columnGap: space.md,
     rowGap: 2,
     minHeight: 64,
-    paddingHorizontal: space.lg,
+    paddingHorizontal: CARD_PADDING,
     paddingVertical: space.sm,
   },
   text: { flexGrow: 1, flexShrink: 1, flexBasis: 110, minWidth: 0, gap: 2 },
   wrap: { overflowWrap: 'anywhere' } as object,
-  detail: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs },
+  when: { flexShrink: 1 },
+  detail: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   amount: { textAlign: 'right' },
 });

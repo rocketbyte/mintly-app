@@ -14,6 +14,11 @@ Plan MUST let the owner change the budget and the limit of each category on the 
 - **When** the owner types 14,250.50 as a limit and saves
 - **Then** the limit is 14,250.50
 
+#### Scenario: First budget
+- **Given** a wallet without a budget
+- **When** the owner types 50,000 and saves
+- **Then** the budget reads 50,000 and the limits stay on the screen, without an empty field in between
+
 #### Scenario: Lower budget
 - **Given** limits that add up to 100,000
 - **When** the owner sets the budget to 80,000
@@ -26,6 +31,16 @@ Plan MUST let the owner change the budget and the limit of each category on the 
 #### Scenario: Leaving with changes
 - **When** the owner leaves Plan with changes not saved
 - **Then** the app asks whether to save or discard them
+
+#### Scenario: Leaving with the browser's Back
+- **Given** changes not saved, and another page of the app behind Plan in the browser's history
+- **When** the owner presses Back
+- **Then** the app asks whether to save or discard them
+- **And** closing that question keeps them in Plan
+
+#### Scenario: Signing out with changes
+- **When** the owner signs out from the sidebar, the menu or Settings with changes not saved
+- **Then** the app says that they are not saved, and signs out only if the owner discards them
 
 ### Requirement: Limits show how they are going
 Each category with a limit MUST show what was spent, its limit, and both on the slider. A locked budget and a read-only member MUST see the same information without controls to change it.

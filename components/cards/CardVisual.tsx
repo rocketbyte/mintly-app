@@ -9,6 +9,9 @@ import type { CardNetwork, CreditCard } from '@/types';
 /** Width ÷ height of a physical card (ISO/IEC 7810 ID-1). */
 const CARD_RATIO = 85.6 / 53.98;
 
+/** The widest a card is drawn. */
+export const CARD_WIDTH = 440;
+
 /** Names as printed on cards; `other` prints nothing. */
 export const NETWORK_NAMES: Record<Exclude<CardNetwork, 'other'>, string> = {
   visa: 'Visa',
@@ -81,18 +84,18 @@ export function CardVisual({ card }: { card: CreditCard }) {
 const styles = StyleSheet.create({
   card: {
     width: '100%',
-    maxWidth: 360,
+    maxWidth: CARD_WIDTH,
     aspectRatio: CARD_RATIO,
     alignSelf: 'center',
-    borderRadius: 16,
+    borderRadius: 18,
     overflow: 'hidden',
-    padding: 20,
+    padding: 22,
     justifyContent: 'space-between',
   },
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
-  name: { fontSize: 17, fontFamily: font.semibold },
+  name: { fontSize: 18, fontFamily: font.semibold },
   small: { fontSize: 12, fontFamily: font.medium },
   holder: { flex: 1, minWidth: 0 },
-  number: { fontSize: 18, fontFamily: font.medium, letterSpacing: 1, fontVariant: ['tabular-nums'] },
+  number: { fontSize: 19, fontFamily: font.medium, letterSpacing: 1, fontVariant: ['tabular-nums'] },
   network: { fontSize: 15, fontFamily: font.bold, fontStyle: 'italic', paddingRight: 2 },
 });

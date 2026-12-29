@@ -1,5 +1,5 @@
 import { Platform, Text as NativeText, type TextProps as NativeTextProps } from 'react-native';
-import { font, space, textSize, type TextSize, type Tone } from '@/constants/theme';
+import { CARD_PADDING, font, space, textSize, type TextSize, type Tone } from '@/constants/theme';
 import { useTheme } from '@/lib/theme';
 
 export interface TextProps extends NativeTextProps {
@@ -29,7 +29,7 @@ export function Text({ size = 'body', weight = 'regular', tone = 'ink', figures,
 }
 
 /** What a page and a card leave at the sides of an amount. */
-const SIDES = 4 * space.lg;
+const SIDES = 2 * (space.lg + CARD_PADDING);
 
 /**
  * The largest size at which an amount fits one line of the screen. Its width is
@@ -41,9 +41,9 @@ function fitted(amount: string, fontSize: unknown): TextProps['style'] {
   return { fontSize: `min(${fontSize}, calc((100vw - ${SIDES}px) / ${width}))` as unknown as number };
 }
 
-/** A main amount, always on one line. Long ones get smaller, and so does any that is too wide for the screen. */
-export function Figure({ children, style, ...props }: Omit<TextProps, 'children' | 'size'> & { children: string }) {
-  const size = children.length <= 12 ? 'hero' : children.length <= 16 ? 'figure' : 'title';
+/** An amount that leads its block, always on one line. Long ones get smaller, and so does any that is too wide for the screen. */
+export function Figure({ children, size: largest = 'hero', style, ...props }: Omit<TextProps, 'children' | 'size'> & { children: string; size?: 'hero' | 'figure' }) {
+  const size = children.length > 16 ? 'title' : children.length > 12 ? 'figure' : largest;
   return (
     <Text
       size={size}

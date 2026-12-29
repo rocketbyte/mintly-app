@@ -9,7 +9,6 @@ export default function NotFoundScreen() {
   return (
     <Screen title={t('notFound.title')}>
       <EmptyState
-        icon="search"
         title={t('notFound.heading')}
         // `/` is the sign-in page too, so it is right for anyone.
         actions={<Button label={t('common.goHome')} icon="home" onPress={() => router.replace('/')} />}

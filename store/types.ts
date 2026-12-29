@@ -1,4 +1,5 @@
 import type { AuthStatus, ChatMessage, Proposal, TransactionDraft } from '@/types';
+import type { BudgetForm } from '@/lib/budget-form';
 import type { PeriodKey } from '@/lib/period';
 import type { TransactionFilters } from '@/lib/transaction-filters';
 import type { Language } from '@/lib/i18n';
@@ -32,6 +33,9 @@ export interface ChatSlice {
   messages: ChatMessage[];
   /** The answer still arriving; null when there is none. */
   streamingMessageId: string | null;
+  /** What is written and not sent, here or brought from another page. */
+  chatDraft: string;
+  setChatDraft: (text: string) => void;
   sendMessage: (text: string) => void;
   /** Asks again the question that an incomplete answer belongs to. */
   retryMessage: (answerId: string) => void;
@@ -64,7 +68,7 @@ export interface UiSlice {
    */
   language: Language;
   setLanguage: (language: Language) => void;
-  /** Selected window of Analysis and the desktop dashboard, by name (see `usePeriod` for its dates). */
+  /** Selected window of Home, the dashboard and Analysis, by name (see `usePeriod` for its dates). */
   dashboardPeriodKey: PeriodKey;
   setDashboardPeriodKey: (key: PeriodKey) => void;
   transactionFilters: TransactionFilters;
@@ -73,6 +77,9 @@ export interface UiSlice {
   transactionSheet: TransactionSheet | null;
   openTransactionSheet: (sheet: TransactionSheet) => void;
   closeTransactionSheet: () => void;
+  /** The budget and limits changed in Plan and not saved; null when nothing was. */
+  planChanges: BudgetForm | null;
+  setPlanChanges: (form: BudgetForm | null) => void;
   resetViewChoices: () => void;
 }
 

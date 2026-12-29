@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 import { ConnectGmail } from '@/components/ConnectGmail';
-import { Badge, Button, Card, IconButton, ListRow, Loading, Notice, Segmented, Skeleton, Text } from '@/components/primitives';
-import { space } from '@/constants/theme';
+import { Button, Card, IconButton, ListRow, Loading, Notice, Segmented, Skeleton, Text } from '@/components/primitives';
+import { CARD_PADDING } from '@/constants/theme';
 import { useDisconnectGmail } from '@/hooks/use-connect-gmail';
 import { isGmailBroken, useGmailStatus } from '@/hooks/use-gmail-status';
 import { useUpdateLanguage } from '@/hooks/use-language';
@@ -13,6 +13,7 @@ import { errorMessage } from '@/lib/api-error';
 import { confirmDestructive } from '@/lib/confirm';
 import { LANGUAGE_LABELS, SUPPORTED_LANGUAGES, useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
+import { askToSignOut } from '@/lib/unsaved';
 import { useAppStore } from '@/store';
 import { SenderForm } from './SenderForm';
 
@@ -157,7 +158,7 @@ export function SendersSection() {
       ) : list.length === 0 ? (
         <Notice kind="warning">{t('senders.emptyWarning')}</Notice>
       ) : (
-        <View style={{ marginHorizontal: -space.lg }}>
+        <View style={{ marginHorizontal: -CARD_PADDING }}>
           {list.map(({ id, value, kind }, index) => (
             <ListRow
               key={id}
@@ -165,7 +166,9 @@ export function SendersSection() {
               divided={index > 0}
               end={
                 <>
-                  <Badge label={t(kind === 'domain' ? 'senders.kindDomain' : 'senders.kindAddress')} />
+                  <Text size="label" tone="dim">
+                    {t(kind === 'domain' ? 'senders.kindDomain' : 'senders.kindAddress')}
+                  </Text>
                   {!isReadOnly && (
                     <IconButton
                       icon="trash"
@@ -207,7 +210,7 @@ export function AccountSection() {
         kind="secondary"
         icon="signOut"
         label={t('nav.signOut')}
-        onPress={() => confirmDestructive(t('settings.signOutConfirm'), t('nav.signOut'), t('common.cancel'), () => void signOut())}
+        onPress={() => askToSignOut(t, signOut)}
       />
     </Card>
   );

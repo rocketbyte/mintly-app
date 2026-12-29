@@ -1,6 +1,9 @@
+import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Link, router } from 'expo-router';
+import { router } from 'expo-router';
+import { Icon } from '@/components/icons';
 import { badgeText, IconButton, Text } from '@/components/primitives';
+import { Menu } from '@/components/navigation/Menu';
 import { WalletSwitcher } from '@/components/WalletSwitcher';
 import { radius, space, TOUCH } from '@/constants/theme';
 import { useUnreadAlerts } from '@/hooks/use-insights';
@@ -16,13 +19,15 @@ const initials = (name: string) =>
     .map((part) => part.charAt(0).toUpperCase())
     .join('');
 
-/** Home's top bar: whose wallet, what is waiting, and the way to Settings. */
+/** Home's top bar: whose wallet, what is waiting, and the menu. */
 export function HomeHeader() {
   const theme = useTheme();
   const { t } = useTranslation();
   const me = useMe().data;
   const name = initials(me?.displayName || me?.email || '');
   const unread = useUnreadAlerts();
+  const [isMenuOpen, setMenuOpen] = useState(false);
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
   return (
     <View style={styles.bar}>
       <View style={styles.wallet}>
@@ -34,15 +39,24 @@ export function HomeHeader() {
         label={unread > 0 ? t('nav.alertsUnread', { count: badgeText(unread) }) : t('nav.alerts')}
         onPress={() => router.push('/alerts')}
       />
-      <Link href="/settings" push asChild aria-label={[t('settings.openSettings'), name].filter(Boolean).join(': ')} style={styles.avatarArea}>
-        <Pressable>
-          <View style={[styles.avatar, { backgroundColor: theme.accentFill }]}>
-            <Text size="label" weight="bold" tone="onAccent">
+      <Pressable
+        role="button"
+        aria-label={[t('nav.menu'), name].filter(Boolean).join(': ')}
+        aria-expanded={isMenuOpen}
+        onPress={() => setMenuOpen(true)}
+        style={styles.avatarArea}
+      >
+        <View style={[styles.avatar, { backgroundColor: theme.accentTint }]}>
+          {name ? (
+            <Text size="label" weight="semibold" tone="accent">
               {name}
             </Text>
-          </View>
-        </Pressable>
-      </Link>
+          ) : (
+            <Icon name="person" size={18} tone="accent" />
+          )}
+        </View>
+      </Pressable>
+      <Menu visible={isMenuOpen} onClose={closeMenu} />
     </View>
   );
 }

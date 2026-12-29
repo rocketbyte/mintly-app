@@ -1,6 +1,5 @@
-import { StyleSheet, View } from 'react-native';
-import { Card, Stat, Text } from '@/components/primitives';
-import { space } from '@/constants/theme';
+import { View } from 'react-native';
+import { Text } from '@/components/primitives';
 import { useMoney } from '@/hooks/use-money';
 import { useTranslation } from '@/lib/i18n';
 import type { TransactionTotals } from '@/types';
@@ -10,20 +9,15 @@ export function Totals({ totals, total }: { totals: TransactionTotals[] | null; 
   const { t } = useTranslation();
   const money = useMoney();
   return (
-    <Card>
+    <View>
       <Text size="label" weight="medium" tone="dim">
         {t(total === 1 ? 'transactions.countOne' : 'transactions.count', { count: total })}
       </Text>
       {totals?.map(({ currency, income, expenses }) => (
-        <View key={currency} style={styles.currency}>
-          <Stat label={t('dashboard.income')} value={money(income, { currency })} />
-          <Stat label={t('dashboard.expenses')} value={money(expenses, { currency })} />
-        </View>
+        <Text key={currency} size="label" tone="dim" figures>
+          {t('home.currencyTotals', { income: money(income, { currency }), expenses: money(expenses, { currency }) })}
+        </Text>
       ))}
-    </Card>
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  currency: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl, rowGap: space.sm },
-});

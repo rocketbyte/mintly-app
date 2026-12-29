@@ -2,14 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { chatSuggestions } from '@/lib/chat-suggestions';
-import { mainOtherCurrency, periodChanges, spendingChange, type Words } from '@/lib/insight-text';
+import { mainOtherCurrency, spendingChange, type Words } from '@/lib/insight-text';
 import type { InsightsSummary } from '@/types';
 
 const words: Words = {
   t: (key, options) => `${key} ${options?.category ?? ''}${options?.percent ?? ''}`.trim(),
   language: 'en',
   categoryLabel: (category) => category,
-  money: String,
 };
 
 const row = (category: string, spent: number, previous: number, isUnusual = false) => ({
@@ -31,16 +30,12 @@ const summary = {
   recurring: { items: [] },
 } as unknown as InsightsSummary;
 
-test('says how spending changed and what stands out', () => {
-  assert.deepEqual(
-    periodChanges(summary, words).map(({ text }) => text),
-    ['changes.more 50', 'changes.categoryMore food100', 'changes.unusual health'],
-  );
+test('says how spending changed', () => {
+  assert.equal(spendingChange(summary, words), 'changes.more 50');
 });
 
 test('says nothing without a period to compare with', () => {
   assert.equal(spendingChange({ ...summary, comparison: null }, words), null);
-  assert.deepEqual(periodChanges({ ...summary, comparison: null }, words), []);
 });
 
 test('offers another currency only when most transactions use it', () => {

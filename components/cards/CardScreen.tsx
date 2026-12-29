@@ -27,7 +27,7 @@ import { PaymentPlanner } from './PaymentPlanner';
 
 const RECENT = 5;
 
-/** One card: the decision about paying first, what explains it after. */
+/** One card: the card itself, the decision about paying, and what explains it after. */
 export function CardScreen() {
   const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -42,7 +42,6 @@ export function CardScreen() {
         <CardPage key={card.id} card={card} />
       ) : query.data ? (
         <EmptyState
-          icon="card"
           title={t('cards.goneTitle')}
           actions={<Button label={t('home.seeCards')} onPress={() => router.replace('/cards')} />}
         >
@@ -65,6 +64,7 @@ function CardPage({ card }: { card: CreditCard }) {
 
   return (
     <>
+      <CardVisual card={card} />
       <AmountDue card={card} onUpdate={canEdit ? () => setForm({ mode: 'balance', card }) : undefined} />
       <PaymentPlanner card={card} canRecord={canEdit} />
       <Owed card={card} />
@@ -123,7 +123,7 @@ function AmountDue({ card, onUpdate }: { card: CreditCard; onUpdate?: () => void
         {isDue ? (
           <>
             <Figure>{money(statement.remaining.total)}</Figure>
-            <Text weight="semibold" tone={statement.isOverdue ? 'neg' : 'ink'}>
+            <Text weight="semibold">
               {t(statement.dueDate < today ? 'cards.wasDue' : 'cards.due', { date: dayLabel(statement.dueDate) })}
             </Text>
             {expectedCharges.interest > 0 && (
@@ -168,13 +168,17 @@ function Owed({ card }: { card: CreditCard }) {
     [t('cards.limit'), money(card.creditLimit)],
     [t('cards.rate'), t('cards.ratePerYear', { rate: card.annualInterestRate })],
     [t('cards.statementClosed'), dayLabel(statement.closingDate)],
-    [t('cards.statementAmount'), money(statement.fullAmount)],
-    [t('cards.paidSince'), money(statement.paid)],
+    // Until something is paid, this is what the page starts with.
+    ...(statement.paid > 0
+      ? ([
+          [t('cards.statementAmount'), money(statement.fullAmount)],
+          [t('cards.paidSince'), money(statement.paid)],
+        ] satisfies [string, string][])
+      : []),
     [t('cards.nextCloses'), dayLabel(statement.nextClosingDate)],
   ];
   return (
     <Card title={t('cards.owedAndAvailable')}>
-      <CardVisual card={card} />
       <View style={styles.stats}>
         <Stat label={t(balance.total < 0 ? 'cards.creditToday' : 'cards.owedToday')} value={money(Math.abs(balance.total))} />
         <Stat label={t('cards.available')} value={money(availableCredit)} />
@@ -201,6 +205,7 @@ function ExpectedCharges({ card }: { card: CreditCard }) {
     [t('cards.charges.lateFee'), lateFee],
     [t('cards.charges.overLimitFee'), overLimitFee],
   ] as const;
+  const charged = parts.filter(([, value]) => value > 0);
   return (
     <Card title={t('cards.charges.title')}>
       <View>
@@ -211,9 +216,13 @@ function ExpectedCharges({ card }: { card: CreditCard }) {
           {t('cards.charges.help')}
         </Text>
       </View>
-      <View style={styles.facts}>
-        {parts.map(([label, value]) => value > 0 && <Fact key={label} label={label} value={money(value)} />)}
-      </View>
+      {charged.length > 1 && (
+        <View style={styles.facts}>
+          {charged.map(([label, value]) => (
+            <Fact key={label} label={label} value={money(value)} />
+          ))}
+        </View>
+      )}
     </Card>
   );
 }
