@@ -10,7 +10,7 @@ import { Text } from './Text';
 
 export interface FieldProps extends Omit<TextInputProps, 'style'> {
   label: string;
-  /** Hides the label from view where a placeholder and an icon already say it. */
+  /** Hides the label from view where a placeholder and an icon already say it, as in a search. It has no edge until it has the focus. */
   hideLabel?: boolean;
   help?: string;
   /** What is wrong with the value, shown and read beside it. */
@@ -19,10 +19,12 @@ export interface FieldProps extends Omit<TextInputProps, 'style'> {
   /** Written before the value, such as a currency. */
   prefix?: string;
   end?: ReactNode;
+  /** The amount that leads a form, in large figures. */
+  isMain?: boolean;
   ref?: Ref<TextInput>;
 }
 
-export function Field({ label, hideLabel, help, error, icon, prefix, end, multiline, onFocus, onBlur, ...input }: FieldProps) {
+export function Field({ label, hideLabel, help, error, icon, prefix, end, isMain, multiline, onFocus, onBlur, ...input }: FieldProps) {
   const theme = useTheme();
   const id = useId();
   const [isFocused, setFocused] = useState(false);
@@ -38,14 +40,13 @@ export function Field({ label, hideLabel, help, error, icon, prefix, end, multil
         style={[
           styles.box,
           multiline && styles.tall,
-          { backgroundColor: theme.card, borderColor: error ? theme.neg : isFocused ? theme.accent : theme.edge },
+          { backgroundColor: theme.field, borderColor: error ? theme.neg : isFocused ? theme.accent : hideLabel ? theme.field : theme.edge },
           (isFocused || !!error) && styles.strong,
-          input.editable === false && { backgroundColor: theme.field },
         ]}
       >
         {icon && <Icon name={icon} size={18} tone="dim" />}
         {prefix && (
-          <Text tone="dim" figures>
+          <Text size={isMain ? 'figure' : 'body'} tone="dim" figures>
             {prefix}
           </Text>
         )}
@@ -63,7 +64,7 @@ export function Field({ label, hideLabel, help, error, icon, prefix, end, multil
             setFocused(false);
             onBlur?.(event);
           }}
-          style={[styles.input, multiline && styles.multiline, { color: theme.ink }]}
+          style={[styles.input, isMain && styles.main, multiline && styles.multiline, { color: theme.ink }]}
         />
         {end}
       </View>
@@ -140,5 +141,6 @@ const styles = StyleSheet.create({
     // The box around it shows the focus.
     ...({ outlineStyle: 'none' } as object),
   },
+  main: { ...textSize.figure, minHeight: 60, fontFamily: font.bold },
   multiline: { minHeight: 72, textAlignVertical: 'top' },
 });

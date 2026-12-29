@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import { ProgressBar, Text } from '@/components/primitives';
-import { CATEGORIES, resolveCategoryKey } from '@/constants/categories';
+import { categoryColor } from '@/constants/categories';
 import { CARD_PADDING, space } from '@/constants/theme';
 import { useCategoryLabel } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
@@ -36,7 +36,7 @@ export function CategoryBar({ category, amount, percent, detail, onPress }: Cate
           </Text>
         </View>
         <View aria-hidden>
-          <ProgressBar percent={percent} label={name} color={CATEGORIES[resolveCategoryKey(category)].color} height={6} />
+          <ProgressBar percent={percent} label={name} color={categoryColor(category, theme)} height={6} />
         </View>
         <Text size="label" tone="dim">
           {detail}

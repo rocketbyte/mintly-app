@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Icon } from '@/components/icons';
 import { Button, ListRow, Sheet, Text } from '@/components/primitives';
@@ -11,7 +11,7 @@ import { buildPeriod, describePeriod, formatRange, PERIOD_KEYS, type PeriodKey }
 interface PeriodSelectProps {
   value: PeriodKey;
   onChange: (key: PeriodKey) => void;
-  /** The dates themselves, as the title of the page. */
+  /** Words under the name of the wallet, which name the page. */
   isTitle?: boolean;
 }
 
@@ -23,22 +23,24 @@ export function PeriodSelect({ value, onChange, isTitle }: PeriodSelectProps) {
   const { language } = useWalletSettings();
   const today = useToday();
   const [isOpen, setOpen] = useState(false);
+  const anchor = useRef<View>(null);
+  const text = capitalised(describePeriod(buildPeriod(value, today), language));
 
   return (
-    <View>
+    <View ref={anchor}>
       {isTitle ? (
         <View role="heading" aria-level={1} style={styles.title}>
           <Pressable role="button" aria-expanded={isOpen} onPress={() => setOpen(true)} style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
-            <Text size="figure" weight="bold" style={styles.words}>
-              {capitalised(describePeriod(buildPeriod(value, today), language))}
+            <Text size="label" weight="medium" tone="dim" style={styles.words}>
+              {text}
             </Text>
-            <Icon name="down" size={20} tone="dim" />
+            <Icon name="down" size={16} tone="dim" />
           </Pressable>
         </View>
       ) : (
-        <Button kind="secondary" icon="calendar" label={t(`periods.${value}`)} onPress={() => setOpen(true)} />
+        <Button kind="secondary" icon="calendar" label={text} onPress={() => setOpen(true)} />
       )}
-      <Sheet visible={isOpen} onClose={() => setOpen(false)} title={t('periods.title')}>
+      <Sheet visible={isOpen} onClose={() => setOpen(false)} anchor={anchor} title={t('periods.title')}>
         <View style={{ marginHorizontal: -space.lg }}>
           {PERIOD_KEYS.map((key, index) => (
             <ListRow
@@ -61,7 +63,7 @@ export function PeriodSelect({ value, onChange, isTitle }: PeriodSelectProps) {
 
 const styles = StyleSheet.create({
   title: { flexDirection: 'row' },
-  button: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: TOUCH, flexShrink: 1 },
+  button: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: TOUCH, flexShrink: 1 },
   words: { flexShrink: 1 },
   pressed: { opacity: 0.6 },
 });

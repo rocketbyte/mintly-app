@@ -13,7 +13,7 @@ export function usePeriod(key: PeriodKey): DatePeriod {
 }
 
 /** Every figure of a period, calculated by the server. */
-export function useInsights(period: DatePeriod) {
+export function useInsights(period: DatePeriod, enabled = true) {
   const ready = useSessionReady();
   const today = useToday();
   const { timezone, currency } = useWalletSettings();
@@ -21,7 +21,7 @@ export function useInsights(period: DatePeriod) {
   return useQuery({
     queryKey: insightsKeys.period(period),
     queryFn: ({ signal }) => getInsights(period, { today, timezone, currency }, { signal }),
-    enabled: ready && isWalletKnown,
+    enabled: ready && isWalletKnown && enabled,
   });
 }
 

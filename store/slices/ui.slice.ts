@@ -9,6 +9,7 @@ import type { RootState, UiSlice } from '@/store/types';
 
 const LANGUAGE_KEY = 'mintly.language';
 const THEME_KEY = 'mintly.theme';
+const PLAN_MOVE_KEY = 'mintly.planMove';
 
 // Same guard as the wallet slice: on web AsyncStorage is a localStorage shim
 // that dereferences `window`, which throws during Expo's Node-side static
@@ -33,7 +34,7 @@ const isLanguage = (v: unknown): v is Language =>
  */
 export const createUiSlice: StateCreator<RootState, [], [], UiSlice> = (set, get) => {
   if (canUseStorage) {
-    void AsyncStorage.multiGet([LANGUAGE_KEY, THEME_KEY])
+    void AsyncStorage.multiGet([LANGUAGE_KEY, THEME_KEY, PLAN_MOVE_KEY])
       .then((entries) => {
         const stored = Object.fromEntries(entries);
         const language = stored[LANGUAGE_KEY];
@@ -43,6 +44,7 @@ export const createUiSlice: StateCreator<RootState, [], [], UiSlice> = (set, get
           prefsHydrated: true,
           language: isLanguage(language) ? language : resolveDeviceLanguage(),
         };
+        if (stored[PLAN_MOVE_KEY]) next.planMove = 'seen';
         if (theme === 'dark' || theme === 'light') next.isDark = theme === 'dark';
         set(next);
       })
@@ -91,6 +93,17 @@ export const createUiSlice: StateCreator<RootState, [], [], UiSlice> = (set, get
     openTransactionSheet: (sheet) => set({ transactionSheet: sheet }),
     closeTransactionSheet: () => set({ transactionSheet: null }),
 
+    isAdding: false,
+    setAdding: (isAdding) => set({ isAdding }),
+    payingCardId: null,
+    setPayingCard: (cardId) => set({ payingCardId: cardId }),
+
+    planMove: 'new',
+    setPlanMove: (state) => {
+      set({ planMove: state });
+      if (canUseStorage) void AsyncStorage.setItem(PLAN_MOVE_KEY, 'seen');
+    },
+
     planChanges: null,
     setPlanChanges: (form) => set({ planChanges: form }),
 
@@ -99,6 +112,8 @@ export const createUiSlice: StateCreator<RootState, [], [], UiSlice> = (set, get
         dashboardPeriodKey: DEFAULT_PERIOD_KEY,
         transactionFilters: DEFAULT_TRANSACTION_FILTERS,
         transactionSheet: null,
+        isAdding: false,
+        payingCardId: null,
         planChanges: null,
       }),
   };

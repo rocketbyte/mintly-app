@@ -14,6 +14,10 @@ interface ListRowProps {
   start?: ReactNode;
   /** What stands at the end: an amount, a switch, a badge. */
   end?: ReactNode;
+  /** What it is set to now, before the arrow of a row that opens something. */
+  value?: string;
+  /** The value is one that the user chose. */
+  isChosen?: boolean;
   /** Opens a page. */
   href?: Href;
   onPress?: () => void;
@@ -27,19 +31,19 @@ interface ListRowProps {
 const START = 40;
 
 /** The line above a row. It starts where the text does. */
-export function RowLine({ hasStart }: { hasStart: boolean }) {
+export function RowLine({ hasStart, inset = CARD_PADDING }: { hasStart: boolean; /** The padding of its row. */ inset?: number }) {
   const theme = useTheme();
-  return <View style={[styles.line, hasStart && styles.lineAfterStart, { backgroundColor: theme.hair }]} />;
+  return <View style={[styles.line, { left: inset + (hasStart ? START + space.md : 0), right: inset, backgroundColor: theme.hair }]} />;
 }
 
 /** One line of a list: what it is at the start, its value at the end. */
-export function ListRow({ title, detail, start, end, href, onPress, selected, tone = 'ink', divided }: ListRowProps) {
+export function ListRow({ title, detail, start, end, value, isChosen, href, onPress, selected, tone = 'ink', divided }: ListRowProps) {
   const theme = useTheme();
   const content = (
     <>
       {divided && <RowLine hasStart={!!start} />}
       {start && <View style={styles.start}>{start}</View>}
-      <View style={styles.text}>
+      <View style={[styles.text, !!value && styles.shortText]}>
         <Text size="body" weight="medium" tone={tone} style={styles.wrap}>
           {title}
         </Text>
@@ -51,11 +55,16 @@ export function ListRow({ title, detail, start, end, href, onPress, selected, to
           detail
         )}
       </View>
-      {(end || selected || href) && (
+      {(end || value || selected || href) && (
         <View style={styles.end}>
           {end}
+          {value && (
+            <Text size="label" weight={isChosen ? 'medium' : 'regular'} tone={isChosen ? 'accent' : 'dim'} style={[styles.wrap, styles.value]}>
+              {value}
+            </Text>
+          )}
           {selected && <Icon name="check" tone="accent" />}
-          {href && <Icon name="next" size={18} tone="dim" />}
+          {(href || (value && onPress)) && <Icon name="next" size={18} tone="dim" />}
         </View>
       )}
     </>
@@ -85,19 +94,22 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    alignContent: 'center',
     alignItems: 'center',
     justifyContent: 'flex-end',
     columnGap: space.md,
     rowGap: space.xs,
-    minHeight: 56,
+    minHeight: 60,
     paddingHorizontal: CARD_PADDING,
     paddingVertical: space.md,
   },
   start: { width: START, alignItems: 'center' },
   end: { flexDirection: 'row', flexShrink: 1, alignItems: 'center', justifyContent: 'flex-end', gap: space.sm, maxWidth: '100%' },
-  line: { position: 'absolute', top: 0, left: CARD_PADDING, right: CARD_PADDING, height: StyleSheet.hairlineWidth },
-  lineAfterStart: { left: CARD_PADDING + START + space.md },
+  line: { position: 'absolute', top: 0, height: 1 },
   // Wide enough for a word or two; what is at the end moves below when it does not fit.
   text: { flexGrow: 1, flexShrink: 1, flexBasis: 100, minWidth: 0 },
+  // A value is a word or two, so both stay on one line on the smallest phones.
+  shortText: { flexBasis: 72 },
+  value: { flexShrink: 1, textAlign: 'right' },
   wrap: { overflowWrap: 'anywhere' } as object,
 });

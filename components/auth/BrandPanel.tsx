@@ -13,7 +13,7 @@ export function BrandPanel() {
     <View style={[styles.panel, { backgroundColor: theme.mint, borderRightColor: theme.hair }]}>
       <View style={styles.logo}>
         <Logo />
-        <Text size="title" weight="bold">
+        <Text size="figure" weight="bold">
           Kualtico
         </Text>
       </View>
@@ -28,7 +28,7 @@ export function BrandPanel() {
 }
 
 const styles = StyleSheet.create({
-  panel: { flex: 1, padding: space.xxl, borderRightWidth: StyleSheet.hairlineWidth },
+  panel: { flex: 1, padding: space.xxl, borderRightWidth: 1 },
   logo: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   words: { flex: 1, justifyContent: 'center', gap: space.lg, maxWidth: 460 },
 });

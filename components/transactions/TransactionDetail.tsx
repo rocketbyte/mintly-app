@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
-import { Button, Card, Figure, Notice, Sheet, SwitchRow, Text } from '@/components/primitives';
+import { Button, Card, Figure, Notice, Sheet, Text } from '@/components/primitives';
+import { SwitchRow } from '@/components/primitives/Choice';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import { space } from '@/constants/theme';
 import { useCreditCards } from '@/hooks/use-credit-cards';

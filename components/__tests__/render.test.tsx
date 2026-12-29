@@ -6,7 +6,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { RichText } from '@/components/RichText';
 import { CardVisual } from '@/components/cards/CardVisual';
-import { Button, ErrorState, ProgressBar, Segmented } from '@/components/primitives';
+import { Button, ErrorState, ProgressBar } from '@/components/primitives';
+import { Segmented } from '@/components/primitives/Choice';
 import { TransactionRow } from '@/components/transactions/TransactionRow';
 import { ApiError } from '@/lib/api-error';
 import { ThemeProvider } from '@/lib/theme';
@@ -35,7 +36,7 @@ const transaction = {
 test('a transaction is one button that says everything its row shows', () => {
   const html = draw(<TransactionRow transaction={transaction} />);
   assert.match(html, /^<button[^>]*role="button"/);
-  for (const text of ['−RD$1,250.50', 'Food &amp; Dining', 'Needs review', 'aria-label="Fixed expense"']) assert.ok(html.includes(text), text);
+  for (const text of ['−RD$1,250.50', 'Food &amp; Dining', 'Needs review', 'aria-label="Every month"']) assert.ok(html.includes(text), text);
   assert.ok(!html.includes('<b>'), 'what a merchant is called is text, never HTML');
 });
 

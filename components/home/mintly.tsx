@@ -126,7 +126,7 @@ function Progress({ isRunning, problem }: { isRunning: boolean; problem: ReactNo
   );
 }
 
-const MAX_SUGGESTIONS = 3;
+const MAX_SUGGESTIONS = 2;
 
 /** What the latest daily report suggests, the most urgent first. */
 export function SuggestionsCard() {

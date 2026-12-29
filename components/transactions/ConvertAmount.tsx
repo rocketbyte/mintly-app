@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Button, Field, Segmented } from '@/components/primitives';
+import { Button, Field } from '@/components/primitives';
+import { Segmented } from '@/components/primitives/Choice';
 import { space } from '@/constants/theme';
 import { useDecimalInput } from '@/hooks/use-decimal-input';
 import { useTranslation } from '@/lib/i18n';
@@ -15,7 +16,7 @@ export function ConvertAmount({ amount, onConvert }: { amount: number | null; on
   const [isOpen, setOpen] = useState(false);
   const [rate, setRate] = useState('');
   const [operation, setOperation] = useState<'multiply' | 'divide'>('multiply');
-  if (!isOpen) return <Button kind="quiet" icon="repeat" label={t('txActions.convertAmount')} onPress={() => setOpen(true)} style={{ alignSelf: 'flex-start' }} />;
+  if (!isOpen) return <Button kind="quiet" icon="currency" label={t('txActions.convertAmount')} onPress={() => setOpen(true)} style={{ alignSelf: 'flex-start' }} />;
 
   const value = Number(rate);
   const isReady = value > 0 && !!amount;

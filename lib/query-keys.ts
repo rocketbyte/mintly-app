@@ -28,6 +28,8 @@ export const txKeys = {
   lists: () => [...txKeys.all, 'list'] as const,
   list: (filters: TransactionQuery) => [...txKeys.all, 'list', filters] as const,
   detail: (id: string) => [...txKeys.all, 'detail', id] as const,
+  /** How many match, for a query written as text. */
+  count: (query: string) => [...txKeys.all, 'count', query] as const,
 };
 
 export const insightsKeys = {

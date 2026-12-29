@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Tile } from '@/components/CategoryBadge';
 import { Button, Text } from '@/components/primitives';
-import { CATEGORIES } from '@/constants/categories';
+import { categoryColor, resolveCategory } from '@/constants/categories';
 import { radius, space, TOUCH } from '@/constants/theme';
 import { useMoney } from '@/hooks/use-money';
 import { useCategoryLabel, useTranslation } from '@/lib/i18n';
@@ -45,7 +46,7 @@ export function SpendingDonut({ summary, onOpen, detail }: SpendingDonutProps) {
   if (slices.length === 0) return <Text tone="dim">{t('dashboard.nothingSpent')}</Text>;
 
   const nameOf = ({ key }: Slice) => (key === 'rest' ? t('dashboard.rest') : categoryLabel(key));
-  const colorOf = ({ key }: Slice) => (key === 'rest' ? theme.rest : CATEGORIES[key].color);
+  const colorOf = ({ key }: Slice) => (key === 'rest' ? theme.rest : categoryColor(key, theme));
   // Another period can be without the chosen category.
   const selected = slices.find(({ key }) => key === picked) ?? null;
   const toggle = (key: string) => setPicked(selected?.key === key ? null : key);
@@ -85,10 +86,11 @@ export function SpendingDonut({ summary, onOpen, detail }: SpendingDonutProps) {
                 onPress={() => toggle(slice.key)}
                 style={({ pressed }) => [styles.row, (isOn || pressed) && { backgroundColor: theme.field }]}
               >
-                <View style={[styles.swatch, { backgroundColor: colorOf(slice) }]} />
+                <Tile icon={slice.key === 'rest' ? 'other' : resolveCategory(slice.key).icon} color={colorOf(slice)} size={28} />
                 <View style={styles.name}>
                   <Text size={legendSize} weight="medium">
-                    {nameOf(slice)}
+                    {/* The space keeps it apart from the percent when both are read as one text. */}
+                    {`${nameOf(slice)} `}
                   </Text>
                   {!!more && (
                     <Text size="label" tone="dim" figures>
@@ -123,9 +125,8 @@ const styles = StyleSheet.create({
     paddingVertical: space.xs,
     borderRadius: radius.tile,
   },
-  swatch: { width: 10, height: 10, borderRadius: radius.full },
   name: { flex: 1, minWidth: 0 },
-  open: { marginLeft: space.lg },
+  open: { marginLeft: 28 },
   // A picture of one size, so its words keep theirs.
   caption: { fontSize: 12, lineHeight: 15, maxWidth: DONUT_HOLE - space.lg, textAlign: 'center' },
   amount: { fontSize: 16, lineHeight: 22, maxWidth: DONUT_HOLE },

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Keyboard, Platform, Pressable, StyleSheet } from 'react-native';
 import { Icon } from '@/components/icons';
+import { Button } from '@/components/primitives/Button';
 import { radius, space } from '@/constants/theme';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { useWalletContext } from '@/hooks/use-wallets';
@@ -27,25 +28,39 @@ function useIsTyping(): boolean {
   return isTyping;
 }
 
-/** Adds a transaction, over the corner of a section. Members can only look, and the desktop has it in its header. */
+/** Who can add something, and whether it is done from the top of the page. Members can only look. */
+function useAdding() {
+  const { isDesktop } = useBreakpoint();
+  return { canAdd: !useWalletContext().isReadOnly, isAtTop: isDesktop && Platform.OS === 'web' };
+}
+
+/** The round button over the corner of a place. It asks what to add. */
 export function AddButton() {
   const theme = useTheme();
   const { t } = useTranslation();
-  const { isDesktop } = useBreakpoint();
-  const { isReadOnly } = useWalletContext();
-  const openSheet = useAppStore((s) => s.openTransactionSheet);
+  const { canAdd, isAtTop } = useAdding();
+  const setAdding = useAppStore((s) => s.setAdding);
   const isTyping = useIsTyping();
-  if (isReadOnly || isTyping || (isDesktop && Platform.OS === 'web')) return null;
+  if (!canAdd || isAtTop || isTyping) return null;
   return (
     <Pressable
       role="button"
-      aria-label={t('transactions.add')}
-      onPress={() => openSheet({ mode: 'add' })}
+      aria-label={t('add.open')}
+      onPress={() => setAdding(true)}
       style={({ pressed }) => [styles.button, { backgroundColor: theme.accentFill, shadowColor: theme.shadow }, pressed && styles.pressed]}
     >
       <Icon name="plus" size={26} tone="onAccent" />
     </Pressable>
   );
+}
+
+/** The same at the top right of a place on desktop. */
+export function AddAction() {
+  const { t } = useTranslation();
+  const { canAdd, isAtTop } = useAdding();
+  const setAdding = useAppStore((s) => s.setAdding);
+  if (!canAdd || !isAtTop) return null;
+  return <Button icon="plus" label={t('add.open')} onPress={() => setAdding(true)} style={styles.action} />;
 }
 
 const styles = StyleSheet.create({
@@ -64,4 +79,5 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   pressed: { opacity: 0.8 },
+  action: { minHeight: 44, marginLeft: space.sm, marginRight: space.md },
 });

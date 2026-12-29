@@ -48,7 +48,7 @@ export interface ChatSlice {
 }
 
 export type TransactionSheet =
-  | { mode: 'add'; draft?: TransactionDraft; proposal?: { messageId: string; proposalId: string } }
+  | { mode: 'add'; kind?: 'expense' | 'income'; draft?: TransactionDraft; proposal?: { messageId: string; proposalId: string } }
   | { mode: 'view' | 'edit'; id: string };
 
 export interface UiSlice {
@@ -77,7 +77,19 @@ export interface UiSlice {
   transactionSheet: TransactionSheet | null;
   openTransactionSheet: (sheet: TransactionSheet) => void;
   closeTransactionSheet: () => void;
-  /** The budget and limits changed in Plan and not saved; null when nothing was. */
+  /** The question of what to add is open. */
+  isAdding: boolean;
+  setAdding: (isAdding: boolean) => void;
+  /** The card whose payment is being noted down; null when none is. */
+  payingCardId: string | null;
+  setPayingCard: (cardId: string | null) => void;
+  /**
+   * The one-time line that says where Plan is now. `new` until Spending is opened
+   * on this device, `shown` during that visit, and `seen` from then on.
+   */
+  planMove: 'new' | 'shown' | 'seen';
+  setPlanMove: (state: 'shown' | 'seen') => void;
+  /** The budget and limits changed and not saved; null when nothing was. */
   planChanges: BudgetForm | null;
   setPlanChanges: (form: BudgetForm | null) => void;
   resetViewChoices: () => void;

@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 're
 import type { Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRefreshControl } from '@/components/AppRefreshControl';
-import { ADD_SPACE, AddButton } from '@/components/navigation/AddButton';
+import { ADD_SPACE, AddAction, AddButton } from '@/components/navigation/AddButton';
 import { PAGE_WIDTH, space, WIDE_PAGE_WIDTH } from '@/constants/theme';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { goBack } from '@/lib/navigation';
@@ -17,18 +17,21 @@ interface PageHeaderProps {
   /** Where Back leads without an earlier page. Pages of the bottom bar have none. */
   parent?: Href;
   actions?: ReactNode;
+  /** With the button that adds something, where it stands at the top. */
+  adds?: boolean;
 }
 
 /** The name of a page, the way back and what can be done to all of it. */
-export function PageHeader({ title, parent, actions }: PageHeaderProps) {
+export function PageHeader({ title, parent, actions, adds }: PageHeaderProps) {
   const { t } = useTranslation();
   return (
     <View style={[styles.header, !parent && styles.withoutBack]}>
       {parent && <IconButton icon="back" label={t('common.back')} onPress={() => goBack(parent)} />}
-      <Text size="title" weight="bold" heading={1} style={styles.title}>
+      <Text size="figure" weight="bold" heading={1} style={styles.title}>
         {title}
       </Text>
       {actions}
+      {adds && <AddAction />}
     </View>
   );
 }
@@ -41,7 +44,7 @@ interface ScreenProps {
   actions?: ReactNode;
   /** The content scrolls by itself, as a list does. */
   fixed?: boolean;
-  /** The round button that adds a transaction, and room for it under the content. */
+  /** The button that adds something, and room for it under the content. */
   adds?: boolean;
   /** Two columns side by side where they fit. */
   wide?: boolean;
@@ -58,27 +61,30 @@ export function Screen({ header, title = '', parent, actions, fixed, adds, wide,
   const insets = useSafeAreaInsets();
   const refreshControl = useRefreshControl();
   const width = [styles.width, wide && styles.wide];
+  const isRoomy = useBreakpoint().isDesktop && Platform.OS === 'web';
   return (
     <KeyboardAvoidingView
       role="main"
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={[styles.screen, { backgroundColor: theme.bg, paddingTop: insets.top }]}
+      style={[styles.screen, { backgroundColor: theme.bg, paddingTop: insets.top + (isRoomy ? space.lg : 0) }]}
     >
-      <View style={width}>{header ?? <PageHeader title={title} parent={parent} actions={actions} />}</View>
-      {fixed ? (
-        <View style={[width, styles.fixed]}>{children}</View>
-      ) : (
-        <ScrollView
-          refreshControl={refreshControl}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={styles.scroll}
-          {...(readOnly && { tabIndex: 0 })}
-        >
-          <View style={[width, styles.content, { paddingBottom: (adds ? ADD_SPACE : space.xxl) + (parent ? insets.bottom : 0) }]}>{children}</View>
-        </ScrollView>
-      )}
+      <View style={width}>{header ?? <PageHeader title={title} parent={parent} actions={actions} adds={adds} />}</View>
+      <View style={styles.fixed}>
+        {fixed ? (
+          <View style={[width, styles.fixed]}>{children}</View>
+        ) : (
+          <ScrollView
+            refreshControl={refreshControl}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={styles.scroll}
+            {...(readOnly && { tabIndex: 0 })}
+          >
+            <View style={[width, styles.content, { paddingBottom: (adds ? ADD_SPACE : space.xxl) + (parent ? insets.bottom : 0) }]}>{children}</View>
+          </ScrollView>
+        )}
+        {adds && <AddButton />}
+      </View>
       {footer && <View style={[width, { paddingBottom: parent ? insets.bottom : 0 }]}>{footer}</View>}
-      {adds && <AddButton />}
     </KeyboardAvoidingView>
   );
 }
@@ -104,7 +110,7 @@ export function Columns({ wide, narrow }: { wide: ReactNode; narrow: ReactNode }
 
 const styles = StyleSheet.create({
   columns: { flexDirection: 'row', alignItems: 'flex-start', gap: space.lg },
-  column: { minWidth: 0, gap: space.md },
+  column: { minWidth: 0, gap: space.lg },
   wideColumn: { flex: 3 },
   narrowColumn: { flex: 2 },
   screen: { flex: 1 },
@@ -122,5 +128,5 @@ const styles = StyleSheet.create({
   title: { flex: 1, minWidth: 0 },
   fixed: { flex: 1 },
   scroll: { flexGrow: 1 },
-  content: { gap: space.md, paddingHorizontal: space.lg, paddingTop: space.xs },
+  content: { gap: space.lg, paddingHorizontal: space.lg, paddingTop: space.xs },
 });

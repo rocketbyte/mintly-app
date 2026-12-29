@@ -9,20 +9,24 @@ import { useWalletSettings } from '@/hooks/use-me';
 import { useMoney } from '@/hooks/use-money';
 import { isCardPayment } from '@/lib/card-figures';
 import { useCategoryLabel, useTranslation } from '@/lib/i18n';
-import { dayIn, timeIn } from '@/lib/period';
+import { dayIn } from '@/lib/period';
 import { useTheme } from '@/lib/theme';
 import { useAppStore } from '@/store';
 import type { Transaction } from '@/types';
 
 interface TransactionRowProps {
   transaction: Transaction;
+  /** The card or the account, where the list tells how each one was paid. */
+  paidWith?: string;
   /** The day, where no heading above says it. */
   showDay?: boolean;
   divided?: boolean;
+  /** On the page itself, with its margins, and not in a card. */
+  flat?: boolean;
 }
 
 /** One transaction in a list; a tap opens it. */
-export const TransactionRow = memo(function TransactionRow({ transaction: tx, showDay, divided }: TransactionRowProps) {
+export const TransactionRow = memo(function TransactionRow({ transaction: tx, paidWith, showDay, divided, flat }: TransactionRowProps) {
   const theme = useTheme();
   const { t } = useTranslation();
   const money = useMoney();
@@ -33,9 +37,8 @@ export const TransactionRow = memo(function TransactionRow({ transaction: tx, sh
 
   const isPayment = isCardPayment(tx);
   const category = isPayment ? t('transactions.cardPayment') : categoryLabel(tx.category);
-  const when = showDay ? dayLabel(dayIn(timezone, tx.transactionDate)) : timeIn(timezone, tx.transactionDate);
-  // A date or a time stays on one line.
-  const whenTogether = when.replaceAll(' ', '\u00a0');
+  // A date stays on one line.
+  const day = showDay && dayLabel(dayIn(timezone, tx.transactionDate)).replaceAll(' ', '\u00a0');
   const amount = money(tx.amount, { currency: tx.currency, sign: true });
 
   return (
@@ -44,21 +47,20 @@ export const TransactionRow = memo(function TransactionRow({ transaction: tx, sh
       onPress={() => open({ mode: 'view', id: tx.id })}
       style={({ pressed }) => [
         styles.row,
+        flat && styles.flat,
         pressed && { backgroundColor: theme.field },
       ]}
     >
-      {divided && <RowLine hasStart />}
+      {divided && <RowLine hasStart inset={flat ? space.lg : undefined} />}
       <CategoryBadge category={tx.category} />
       <View style={styles.text}>
         <Text weight="medium" numberOfLines={2} style={styles.wrap}>
           {tx.merchant}
         </Text>
         <View style={styles.detail}>
-          {tx.isFixedExpense && <Mark icon="pin" label={t('transactions.fixed')} />}
-          {tx.isRecurrent && <Mark icon="repeat" label={t('transactions.recurrent')} />}
-          {tx.creditCardId && !isPayment && <Mark icon="card" label={t('transactions.card')} />}
+          <Marks transaction={tx} />
           <Text size="label" tone="dim" style={styles.when}>
-            {category} · {whenTogether}
+            {[category, paidWith, day].filter(Boolean).join(' · ')}
           </Text>
         </View>
         {tx.needsReview && <Badge kind="warning" icon="warning" label={t('transactions.needsReview')} />}
@@ -69,6 +71,17 @@ export const TransactionRow = memo(function TransactionRow({ transaction: tx, sh
     </Pressable>
   );
 });
+
+/** What repeats, as icons with a name. */
+export function Marks({ transaction: { isFixedExpense, isRecurrent } }: { transaction: Transaction }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      {isFixedExpense && <Mark icon="repeat" label={t('transactions.fixed')} />}
+      {isRecurrent && <Mark icon="recurring" label={t('transactions.recurrent')} />}
+    </>
+  );
+}
 
 function Mark({ icon, label }: { icon: IconName; label: string }) {
   return (
@@ -82,6 +95,7 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    alignContent: 'center',
     alignItems: 'center',
     justifyContent: 'flex-end',
     columnGap: space.md,
@@ -90,6 +104,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: CARD_PADDING,
     paddingVertical: space.sm,
   },
+  flat: { paddingHorizontal: space.lg },
   text: { flexGrow: 1, flexShrink: 1, flexBasis: 110, minWidth: 0, gap: 2 },
   wrap: { overflowWrap: 'anywhere' } as object,
   when: { flexShrink: 1 },

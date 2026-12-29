@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { CARD_COLORS, inkOn, luminance } from '@/constants/card-colors';
+import { CATEGORY_LIST, categoryColor, tileColors } from '@/constants/categories';
 import { darkTheme, lightTheme, type Theme } from '@/constants/theme';
 
 function contrast(a: string, b: string): number {
@@ -23,12 +24,13 @@ const PAIRS: [keyof Theme, keyof Theme, number][] = [
   ['info', 'infoBg', TEXT],
   ['ink', 'infoBg', TEXT],
   ['onAccent', 'accentFill', TEXT],
-  ['onAccent', 'dangerFill', TEXT],
+  ['onDanger', 'dangerFill', TEXT],
   ['edge', 'bg', SHAPE],
   ['edge', 'card', SHAPE],
-  ...(['ink', 'dim', 'accent', 'neg'] as const).map((tone) => [tone, 'mint', TEXT] as [keyof Theme, keyof Theme, number]),
-  ['accentSoft', 'card', SHAPE],
-  ['accentSoft', 'mint', SHAPE],
+  ['edge', 'field', SHAPE],
+  ...(['ink', 'dim', 'accent', 'pos', 'neg', 'warn'] as const).map((tone) => [tone, 'mint', TEXT] as [keyof Theme, keyof Theme, number]),
+  ['accentFill', 'card', SHAPE],
+  ['accentFill', 'mint', SHAPE],
   ['negFill', 'card', SHAPE],
   ['warnFill', 'card', SHAPE],
 ];
@@ -39,6 +41,15 @@ for (const theme of [lightTheme, darkTheme]) {
       .filter((pair) => pair.is < pair.least)
       .map((pair) => `${pair.front} on ${pair.behind}: ${pair.is.toFixed(2)}`);
     assert.deepEqual(weak, []);
+  });
+}
+
+for (const theme of [lightTheme, darkTheme]) {
+  test(`the icon of every tile stands out in the ${theme.dark ? 'dark' : 'light'} theme`, () => {
+    for (const color of [...CATEGORY_LIST.map(({ key }) => categoryColor(key, theme)), theme.accentFill, theme.rest]) {
+      const { background, icon } = tileColors(color, theme);
+      assert.ok(contrast(icon, background) >= SHAPE, `${icon} on ${background}: ${contrast(icon, background).toFixed(2)}`);
+    }
   });
 }
 

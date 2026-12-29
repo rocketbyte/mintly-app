@@ -108,6 +108,10 @@ added. Copy the paths of the icons in use, with the licence text beside them. St
 | Cards | `credit-card` | | All filters | `sliders-horizontal` |
 | Assistant | `message-circle` | | Sort | `arrow-up-down` |
 | Kualtico's note, logo | the current leaf | | Every month | `repeat` |
+| Recurring | `calendar-sync` | | Currency | `coins` |
+| Expense, in Add | `receipt` | | Type | `shapes` |
+
+Subscriptions keep `repeat` too, as in the mockup: on the tile and beside a name it says the same, that something comes back.
 
 ## Getting around
 | Place | Has | Address |
@@ -149,7 +153,7 @@ Same figures and same rules as `restore-friendly-design`, grouped:
 | 6. Latest | three transactions |
 | 7. Other currencies, linking the email | only when they apply, as today |
 
-The period is chosen under the name of the wallet on phones, and beside Add on desktop. On desktop: 1, 4 on the wide side; 2, 3, 5 on the
+The period is chosen under the name of the wallet on phones, and beside Add on desktop. There it reads as its dates, "December 2026". On desktop: 1, 4 on the wide side; 2, 3, 5 on the
 narrow one; 6 below, across both. The daily chart and the comparison move to Spending, Month.
 
 The amounts of block 2 follow the existing rules about not repeating a figure. The number of requests does not grow.
@@ -159,15 +163,15 @@ This is the part to get exactly right. One component, used by Activity on every 
 
 ```
 Phone                                         Desktop, one line
-[ search ........................ ] [sliders] [ search ] [December v] [Category v] [Type v] [Paid with v] [More]   Clear
-[December v] [Category v] [Type v] [Paid with v]
+[ search ........................ ] [sliders] [ search ] [This month v] [Category v] [Type v] [Paid with v] Clear [All filters]
+[This month v] [Category v] [Type v] [Paid with v]
 68 transactions · RD$96,480 spent    Newest ^v
 ```
 
 1. **Fixed places.** The four filters are always there, in that order. A filter that is in use changes its words and colour, never its place:
    "Category" → "Groceries" → "2 categories". So there is no second row of removable chips.
-2. **Other filters in use** (amount, every month, needs review, currency) appear after the four, with a cross to remove them. "Clear" follows the last one.
-3. **Clear** appears only when something differs from the start: this month, all, newest first. It returns to that.
+2. **Other filters in use** (amount, every month, recurring, needs review, currency) appear after the four, with a cross to remove them. "Clear" follows the last one.
+3. **Clear** appears only when something differs from the start: this month, all, newest first. It returns to that, and leaves the search alone, which has its own cross.
 4. **On phones the row scrolls sideways** and its last filter is cut by the edge, which shows that there is more. A filter in use is scrolled into view.
 5. **Line of the result:** how many, how much was spent, and the order. When there is only income, how much came in. Each other currency on a line of its own.
 
@@ -191,16 +195,23 @@ Phone                                         Desktop, one line
 - The list stays visible, dimmed, while the new one loads. Filters are never blocked.
 
 **Rows** on phones: tile, name, "Category · Paid with", and the amount. **Table** from 1024 px: Name, Category, Paid with, Date, Amount. Rows open the
-same detail, and headings of Date and Amount change the order. The marks of every month and needs review stay beside the name.
+same detail, and headings of Date and Amount change the order. The marks of every month, recurring and needs review stay beside the name. "Every month" and "Recurring" are two different marks
+of the server (what the user calls fixed, and what is created again each month), so both keep a name, an icon and a filter.
+The card is named; anything else is its account, or "Cash or account".
 
 ## Other screens
-- **Cards:** the drawn card, what to pay and by when with "I paid it", use of the limit, then the rest as today.
+- **Cards:** the drawn card, what to pay and by when with "I paid it", use of the limit, then the rest as today. "I paid it" opens the same
+  sheet as Card payment in Add. Only the most urgent card has the tinted block. A card is added with Add, so the title has no second plus.
 - **Budget:** today's Plan inside the tab, with the new tokens. Changing tab with changes not saved asks what today's leaving asks.
 - **Forms:** one column, the amount first and large, categories as tiles with their name, and the button always visible over the keyboard.
 - **Settings:** grouped rows with icon, name, current value and arrow: Account, Wallet, Email and banks, Alerts, Look, Help.
+  A row that can be changed opens a sheet with that one thing. Help opens the introduction, and members, who cannot link an email, do not have it.
 - **Loading, empty and error** keep their current rules, with the new tokens.
 
 ## Risks
-- Two places move at once (Plan and Analysis). Their old addresses work, and the first time Spending opens after the update one line says "Your plan is now here, in Budget". It is shown once.
+- Two places move at once (Plan and Analysis). Their old addresses work, and the first time Spending opens after the update one line says "Your plan is now here, in Budget". It is shown once, and only to an
+  owner who already has a budget the first time Spending opens on that device: nobody else had a plan to look for.
 - A new typeface can cut long amounts: the existing check at 320 px with 12 digits covers it.
-- The entry script is about 5 kB from its limit. Lucide paths are of similar length to today's; the filter sheets load when first opened.
+- The entry script was about 1.5 kB from its limit when built with an empty cache, and still is. To stay there, Activity now loads when first
+  opened, like the other pages, and so do the filter sheets and the lower blocks of Home: only Home and sign-in are in the entry. Measure
+  with an empty cache: with a used one the same code can measure 3 kB less.

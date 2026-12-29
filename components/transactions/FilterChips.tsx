@@ -1,77 +1,152 @@
-import { Chip, ChipRow } from '@/components/primitives';
-import { useCreditCards } from '@/hooks/use-credit-cards';
-import { useDayLabel } from '@/hooks/use-day-label';
-import { useMoney } from '@/hooks/use-money';
-import { useCategoryLabel, useTranslation } from '@/lib/i18n';
-import { activeChips, clearedChip, type FilterChip, type TransactionFilters } from '@/lib/transaction-filters';
+import { memo, useRef, type RefObject } from 'react';
+import { Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { Icon } from '@/components/icons';
+import { Button, Chip, Text } from '@/components/primitives';
+import { radius, space, TOUCH } from '@/constants/theme';
+import { useBreakpoint } from '@/hooks/use-breakpoint';
+import { useTranslation } from '@/lib/i18n';
+import { useTheme } from '@/lib/theme';
+import { cleared, isChanged, isInUse, MAIN_FILTERS, OTHER_FILTERS, type FilterName, type TransactionFilters } from '@/lib/transaction-filters';
+import { FILTER_NAMES, useFilterText } from './filter-text';
+import type { Question } from './FilterSheet';
+
+export type Anchor = RefObject<View | null>;
 
 interface FilterChipsProps {
   filters: TransactionFilters;
   onChange: (change: Partial<TransactionFilters>) => void;
+  /** The question that is open now, or was last. */
+  asked: Question | null;
+  isOpen: boolean;
+  onOpen: (question: Question, anchor: Anchor) => void;
+  onClear: () => void;
 }
 
-/** What the list is narrowed to, each part removable by itself. */
-export function FilterChips({ filters, onChange }: FilterChipsProps) {
+/** The four filters that always keep their place, each with its choice in words, then the others in use. */
+export const FilterChips = memo(function FilterChips(props: FilterChipsProps) {
+  return useBreakpoint().isDesktop ? <Chips {...props} /> : <ScrollingChips {...props} />;
+});
+
+type Placed = (name: FilterName, event: LayoutChangeEvent) => void;
+
+function Chips({ filters, onChange, asked, isOpen, onOpen, onClear, onPlaced }: FilterChipsProps & { onPlaced?: Placed }) {
   const { t } = useTranslation();
-  const describe = useDescribeChip(filters);
-  const chips = activeChips(filters);
-  if (chips.length === 0) return null;
+  const describe = useFilterText(filters);
   return (
-    <ChipRow>
-      {chips.map((chip) => {
-        const label = describe(chip);
+    <>
+      {MAIN_FILTERS.map((name) => (
+        <FilterChip
+          key={name}
+          name={t(FILTER_NAMES[name])}
+          choice={describe(name)}
+          isOn={isInUse(filters, name)}
+          isOpen={isOpen && asked === name}
+          onPress={(anchor) => onOpen(name, anchor)}
+          onLayout={(event) => onPlaced?.(name, event)}
+        />
+      ))}
+      {OTHER_FILTERS.filter((name) => isInUse(filters, name)).map((name) => {
+        const label = describe(name)!;
         return (
-          <Chip
-            key={chip}
-            removable
-            label={label}
-            description={t('filters.remove', { filter: label })}
-            onPress={() => onChange(clearedChip(chip))}
-          />
+          <View key={name} onLayout={(event) => onPlaced?.(name, event)}>
+            <Chip removable label={label} description={t('filters.remove', { filter: label })} onPress={() => onChange(cleared(name))} />
+          </View>
         );
       })}
-    </ChipRow>
+      {isChanged(filters) && <Button kind="quiet" label={t('filters.clear')} onPress={onClear} style={styles.clear} />}
+    </>
   );
 }
 
-function useDescribeChip(filters: TransactionFilters): (chip: FilterChip) => string {
-  const { t } = useTranslation();
-  const money = useMoney();
-  const dayLabel = useDayLabel();
-  const categoryLabel = useCategoryLabel();
-  // Asked for only to name the card that is filtered by.
-  const cards = useCreditCards(filters.creditCardId !== null).data;
+/** One line that scrolls sideways; the filter that was just used is brought into view. */
+function ScrollingChips(props: FilterChipsProps) {
+  const row = useRef<ScrollView>(null);
+  const seen = useRef({ from: 0, width: 0 });
 
-  const range = (from: string | null, to: string | null) => {
-    if (from && to) return t('filters.between', { from, to });
-    return from ? t('filters.from', { from }) : t('filters.upTo', { to: to ?? '' });
+  const showUsed: Placed = (name, { nativeEvent: { layout } }) => {
+    if (!isInUse(props.filters, name) || (props.asked !== name && props.asked !== 'all')) return;
+    const { from, width } = seen.current;
+    if (layout.x < from || layout.x + layout.width > from + width) row.current?.scrollTo({ x: Math.max(0, layout.x - space.lg), animated: true });
   };
-  const amount = (value: number | null) =>
-    value === null ? null : money(value, { currency: filters.currency ?? undefined }).replace(/[.,]00$/, '');
-
-  return (chip) => {
-    switch (chip) {
-      case 'period':
-        if (filters.period !== 'custom') return t(`periods.${filters.period}`);
-        return range(filters.from && dayLabel(filters.from), filters.to && dayLabel(filters.to));
-      case 'type':
-        return t(`transactions.kinds.${filters.type!}`);
-      case 'categories':
-        return filters.categories.length > 2
-          ? t('filters.categoryCount', { count: filters.categories.length })
-          : filters.categories.map(categoryLabel).join(', ');
-      case 'amount':
-        return range(amount(filters.minAmount), amount(filters.maxAmount));
-      case 'card':
-        return cards?.find(({ id }) => id === filters.creditCardId)?.name ?? t('transactions.card');
-      case 'currency':
-        return filters.currency!;
-      case 'needsReview':
-        return t('transactions.needsReview');
-      case 'isFixedExpense':
-        return t('transactions.fixed');
-      case 'isRecurrent':
-        return t('transactions.recurrent');
-    }
-  };
+  return (
+    <ScrollView
+      ref={row}
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      scrollEventThrottle={50}
+      onScroll={(event) => {
+        seen.current.from = event.nativeEvent.contentOffset.x;
+      }}
+      onLayout={(event) => {
+        seen.current.width = event.nativeEvent.layout.width;
+      }}
+      style={styles.row}
+      contentContainerStyle={styles.rowContent}
+    >
+      <Chips {...props} onPlaced={showUsed} />
+    </ScrollView>
+  );
 }
+
+interface FilterChipProps {
+  name: string;
+  choice: string | null;
+  isOn: boolean;
+  isOpen: boolean;
+  onPress: (anchor: Anchor) => void;
+  onLayout: (event: LayoutChangeEvent) => void;
+}
+
+/** Its words and its colour change with the choice, and never its place. */
+function FilterChip({ name, choice, isOn, isOpen, onPress, onLayout }: FilterChipProps) {
+  const theme = useTheme();
+  const { t } = useTranslation();
+  const ref = useRef<View>(null);
+  const tone = isOn ? 'accent' : 'ink';
+  return (
+    <Pressable
+      ref={ref}
+      role="button"
+      aria-label={choice ? t('filters.choice', { filter: name, choice }) : undefined}
+      aria-expanded={isOpen}
+      onPress={() => onPress(ref)}
+      onLayout={onLayout}
+      style={styles.area}
+    >
+      {({ pressed }) => (
+        <View
+          style={[
+            styles.chip,
+            isOn ? { backgroundColor: theme.accentTint, borderColor: theme.accentTint } : { backgroundColor: theme.card, borderColor: theme.hair },
+            pressed && styles.pressed,
+          ]}
+        >
+          <Text size="label" weight="medium" tone={tone}>
+            {choice ?? name}
+          </Text>
+          <Icon name="down" size={16} tone={isOn ? 'accent' : 'dim'} />
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexGrow: 0, marginHorizontal: -space.lg },
+  rowContent: { alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg },
+  clear: { alignSelf: 'center', marginHorizontal: 0 },
+  // The tap area is taller than what is drawn.
+  area: { minHeight: TOUCH, maxWidth: '100%', justifyContent: 'center' },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
+    minHeight: 36,
+    paddingLeft: space.md,
+    paddingRight: space.sm,
+    paddingVertical: space.xs,
+    borderRadius: radius.full,
+    borderWidth: 1,
+  },
+  pressed: { opacity: 0.6 },
+});

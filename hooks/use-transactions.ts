@@ -37,7 +37,8 @@ const PAGE_SIZE = 50;
  */
 export function useTransactions(filters: TransactionQuery = {}, { enabled = true } = {}) {
   const ready = useSessionReady();
-  const query = useInfiniteQuery<TransactionPage>({
+  // Named one by one: a list is drawn again for each of these that changes, and a refresh changes the others.
+  const { data, isPending, isError, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage, isPlaceholderData } = useInfiniteQuery<TransactionPage>({
     queryKey: txKeys.list(filters),
     queryFn: ({ pageParam, signal }) =>
       getTransactions({ ...filters, limit: PAGE_SIZE, offset: pageParam as number }, { signal }),
@@ -51,9 +52,22 @@ export function useTransactions(filters: TransactionQuery = {}, { enabled = true
     placeholderData: keepPreviousData,
   });
 
-  const pages = query.data?.pages;
+  const pages = data?.pages;
   const transactions = useMemo(() => pages?.flatMap((p) => p.transactions) ?? [], [pages]);
-  return { ...query, transactions, total: pages?.[0].total ?? 0, totals: pages?.[0].totals ?? null };
+  return {
+    data,
+    transactions,
+    total: pages?.[0].total ?? 0,
+    totals: pages?.[0].totals ?? null,
+    isPending,
+    isError,
+    error,
+    refetch,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isPlaceholderData,
+  };
 }
 
 /** One transaction, taken from a loaded list when it is there. */

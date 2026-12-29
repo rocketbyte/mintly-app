@@ -10,7 +10,7 @@ interface CardProps {
   action?: ReactNode;
   /** Without inner space, for lists whose rows bring their own. */
   flush?: boolean;
-  /** The surface of what Kualtico writes. */
+  /** The surface of a screen's main block, and of what Kualtico writes. */
   mint?: boolean;
   /** Before the title. */
   start?: ReactNode;
@@ -25,8 +25,7 @@ export function Card({ title, action, flush, mint, start, children, style }: Car
     <View
       style={[
         styles.card,
-        { backgroundColor: mint ? theme.mint : theme.card, borderColor: mint ? theme.mintEdge : theme.hair },
-        !theme.dark && { shadowColor: theme.shadow, ...styles.shadow },
+        { backgroundColor: mint ? theme.mint : theme.card, borderColor: mint ? theme.mint : theme.hair },
         !flush && styles.padded,
         style,
       ]}
@@ -34,7 +33,7 @@ export function Card({ title, action, flush, mint, start, children, style }: Car
       {title && (
         <View style={[styles.head, flush && styles.flushHead, !!action && (flush ? styles.flushActionHead : styles.actionHead)]}>
           {start}
-          <Text size="body" weight="semibold" heading={2} style={styles.title}>
+          <Text size="title" weight="semibold" heading={2} style={styles.title}>
             {title}
           </Text>
           {action}
@@ -48,8 +47,7 @@ export function Card({ title, action, flush, mint, start, children, style }: Car
 const ACTION_EXCESS = 10;
 
 const styles = StyleSheet.create({
-  card: { borderRadius: radius.card, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
-  shadow: { shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.03, shadowRadius: 3, elevation: 1 },
+  card: { borderRadius: radius.card, borderWidth: 1, overflow: 'hidden' },
   padded: { padding: CARD_PADDING, gap: space.md },
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
   flushHead: { paddingHorizontal: CARD_PADDING, paddingTop: CARD_PADDING, paddingBottom: space.xs },

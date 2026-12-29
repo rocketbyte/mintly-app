@@ -1,23 +1,18 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Link, usePathname } from 'expo-router';
-import { Icon, Logo, type IconName } from '@/components/icons';
+import { Icon, Logo } from '@/components/icons';
 import { Text } from '@/components/primitives';
 import { WalletSwitcher } from '@/components/WalletSwitcher';
 import { radius, space } from '@/constants/theme';
 import { useUnreadAlerts } from '@/hooks/use-insights';
-import { useUpdateTheme } from '@/hooks/use-theme';
 import { useTheme } from '@/lib/theme';
 import { useTranslation } from '@/lib/i18n';
-import { leaveUnsaved } from '@/lib/unsaved';
-import { useAppStore } from '@/store';
-import { DESTINATIONS, type Destination } from './destinations';
+import { isIn, OTHER_PLACES, PLACES, type Destination } from './destinations';
 
 /** The menu beside every page on desktop web. */
 export function Sidebar() {
   const theme = useTheme();
   const { t } = useTranslation();
-  const updateTheme = useUpdateTheme();
-  const signOut = useAppStore((s) => s.signOut);
   const unread = useUnreadAlerts();
   return (
     <View
@@ -27,22 +22,21 @@ export function Sidebar() {
     >
       <View style={styles.brand}>
         <Logo />
-        <Text weight="bold">Kualtico</Text>
+        <Text size="title" weight="bold">
+          Kualtico
+        </Text>
       </View>
       <View style={styles.wallet}>
         <WalletSwitcher />
       </View>
       <View style={styles.main}>
-        {DESTINATIONS.map((entry) => (
-          <NavLink key={entry.path} entry={entry} count={entry.path === '/alerts' ? unread : 0} />
+        {PLACES.map((entry) => (
+          <NavLink key={entry.label} entry={entry} />
         ))}
       </View>
-      <Action
-        icon={theme.dark ? 'sun' : 'moon'}
-        label={t(theme.dark ? 'nav.lightMode' : 'nav.darkMode')}
-        onPress={() => updateTheme.mutate(theme.dark ? 'light' : 'dark')}
-      />
-      <Action icon="signOut" label={t('nav.signOut')} onPress={() => leaveUnsaved(t, () => void signOut())} />
+      {OTHER_PLACES.map((entry) => (
+        <NavLink key={entry.label} entry={entry} count={entry.label === 'nav.alerts' ? unread : 0} />
+      ))}
     </View>
   );
 }
@@ -52,8 +46,8 @@ function NavLink({ entry, count = 0 }: { entry: Destination; count?: number }) {
   const theme = useTheme();
   const { t } = useTranslation();
   const pathname = usePathname();
-  const isHere = pathname === entry.path;
-  const isOn = isHere || (entry.path !== '/' && pathname.startsWith(`${entry.path}/`));
+  const isHere = pathname === entry.paths[0];
+  const isOn = isIn(entry, pathname);
   return (
     <Link
       href={entry.href}
@@ -62,18 +56,18 @@ function NavLink({ entry, count = 0 }: { entry: Destination; count?: number }) {
       style={[styles.item, { backgroundColor: isOn ? theme.accentTint : 'transparent' }]}
     >
       <Pressable
-        aria-current={isHere ? 'page' : undefined}
+        aria-current={isHere ? 'page' : isOn ? 'true' : undefined}
         onPress={(event) => {
           if (isHere) event.preventDefault();
         }}
       >
-        <Icon name={entry.icon} size={18} tone={isOn ? 'accent' : 'dim'} />
+        <Icon name={entry.icon} tone={isOn ? 'accent' : 'dim'} soft={isOn} />
         <Text size="label" weight={isOn ? 'semibold' : 'medium'} tone={isOn ? 'accent' : 'ink'} style={styles.label}>
           {t(entry.label)}
         </Text>
         {count > 0 && (
           <View role="img" aria-label={t('nav.unread', { count })} style={[styles.count, { backgroundColor: theme.dangerFill }]}>
-            <Text size="caption" weight="bold" tone="onAccent">
+            <Text size="caption" weight="bold" tone="onDanger">
               {count}
             </Text>
           </View>
@@ -83,19 +77,8 @@ function NavLink({ entry, count = 0 }: { entry: Destination; count?: number }) {
   );
 }
 
-function Action({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
-  return (
-    <Pressable role="button" onPress={onPress} style={styles.item}>
-      <Icon name={icon} size={18} tone="dim" />
-      <Text size="label" weight="medium" style={styles.label}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
-  sidebar: { width: 232, padding: space.md, gap: 2, borderRightWidth: StyleSheet.hairlineWidth },
+  sidebar: { width: 232, padding: space.md, gap: 2, borderRightWidth: 1 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.sm },
   wallet: { paddingHorizontal: space.sm, paddingBottom: space.sm },
   main: { flex: 1, gap: 2 },

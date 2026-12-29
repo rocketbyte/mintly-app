@@ -92,7 +92,7 @@ export function DailyChart({ daily, currency, average }: DailyChartProps) {
             <View
               style={[
                 styles.bar,
-                { height: expenses > 0 ? Math.max(3, (expenses / max) * HEIGHT) : 0, backgroundColor: theme.accentSoft },
+                { height: expenses > 0 ? Math.max(3, (expenses / max) * HEIGHT) : 0, backgroundColor: theme.accentFill },
                 index !== at && endDate !== today && styles.soft,
               ]}
             />

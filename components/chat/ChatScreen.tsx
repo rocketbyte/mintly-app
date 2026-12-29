@@ -103,7 +103,7 @@ function Greeting() {
   return (
     <View style={styles.greeting}>
       <Logo size={40} />
-      <Text size="title" weight="semibold" heading={2}>
+      <Text size="figure" weight="bold" heading={2}>
         {name ? t('chat.hello', { name }) : t('chat.helloNoName')}
       </Text>
       {questions.map((question) => (
@@ -111,7 +111,7 @@ function Greeting() {
           key={question}
           role="button"
           onPress={() => sendMessage(question)}
-          style={({ pressed }) => [styles.question, { backgroundColor: pressed ? theme.accentTint : theme.mint, borderColor: theme.mintEdge }]}
+          style={({ pressed }) => [styles.question, { backgroundColor: pressed ? theme.accentTint : theme.mint }]}
         >
           <Text weight="medium" tone="accent">
             {question}
@@ -171,7 +171,7 @@ function Composer({ onSend }: { onSend: () => void }) {
         {isAnswering ? (
           <IconButton filled icon="stop" label={t('chat.stop')} onPress={cancelStream} />
         ) : (
-          <IconButton filled icon="send" label={t('chat.send')} disabled={!draft.trim()} onPress={sendDraft} />
+          <IconButton filled icon="arrowUp" label={t('chat.send')} disabled={!draft.trim()} onPress={sendDraft} />
         )}
       </View>
     </View>
@@ -183,7 +183,7 @@ const styles = StyleSheet.create({
   messages: { gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md },
   composer: { gap: space.sm, paddingHorizontal: space.lg, paddingBottom: space.md },
   greeting: { gap: space.md, paddingVertical: space.sm },
-  question: { minHeight: TOUCH, justifyContent: 'center', paddingHorizontal: space.lg, paddingVertical: space.sm, borderRadius: radius.control, borderWidth: StyleSheet.hairlineWidth },
+  question: { minHeight: TOUCH, justifyContent: 'center', paddingHorizontal: space.lg, paddingVertical: space.sm, borderRadius: radius.control },
   input: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   field: { flex: 1 },
 });

@@ -4,6 +4,7 @@ import { BudgetBar, BudgetUsed } from '@/components/BudgetBar';
 import {
   Button,
   Card,
+  Columns,
   EmptyState,
   ErrorState,
   Figure,
@@ -12,9 +13,10 @@ import {
   Notice,
   Screen,
   Skeleton,
-  SwitchRow,
   Text,
 } from '@/components/primitives';
+import { SwitchRow } from '@/components/primitives/Choice';
+import { SpendingHeader } from '@/components/navigation/SpendingHeader';
 import type { CategoryKey } from '@/constants/categories';
 import { space } from '@/constants/theme';
 import { useUpdateAlertPreference, useWantsBudgetAlerts } from '@/hooks/use-alert-preferences';
@@ -37,6 +39,8 @@ import { LimitsCard, LimitsView } from './LimitsCard';
 import { MembersCard } from './MembersCard';
 import { SharedOut, usePlanChanges } from './PlanChanges';
 
+const HEADER = <SpendingHeader tab="/budget" />;
+
 /** The month's budget: what it is, how it goes, and who else sees it. */
 export function PlanScreen() {
   const { t } = useTranslation();
@@ -46,7 +50,7 @@ export function PlanScreen() {
 
   if (budget === undefined) {
     return (
-      <Screen title={t('plan.title')}>
+      <Screen wide adds header={HEADER}>
         {query.isError ? (
           <ErrorState title={t('plan.loadError')} error={query.error} onRetry={() => void query.refetch()} />
         ) : (
@@ -57,7 +61,7 @@ export function PlanScreen() {
   }
   if (isReadOnly) {
     return (
-      <Screen title={t('plan.title')} readOnly>
+      <Screen wide header={HEADER} readOnly>
         {budget && (budget.totalBudget || budget.budgetHidden) ? (
           <BudgetView budget={budget} />
         ) : (
@@ -104,14 +108,17 @@ function PlanEditor({ budget }: { budget: Budget | null }) {
 
   if (!budget?.totalBudget && !changed && !isStarting) {
     return (
-      <Screen title={t('plan.title')}>
-        <Card>
-          <EmptyState title={t('plan.emptyTitle')} actions={<Button icon="plus" label={t('plan.set')} onPress={() => setStarting(true)} />}>
-            {t('plan.emptyBody')}
-          </EmptyState>
-        </Card>
-        <AlertsCard />
-        <MembersCard />
+      <Screen wide adds header={HEADER}>
+        <Columns
+          wide={
+            <Card>
+              <EmptyState title={t('plan.emptyTitle')} actions={<Button icon="plus" label={t('plan.set')} onPress={() => setStarting(true)} />}>
+                {t('plan.emptyBody')}
+              </EmptyState>
+            </Card>
+          }
+          narrow={<Others />}
+        />
       </Screen>
     );
   }
@@ -121,64 +128,79 @@ function PlanEditor({ budget }: { budget: Budget | null }) {
   const perDay = (total: BudgetForm['total']) =>
     total ? t('plan.perDay', { amount: money(total / days, { whole: true }), days, month }) : t('plan.totalHelp');
   return (
-    <Screen title={t('plan.title')} footer={changed && <SaveBar form={changed} />}>
-      <Card>
-        <View>
-          <View style={styles.head}>
-            <Text size="label" weight="medium" tone="dim" heading={2} style={styles.month}>
-              {t('plan.budgetOf', { month })}
-            </Text>
-            {!!budget?.totalBudget && (
-              <IconButton
-                icon={isLocked ? 'lock' : 'unlock'}
-                tone={isLocked ? 'accent' : 'dim'}
-                label={t(isLocked ? 'plan.unlock' : 'plan.lock')}
-                // The lock is saved at once, so it waits for the other changes.
-                disabled={changed !== null || lock.isPending}
-                onPress={() => lock.mutate(budgetDraft(saved, today, !isLocked))}
+    <Screen wide adds header={HEADER} footer={changed && <SaveBar form={changed} />}>
+      <Columns
+        wide={
+          <>
+            <Card mint>
+              <View>
+                <View style={styles.head}>
+                  <Text size="label" weight="medium" tone="dim" heading={2} style={styles.month}>
+                    {t('plan.budgetOf', { month })}
+                  </Text>
+                  {!!budget?.totalBudget && (
+                    <IconButton
+                      icon={isLocked ? 'lock' : 'unlock'}
+                      tone={isLocked ? 'accent' : 'dim'}
+                      label={t(isLocked ? 'plan.unlock' : 'plan.lock')}
+                      // The lock is saved at once, so it waits for the other changes.
+                      disabled={changed !== null || lock.isPending}
+                      onPress={() => lock.mutate(budgetDraft(saved, today, !isLocked))}
+                    />
+                  )}
+                </View>
+                <EditableAmount
+                  key={round}
+                  isMain
+                  label={t('plan.total')}
+                  value={form.total}
+                  onChange={(total) => change({ ...form, total })}
+                  placeholder=""
+                  help={perDay(form.total)}
+                  disabled={isLocked}
+                />
+              </View>
+              {!!form.total && <Progress total={form.total} spent={spending.total} slices={spending.slices} />}
+              {budget?.isCarriedForward && (
+                <Text size="label" tone="dim">
+                  {t('plan.carriedOver', { month })}
+                </Text>
+              )}
+              {isLocked && (
+                <Text size="label" tone="dim">
+                  {t('plan.locked')}
+                </Text>
+              )}
+              {lock.isError && (
+                <Notice kind="bad" live title={t('plan.lockError')}>
+                  {errorMessage(lock.error, t)}
+                </Notice>
+              )}
+            </Card>
+            {!!form.total && (
+              <LimitsCard
+                key={`limits${round}`}
+                form={form}
+                onChange={(limits) => change({ ...form, limits: { ...form.limits, ...limits } })}
+                spentOf={spending.of}
+                isLocked={isLocked}
               />
             )}
-          </View>
-          <EditableAmount
-            key={round}
-            isMain
-            label={t('plan.total')}
-            value={form.total}
-            onChange={(total) => change({ ...form, total })}
-            placeholder=""
-            help={perDay(form.total)}
-            disabled={isLocked}
-          />
-        </View>
-        {!!form.total && <Progress total={form.total} spent={spending.total} slices={spending.slices} />}
-        {budget?.isCarriedForward && (
-          <Text size="label" tone="dim">
-            {t('plan.carriedOver', { month })}
-          </Text>
-        )}
-        {isLocked && (
-          <Text size="label" tone="dim">
-            {t('plan.locked')}
-          </Text>
-        )}
-        {lock.isError && (
-          <Notice kind="bad" live title={t('plan.lockError')}>
-            {errorMessage(lock.error, t)}
-          </Notice>
-        )}
-      </Card>
-      {!!form.total && (
-        <LimitsCard
-          key={`limits${round}`}
-          form={form}
-          onChange={(limits) => change({ ...form, limits: { ...form.limits, ...limits } })}
-          spentOf={spending.of}
-          isLocked={isLocked}
-        />
-      )}
+          </>
+        }
+        narrow={<Others />}
+      />
+    </Screen>
+  );
+}
+
+/** What goes with the budget: when to say so, and who else sees it. */
+function Others() {
+  return (
+    <>
       <AlertsCard />
       <MembersCard />
-    </Screen>
+    </>
   );
 }
 
@@ -208,7 +230,7 @@ function SaveBar({ form }: { form: BudgetForm }) {
   const { t } = useTranslation();
   const { save, submit, discard } = usePlanChanges();
   return (
-    <View style={[styles.bar, { backgroundColor: theme.card, borderColor: theme.hair }]}>
+    <View style={[styles.bar, { backgroundColor: theme.bg, borderColor: theme.hair }]}>
       <View style={styles.barText}>
         <SharedOut form={form} />
       </View>
@@ -229,7 +251,7 @@ function BudgetView({ budget }: { budget: Budget }) {
   const percent = budget.progressPercent ?? 0;
   return (
     <>
-      <Card>
+      <Card mint>
         <View>
           <Text size="label" weight="medium" tone="dim" heading={2}>
             {t('plan.budgetOf', { month: formatMonth(today, language) })}
@@ -281,7 +303,7 @@ function AlertsCard() {
 function PlanSkeleton() {
   return (
     <Loading>
-      <Card>
+      <Card mint>
         <Skeleton width="40%" />
         <Skeleton width="65%" height={36} />
         <Skeleton height={10} />
@@ -309,7 +331,7 @@ const styles = StyleSheet.create({
     gap: space.sm,
     paddingHorizontal: space.lg,
     paddingVertical: space.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopWidth: 1,
   },
   barText: { flexGrow: 1, flexShrink: 1, flexBasis: 140 },
 });

@@ -2,9 +2,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  activeChips,
-  clearedChip,
+  cleared,
   DEFAULT_TRANSACTION_FILTERS,
+  isChanged,
+  isInUse,
+  MAIN_FILTERS,
+  OTHER_FILTERS,
   parseTransactionFilters,
   toTransactionQuery,
   type TransactionFilters,
@@ -32,15 +35,25 @@ test('sends every filter to the server', () => {
   });
 });
 
-test('each kind of filter is one chip, and removing it leaves the others', () => {
-  assert.deepEqual(activeChips(filters), ['period', 'type', 'categories', 'amount']);
-  const without = { ...filters, ...clearedChip('categories') };
-  assert.deepEqual(activeChips(without), ['period', 'type', 'amount']);
-  assert.deepEqual(defined(toTransactionQuery({ ...without, ...clearedChip('period') }, TODAY)), {
+test('each filter goes back to its start by itself, and leaves the others', () => {
+  const inUse = (value: TransactionFilters) => [...MAIN_FILTERS, ...OTHER_FILTERS].filter((name) => isInUse(value, name));
+  assert.deepEqual(inUse(filters), ['period', 'categories', 'type', 'amount']);
+  const without = { ...filters, ...cleared('categories') };
+  assert.deepEqual(inUse(without), ['period', 'type', 'amount']);
+  assert.deepEqual(defined(toTransactionQuery({ ...without, ...cleared('period') }, TODAY)), {
+    startDate: '2026-05-01',
+    endDate: '2026-05-20',
     type: 'expense',
     minAmount: 1000,
     sort: '-date',
   });
+});
+
+test('there is something to clear while a filter or the order differs from the start', () => {
+  assert.equal(isChanged(DEFAULT_TRANSACTION_FILTERS), false);
+  assert.equal(isChanged(filters), true);
+  assert.equal(isChanged({ ...DEFAULT_TRANSACTION_FILTERS, sort: '-amount' }), true);
+  assert.equal(isChanged({ ...DEFAULT_TRANSACTION_FILTERS, search: 'uber' }), false);
 });
 
 test('saved filters survive a refresh; anything malformed becomes its default', () => {

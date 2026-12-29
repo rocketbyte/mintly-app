@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { Grow, Text } from '@/components/primitives';
-import { CATEGORIES } from '@/constants/categories';
+import { categoryColor } from '@/constants/categories';
 import { radius } from '@/constants/theme';
 import type { Slice } from '@/lib/spending-slices';
 import { useTheme } from '@/lib/theme';
@@ -23,7 +23,7 @@ export function BudgetBar({ percent, slices }: { percent: number; slices: Slice[
       <Grow percent={percent}>
         <View style={[styles.track, styles.parts]}>
           {slices.map(({ key, amount }) => (
-            <View key={key} style={{ flex: amount, backgroundColor: key === 'rest' ? theme.rest : CATEGORIES[key].color }} />
+            <View key={key} style={{ flex: amount, backgroundColor: key === 'rest' ? theme.rest : categoryColor(key, theme) }} />
           ))}
         </View>
       </Grow>

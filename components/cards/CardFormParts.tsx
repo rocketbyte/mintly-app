@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Field, Segmented, Text } from '@/components/primitives';
+import { Field, Text } from '@/components/primitives';
+import { Segmented } from '@/components/primitives/Choice';
 import { CARD_COLORS } from '@/constants/card-colors';
 import { space } from '@/constants/theme';
 import { useDayLabel } from '@/hooks/use-day-label';

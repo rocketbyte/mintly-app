@@ -4,6 +4,7 @@ import { CHIP_COLORS, DEFAULT_CARD_COLOR, inkOn } from '@/constants/card-colors'
 import { font } from '@/constants/theme';
 import { expiryLabel } from '@/lib/card-form';
 import { useTranslation } from '@/lib/i18n';
+import { useTheme } from '@/lib/theme';
 import type { CardNetwork, CreditCard } from '@/types';
 
 /** Width ÷ height of a physical card (ISO/IEC 7810 ID-1). */
@@ -30,6 +31,7 @@ export const NETWORK_NAMES: Record<Exclude<CardNetwork, 'other'>, string> = {
  */
 export function CardVisual({ card }: { card: CreditCard }) {
   const { t } = useTranslation();
+  const theme = useTheme();
   const color = card.color ?? DEFAULT_CARD_COLOR;
   const ink = { color: inkOn(color) };
   const network = card.network === 'other' ? null : NETWORK_NAMES[card.network];
@@ -44,7 +46,7 @@ export function CardVisual({ card }: { card: CreditCard }) {
   const line = { numberOfLines: 1, allowFontScaling: false } as const;
 
   return (
-    <View style={[styles.card, { backgroundColor: color }]} accessible role="img" aria-label={label.filter(Boolean).join(', ')}>
+    <View style={[styles.card, { backgroundColor: color, borderColor: theme.hair }]} accessible role="img" aria-label={label.filter(Boolean).join(', ')}>
       <View>
         <Text {...line} style={[styles.name, ink]}>
           {card.name}
@@ -82,7 +84,9 @@ export function CardVisual({ card }: { card: CreditCard }) {
 }
 
 const styles = StyleSheet.create({
+  // A white card on a white page.
   card: {
+    borderWidth: 1,
     width: '100%',
     maxWidth: CARD_WIDTH,
     aspectRatio: CARD_RATIO,

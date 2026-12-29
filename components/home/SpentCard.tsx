@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { DailyChart } from '@/components/analysis/DailyChart';
 import { BudgetBar, BudgetUsed } from '@/components/BudgetBar';
 import { Icon } from '@/components/icons';
 import { Button, Card, Figure, Sheet, Skeleton, Text } from '@/components/primitives';
@@ -13,7 +12,6 @@ import { useWalletContext } from '@/hooks/use-wallets';
 import { leftOf } from '@/lib/dashboard-figures';
 import { useTranslation } from '@/lib/i18n';
 import { spendingSlices } from '@/lib/spending-slices';
-import { useAppStore } from '@/store';
 
 type Dashboard = ReturnType<typeof useDashboardData>;
 export interface Loaded {
@@ -21,17 +19,11 @@ export interface Loaded {
   figures: NonNullable<Dashboard['figures']>;
 }
 
-interface SpentCardProps extends Loaded {
-  /** The days of the period under the figures. */
-  withChart?: boolean;
-}
-
 /** What was spent, how much of the budget that is, and what can still be spent. */
-export function SpentCard({ summary, figures: { budgetFill }, withChart }: SpentCardProps) {
+export function SpentCard({ summary, figures: { budgetFill } }: Loaded) {
   const { t } = useTranslation();
   const money = useMoney();
   const { isReadOnly } = useWalletContext();
-  const periodKey = useAppStore((s) => s.dashboardPeriodKey);
   const { period, cashFlow, budget, forecast, categories } = summary;
   const pace = useSpendingPace(period, period.isCurrentMonth);
   const spent = cashFlow.expenses;
@@ -40,15 +32,17 @@ export function SpentCard({ summary, figures: { budgetFill }, withChart }: Spent
   const perDay = forecast?.safeToSpendPerDay ?? null;
 
   return (
-    <Card>
+    <Card mint>
       <View>
         <Text size="label" weight="medium" tone="dim" heading={2}>
           {t(period.isCurrentMonth ? 'dashboard.spentThisMonth' : 'dashboard.spent')}
         </Text>
-        <View style={styles.amount}>
-          <Figure>{money(spent)}</Figure>
-          {!!limit && <Text tone="dim">{t('dashboard.ofLimit', { amount: money(limit, { whole: true }) })}</Text>}
-        </View>
+        <Figure>{money(spent)}</Figure>
+        {!!limit && (
+          <Text size="label" tone="dim">
+            {t('dashboard.ofBudget', { amount: money(limit, { whole: true }) })}
+          </Text>
+        )}
       </View>
 
       {budgetFill && (
@@ -77,17 +71,9 @@ export function SpentCard({ summary, figures: { budgetFill }, withChart }: Spent
       <KeyFigures summary={summary} pace={pace} />
 
       {period.isCurrentMonth && !budgetFill && !isReadOnly && (
-        <Button kind="secondary" icon="plan" label={t('dashboard.setBudget')} onPress={() => router.navigate('/budget')} />
+        <Button kind="secondary" icon="spending" label={t('dashboard.setBudget')} onPress={() => router.navigate('/budget')} />
       )}
 
-      {withChart && (
-        <DailyChart
-          key={periodKey}
-          daily={summary.daily}
-          currency={summary.otherCurrencies.length > 0 ? summary.currency : null}
-          average={pace.data?.dailyAverage}
-        />
-      )}
     </Card>
   );
 }
@@ -181,7 +167,6 @@ function KeyFigures({ summary: { period, cashFlow, forecast }, pace }: KeyFigure
 }
 
 const styles = StyleSheet.create({
-  amount: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space.sm },
   bar: { gap: space.sm },
   figures: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.sm, rowGap: space.sm },
   figure: { flexGrow: 1, minHeight: TOUCH, gap: 2, justifyContent: 'center' },

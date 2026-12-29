@@ -20,7 +20,7 @@ export function useWalletName(): (wallet: Wallet | null) => string {
 }
 
 /** Whose wallet is on screen; with more than one, a tap changes it. */
-export function WalletSwitcher() {
+export function WalletSwitcher({ plain }: { /** Only its name, over other words. */ plain?: boolean }) {
   const theme = useTheme();
   const { t } = useTranslation();
   const { wallets, activeWallet, canSwitch, switchWallet } = useWalletContext();
@@ -29,14 +29,11 @@ export function WalletSwitcher() {
   const name = walletName(activeWallet);
 
   const label = (
-    <>
-      <Icon name="wallet" size={18} tone="accent" />
-      <Text size="label" weight="semibold" numberOfLines={2} style={styles.name}>
-        {name}
-      </Text>
-    </>
+    <Text size={plain ? 'body' : 'label'} weight="semibold" numberOfLines={2} style={styles.name}>
+      {name}
+    </Text>
   );
-  if (!canSwitch) return <View style={styles.pill}>{label}</View>;
+  if (!canSwitch) return <View style={plain ? styles.plain : styles.pill}>{label}</View>;
 
   return (
     <>
@@ -44,7 +41,7 @@ export function WalletSwitcher() {
         role="button"
         aria-label={`${t('wallet.switchWallet')}: ${name}`}
         onPress={() => setOpen(true)}
-        style={({ pressed }) => [styles.pill, styles.button, { backgroundColor: theme.accentTint }, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.pill, !plain && [styles.button, { backgroundColor: theme.accentTint }], pressed && styles.pressed]}
       >
         {label}
         <Icon name="down" size={16} tone="dim" />
@@ -56,7 +53,7 @@ export function WalletSwitcher() {
               key={wallet.id}
               title={walletName(wallet)}
               detail={wallet.role === 'member' && wallet.ownerName ? t('wallet.sharedBy', { owner: wallet.ownerName }) : undefined}
-              start={<Icon name="wallet" tone="dim" />}
+              start={<Icon name="person" tone="dim" />}
               end={
                 <Text size="label" tone="dim">
                   {t(`wallet.${wallet.role}`)}
@@ -96,6 +93,7 @@ export function ReadOnlyBanner() {
 const styles = StyleSheet.create({
   pill: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: TOUCH, flexShrink: 1 },
   button: { paddingHorizontal: space.md, borderRadius: radius.full },
+  plain: { flexShrink: 1 },
   pressed: { opacity: 0.6 },
   name: { flexShrink: 1 },
   banner: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.sm },

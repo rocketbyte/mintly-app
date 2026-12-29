@@ -2,19 +2,20 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Link, router } from 'expo-router';
 import { LimitUse } from '@/components/LimitUse';
-import { Button, Card, EmptyState, ErrorState, Loading, Screen, Skeleton, Text } from '@/components/primitives';
+import { Button, Card, EmptyState, ErrorState, Figure, Loading, Screen, Skeleton, Text } from '@/components/primitives';
 import { space } from '@/constants/theme';
 import { useCreditCards } from '@/hooks/use-credit-cards';
-import { useDayLabel } from '@/hooks/use-day-label';
 import { useInsights, usePeriod } from '@/hooks/use-insights';
 import { useMoney } from '@/hooks/use-money';
 import { useToday } from '@/hooks/use-today';
 import { useWalletContext } from '@/hooks/use-wallets';
-import { byUrgency, nextCardPayment, overdueSince, usedPercent } from '@/lib/card-figures';
+import { byUrgency, nextCardPayment, usedPercent } from '@/lib/card-figures';
 import { useTranslation } from '@/lib/i18n';
+import { useAppStore } from '@/store';
 import type { CreditCard } from '@/types';
 import { CardFormSheet, type CardFormTarget } from './CardFormSheet';
 import { CARD_WIDTH, CardVisual } from './CardVisual';
+import { PayBy } from './PayBy';
 
 /** Every card, the most urgent first. */
 export function CardsScreen() {
@@ -28,12 +29,7 @@ export function CardsScreen() {
   const add = () => setForm({ mode: 'new' });
 
   return (
-    <Screen
-      title={t('cards.title')}
-      adds
-      wide
-      actions={canEdit && !!cards?.length && <Button kind="quiet" icon="plus" label={t('cards.add')} onPress={add} style={styles.add} />}
-    >
+    <Screen title={t('cards.title')} adds wide>
       {!cards ? (
         query.isError ? (
           <ErrorState title={t('cards.loadError')} error={query.error} onRetry={() => void query.refetch()} />
@@ -51,8 +47,8 @@ export function CardsScreen() {
         <>
           <Total cards={cards} />
           <View style={styles.cards}>
-            {byUrgency(cards).map((card) => (
-              <CardSummary key={card.id} card={card} />
+            {byUrgency(cards).map((card, index) => (
+              <CardSummary key={card.id} card={card} isFirst={index === 0} canPay={canEdit} />
             ))}
           </View>
         </>
@@ -82,16 +78,23 @@ function Total({ cards }: { cards: CreditCard[] }) {
   return <Text tone="dim">{parts.filter(Boolean).join(' ')}</Text>;
 }
 
-/** One card: what it asks for and how much of it is used. It opens the card's page. */
-function CardSummary({ card }: { card: CreditCard }) {
+interface CardSummaryProps {
+  card: CreditCard;
+  /** The most urgent one stands out. */
+  isFirst: boolean;
+  canPay: boolean;
+}
+
+/** One card: what it asks for, and how much of it is used. */
+function CardSummary({ card, isFirst, canPay }: CardSummaryProps) {
   const { t } = useTranslation();
   const money = useMoney();
-  const dayLabel = useDayLabel();
-  const today = useToday();
-  const { statement } = card.status;
-  const since = overdueSince(statement, today);
-  const isDue = statement.remaining.total > 0;
+  const setPayingCard = useAppStore((s) => s.setPayingCard);
+  const { remaining } = card.status.statement;
+  const { interest } = card.status.expectedCharges;
+  const isDue = remaining.total > 0;
   const used = usedPercent(card);
+  const open = () => router.push({ pathname: '/cards/[id]', params: { id: card.id } });
   return (
     <View style={styles.card}>
       <Link
@@ -104,35 +107,38 @@ function CardSummary({ card }: { card: CreditCard }) {
           <CardVisual card={card} />
         </Pressable>
       </Link>
-      <Card>
-        <View>
-          {isDue ? (
-            <>
-              <Text size="label" tone="dim">
-                {t('cards.toPay')}
-              </Text>
-              <Text size="title" weight="bold" figures>
-                {money(statement.remaining.total)}
-              </Text>
-              <Text size="label" weight="medium" tone={statement.isOverdue ? 'neg' : 'dim'}>
-                {since
-                  ? t('cards.overdueSince', { date: dayLabel(since) })
-                  : statement.isOverdue
-                    ? t('cards.someOverdue')
-                    : t(statement.dueDate < today ? 'cards.wasDue' : 'cards.due', { date: dayLabel(statement.dueDate) })}
-              </Text>
-            </>
-          ) : (
-            <Text weight="medium">{t('cards.nothingDue')}</Text>
+      <Card mint={isFirst}>
+        {isDue ? (
+          <>
+            <View>
+              <PayBy card={card} />
+              <Figure size={isFirst ? 'hero' : 'figure'}>{money(remaining.total)}</Figure>
+            </View>
+            {interest > 0 && <Text>{t('cards.interestIfUnpaid', { amount: money(interest) })}</Text>}
+          </>
+        ) : (
+          <Text weight="medium">{t('cards.nothingDue')}</Text>
+        )}
+        <View style={styles.actions}>
+          {isDue && canPay && (
+            <Button kind={isFirst ? 'primary' : 'secondary'} label={t('cards.iPaid')} onPress={() => setPayingCard(card.id)} style={styles.action} />
           )}
+          <Button kind="secondary" label={t(isDue ? 'cards.compare' : 'cards.see')} onPress={open} style={styles.action} />
         </View>
-        {used !== null && <LimitUse percent={used} />}
-        <Button
-          kind="secondary"
-          label={t(isDue ? 'cards.seeAndPay' : 'cards.see')}
-          onPress={() => router.push({ pathname: '/cards/[id]', params: { id: card.id } })}
-        />
       </Card>
+      {used !== null && (
+        <Card>
+          <LimitUse percent={used} />
+          <View style={styles.use}>
+            <Text size="label" tone="dim" figures>
+              {t('cards.owedAmount', { amount: money(Math.max(0, card.status.balance.total), { whole: true }) })}
+            </Text>
+            <Text size="label" tone="dim" figures>
+              {t('cards.availableAmount', { amount: money(card.status.availableCredit, { whole: true }) })}
+            </Text>
+          </View>
+        </Card>
+      )}
     </View>
   );
 }
@@ -155,7 +161,10 @@ function CardsSkeleton() {
 }
 
 const styles = StyleSheet.create({
-  add: { marginLeft: 0, marginRight: space.xs },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  // Beside each other and as tall, where both fit.
+  action: { flexGrow: 1, minHeight: 48 },
+  use: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: space.md },
   cards: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl, rowGap: space.xl },
   // Two beside each other where they fit; a card alone in its line does not grow over all of it.
   card: { flexGrow: 1, flexShrink: 1, flexBasis: 360, maxWidth: CARD_WIDTH, gap: space.md },
