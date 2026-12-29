@@ -4,7 +4,10 @@ import { Card, Loading, Screen, Skeleton } from '@/components/primitives';
 
 /** A page whose code loads the first time it is opened. */
 export function lazyPage(load: () => Promise<ComponentType>): ComponentType {
-  const Page = lazy(async () => ({ default: await load() }));
+  const Page = lazy(async () => {
+    const [page] = await Promise.all([load(), import('@/lib/i18n/later')]);
+    return { default: page };
+  });
   return function LazyPage() {
     if (!useIsHydrated()) return <PageSkeleton />;
     return (

@@ -113,7 +113,7 @@ export function CategoriesCard({ summary, base }: AnalysisBlockProps) {
   };
 
   return (
-    <Card title={t('analysis.categories')} flush>
+    <Card title={t('dashboard.whereItWent')} flush>
       <View style={styles.donut}>
         <SpendingDonut
           summary={summary}

@@ -35,6 +35,7 @@ export const txKeys = {
 export const insightsKeys = {
   all: ['insights'] as const,
   period: ({ startDate, endDate }: DatePeriod) => [...insightsKeys.all, startDate, endDate] as const,
+  month: (month: string) => [...insightsKeys.all, 'month', month] as const,
 };
 
 export const spendingPaceKeys = {
@@ -45,6 +46,7 @@ export const spendingPaceKeys = {
 export const creditCardKeys = {
   all: ['credit-cards'] as const,
   list: () => [...creditCardKeys.all, 'list'] as const,
+  projection: () => [...creditCardKeys.all, 'projection'] as const,
   preview: (id: string, amount: number) => [...creditCardKeys.all, 'preview', id, amount] as const,
 };
 

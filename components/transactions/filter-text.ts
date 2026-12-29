@@ -66,6 +66,7 @@ export function useFilterText(filters: TransactionFilters): (name: FilterName) =
       case 'type':
         return t(`filters.types.${filters.type!}`);
       case 'card':
+        if (!filters.creditCardId) return t(`filters.paidWithWays.${filters.paidWith!}`);
         return cards?.find(({ id }) => id === filters.creditCardId)?.name ?? t('transactions.card');
       case 'amount':
         return range(amount(filters.minAmount), amount(filters.maxAmount));

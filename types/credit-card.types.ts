@@ -130,3 +130,36 @@ export interface PaymentPreview {
   coversMinimum: boolean;
   expectedCharges: CardCharges;
 }
+
+/** What a way of paying adds and leaves over the months of a projection. */
+export interface ProjectedTotals {
+  /** Of the card, without the interest of its loans. */
+  interest: number;
+  fees: number;
+  loanInterest: number;
+  paid: number;
+  owedAtEnd: number;
+}
+
+export interface ProjectedChoice extends ProjectedTotals {
+  /** After each statement. */
+  byMonth: { closingDate: string; interest: number; fees: number; loanInterest: number; paid: number; owed: number }[];
+}
+
+export interface CardProjection {
+  cardId: string;
+  name: string;
+  statement: { remaining: number; minimum: number; dueDate: string; isOverdue: boolean };
+  full: ProjectedChoice;
+  minimum: ProjectedChoice;
+  none: ProjectedChoice;
+}
+
+/** `GET /credit-cards/projection`. A card that owes nothing and has no loans is not in it. */
+export interface CardsProjection {
+  asOf: string;
+  currency: string;
+  months: number;
+  cards: CardProjection[];
+  total: { full: ProjectedTotals; minimum: ProjectedTotals; none: ProjectedTotals };
+}

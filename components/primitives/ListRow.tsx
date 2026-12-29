@@ -12,6 +12,8 @@ interface ListRowProps {
   detail?: ReactNode;
   /** An icon or picture before the text. */
   start?: ReactNode;
+  /** A dot of a legend, right before the text. */
+  mark?: ReactNode;
   /** What stands at the end: an amount, a switch, a badge. */
   end?: ReactNode;
   /** What it is set to now, before the arrow of a row that opens something. */
@@ -37,13 +39,14 @@ export function RowLine({ hasStart, inset = CARD_PADDING }: { hasStart: boolean;
 }
 
 /** One line of a list: what it is at the start, its value at the end. */
-export function ListRow({ title, detail, start, end, value, isChosen, href, onPress, selected, tone = 'ink', divided }: ListRowProps) {
+export function ListRow({ title, detail, start, mark, end, value, isChosen, href, onPress, selected, tone = 'ink', divided }: ListRowProps) {
   const theme = useTheme();
   const content = (
     <>
       {divided && <RowLine hasStart={!!start} />}
       {start && <View style={styles.start}>{start}</View>}
-      <View style={[styles.text, !!value && styles.shortText]}>
+      {mark}
+      <View style={[styles.text, !!value && styles.shortText, !!mark && styles.longText]}>
         <Text size="body" weight="medium" tone={tone} style={styles.wrap}>
           {title}
         </Text>
@@ -110,6 +113,8 @@ const styles = StyleSheet.create({
   text: { flexGrow: 1, flexShrink: 1, flexBasis: 100, minWidth: 0 },
   // A value is a word or two, so both stay on one line on the smallest phones.
   shortText: { flexBasis: 72 },
+  // Its name is a few words, which read better over an amount than in a narrow column.
+  longText: { flexBasis: 130 },
   value: { flexShrink: 1, textAlign: 'right' },
   wrap: { overflowWrap: 'anywhere' } as object,
 });

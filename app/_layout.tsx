@@ -29,7 +29,10 @@ import { AuthStatus } from '@/types';
 
 export { AppError as ErrorBoundary } from '@/components/PageError';
 
-const Sheets = lazy(() => import('@/components/Sheets'));
+const Sheets = lazy(async () => {
+  const [sheets] = await Promise.all([import('@/components/Sheets'), import('@/lib/i18n/later')]);
+  return sheets;
+});
 
 void SplashScreen.preventAutoHideAsync();
 

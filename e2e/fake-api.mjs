@@ -104,6 +104,75 @@ export function createFakeApi(data) {
     };
   }
 
+  const monthOf = (t) => dayOf(t.transactionDate).slice(0, 7);
+  const monthsBack = (month, n) => { const [y, m] = month.split('-').map(Number); return new Date(Date.UTC(y, m - 1 - n, 1)).toISOString().slice(0, 7); };
+  const isExpense = (t) => t.amount < 0 && t.cardRole !== 'payment';
+  const isOnCard = (t) => t.cardRole === 'purchase';
+
+  function monthlyExpenses(month) {
+    const inMonth = (which) => data.transactions.filter((t) => monthOf(t) === which);
+    const all = inMonth(month);
+    const rows = own(all);
+    const parts = (which) => {
+      const list = own(inMonth(which));
+      return { month: which, withoutCards: spent(list.filter((t) => !isOnCard(t))), onCards: spent(list.filter(isOnCard)), charged: data.cards.length ? (data.interest[which] ?? null) : 0 };
+    };
+    const isCurrentMonth = month === today.slice(0, 7);
+    const { withoutCards, onCards, charged } = parts(month);
+    const ifUnpaid = isCurrentMonth && data.cards.length ? data.ifUnpaid : 0;
+    const [first, last] = [data.cards[0], data.cards.at(-1)];
+    const fixed = (which) => [...Map.groupBy(own(inMonth(which)).filter((t) => isExpense(t) && t.isFixedExpense), (t) => t.merchant)]
+      .map(([merchant, list]) => ({ merchant, category: list[0].category, amount: spent(list), day: Number(dayOf(list[0].transactionDate).slice(8)), isPosted: true }));
+    const posted = fixed(month);
+    const toCome = isCurrentMonth ? fixed(monthsBack(month, 1)).filter((t) => !posted.some((p) => p.merchant === t.merchant)).map((t) => ({ ...t, isPosted: false })) : [];
+    const count = (test) => rows.filter((t) => isExpense(t) && test(t)).length;
+    const payments = rows.filter((t) => t.cardRole === 'payment');
+    const expenses = round(withoutCards + onCards);
+    return {
+      month, currency: data.currency, timezone: data.timezone, isCurrentMonth, expenses,
+      withoutCards: { total: withoutCards, count: count((t) => !isOnCard(t)) },
+      onCards: { total: onCards, count: count(isOnCard), bankCharges: data.bankCharges },
+      cardInterest: {
+        charged, ifUnpaid, isPartial: data.cards.length > 0 && data.partialInterest.includes(month),
+        items: [
+          ...(charged ? [{ cardId: first.id, name: first.name, kind: 'charged', amount: charged, closingDate: `${month}-20`, dueDate: null }] : []),
+          ...(ifUnpaid ? [{ cardId: last.id, name: last.name, kind: 'ifUnpaid', amount: ifUnpaid, closingDate: last.status.statement.nextClosingDate, dueDate: last.status.statement.dueDate }] : []),
+        ],
+      },
+      withInterest: round(expenses + (charged ?? 0) + ifUnpaid),
+      cardPayments: { total: sum(payments, (t) => Math.abs(t.amount)), count: payments.length },
+      everyMonth: { total: sum([...posted, ...toCome], (t) => t.amount), posted: sum(posted, (t) => t.amount), toCome: sum(toCome, (t) => t.amount), items: [...toCome, ...posted] },
+      trend: [5, 4, 3, 2, 1, 0].map((n) => parts(monthsBack(month, n))),
+      otherCurrencies: totals(all).filter((t) => t.currency !== data.currency).map(({ net, ...t }) => t),
+    };
+  }
+
+  /** The ends are those of the card; the months between them only have to look alike. */
+  function projection() {
+    const of = ({ id, name, status, loans, projection }) => {
+      const { statement, balance, expectedCharges } = status;
+      const start = Math.max(0, balance.total);
+      const loanInterest = loans.length ? 950.63 : 0;
+      const yearly = expectedCharges.interest * 12;
+      const ends = projection ?? {
+        full: { interest: 0, fees: 0, loanInterest, paid: start, owedAtEnd: 0 },
+        minimum: { interest: round(yearly * 0.63), fees: 0, loanInterest, paid: round(start * 0.64 + yearly * 0.63), owedAtEnd: round(start * 0.36) },
+        none: { interest: round(yearly), fees: expectedCharges.lateFee * 12, loanInterest, paid: 0, owedAtEnd: round(start + yearly + expectedCharges.lateFee * 12) },
+      };
+      const months = ({ owedAtEnd, interest, fees, paid, loanInterest: loan }) => Array.from({ length: 12 }, (_, i) => {
+        const part = (i + 1) / 12;
+        const owed = owedAtEnd === 0 ? 0 : owedAtEnd < start ? start * (owedAtEnd / start) ** part : start + (owedAtEnd - start) * part;
+        const share = (total) => round(total / 12);
+        return { closingDate: `${monthsBack(statement.nextClosingDate.slice(0, 7), -i)}-${statement.nextClosingDate.slice(8) > '28' ? '28' : statement.nextClosingDate.slice(8)}`, interest: share(interest), fees: share(fees), loanInterest: share(loan), paid: share(paid), owed: round(owed) };
+      });
+      const way = (end) => ({ ...end, byMonth: months(end) });
+      return { cardId: id, name, statement: { remaining: statement.remaining.total, minimum: statement.remainingMinimum, dueDate: statement.dueDate, isOverdue: statement.isOverdue }, full: way(ends.full), minimum: way(ends.minimum), none: way(ends.none) };
+    };
+    const cards = data.cards.filter((c) => c.status.balance.total > 0 || c.loans.length).map(of);
+    const total = (way) => Object.fromEntries(['interest', 'fees', 'loanInterest', 'paid', 'owedAtEnd'].map((key) => [key, sum(cards, (c) => c[way][key])]));
+    return { asOf: today, currency: data.currency, months: 12, cards, total: { full: total('full'), minimum: total('minimum'), none: total('none') } };
+  }
+
   function sorted(rows, sort) {
     const by = sort.endsWith('amount') ? (t) => Math.abs(t.amount) : (t) => Date.parse(t.transactionDate);
     return [...rows].sort((a, b) => (sort.startsWith('-') ? by(b) - by(a) : by(a) - by(b)));
@@ -114,10 +183,11 @@ export function createFakeApi(data) {
     const categories = query.getAll('category').flatMap((c) => c.split(','));
     const flag = (name, value) => !query.has(name) || String(!!value) === query.get(name);
     const type = query.get('type');
+    const paidWith = query.get('paidWith');
     const rows = inRange(query.get('startDate'), query.get('endDate')).filter((t) => {
       const kind = t.cardRole === 'payment' ? 'card_payment' : t.amount > 0 ? 'income' : 'expense';
       const size = Math.abs(t.amount);
-      return (!type || type === kind) && (!categories.length || categories.includes(t.category)) &&
+      return (!type || type === kind) && (!paidWith || (t.cardRole !== 'payment' && isOnCard(t) === (paidWith === 'card'))) && (!categories.length || categories.includes(t.category)) &&
         (!text || `${t.merchant} ${t.note ?? ''}`.toLowerCase().includes(text)) &&
         (!query.has('minAmount') || size >= Number(query.get('minAmount'))) && (!query.has('maxAmount') || size <= Number(query.get('maxAmount'))) &&
         (!query.has('creditCardId') || t.creditCardId === query.get('creditCardId')) && (!query.has('currency') || t.currency === query.get('currency')) &&
@@ -167,6 +237,11 @@ export function createFakeApi(data) {
 
     if (route === 'GET /insights/summary') return data.insights ? { status: 200, body: insights(query) } : problem(404, 'NotFound', 'Route not found');
 
+    if (route === 'GET /insights/monthly-expenses') {
+      const month = query.get('month') ?? today.slice(0, 7);
+      return /^\d{4}-(0[1-9]|1[0-2])$/.test(month) && month <= today.slice(0, 7) ? { status: 200, body: monthlyExpenses(month) } : problem(400, 'ValidationError', 'month: must be a month until now');
+    }
+
     if (resource === 'transactions') {
       const rows = own(inRange(query.get('startDate') ?? monthStart, query.get('endDate') ?? today));
       if (route === 'GET /transactions') return { status: 200, body: list(query) };
@@ -191,7 +266,8 @@ export function createFakeApi(data) {
     }
 
     if (resource === 'credit-cards') {
-      if (method === 'GET' && !id) return { status: 200, body: { creditCards: data.cards } };
+      if (method === 'GET' && !id) return { status: 200, body: { creditCards: data.cards.map(({ projection, ...card }) => card) } };
+      if (method === 'GET' && id === 'projection') return { status: 200, body: projection() };
       const card = data.cards.find((c) => c.id === id);
       if (method === 'POST') { const created = { ...structuredClone(data.cards[0] ?? {}), ...body, id: ids() }; data.cards.push(created); return { status: 201, body: { creditCard: created } }; }
       if (!card) return problem(404, 'NotFound', 'Credit card not found');

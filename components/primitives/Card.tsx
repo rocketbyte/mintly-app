@@ -54,5 +54,6 @@ const styles = StyleSheet.create({
   // A control is taller than the title; the title keeps its distance to the edge.
   actionHead: { marginVertical: -ACTION_EXCESS },
   flushActionHead: { paddingTop: CARD_PADDING - ACTION_EXCESS, paddingBottom: 0 },
-  title: { flexGrow: 1, flexShrink: 1 },
+  // A long title takes more lines, and its control stays beside it.
+  title: { flexGrow: 1, flexShrink: 1, flexBasis: 120 },
 });

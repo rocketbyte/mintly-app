@@ -27,6 +27,10 @@ const light = {
   mint: '#F1F9F6',
   /** The share of the small categories together: greyer than any category, darker than the track. */
   rest: '#A9B5AF',
+  /** Parts of a chart. The second and third are under 3:1, so a legend and the amounts always stand beside them. */
+  chart1: '#0B8268',
+  chart2: '#6F9BE8',
+  chart3: '#E9A21B',
   warnBg: '#F8EFDB',
   infoBg: '#E7EFFB',
 };
@@ -52,6 +56,9 @@ const dark: typeof light = {
   accentTint: '#12302A',
   mint: '#13231E',
   rest: '#55625C',
+  chart1: '#4CC9A6',
+  chart2: '#6F8FE8',
+  chart3: '#D28E05',
   warnBg: '#1F190C',
   infoBg: '#111B2B',
 };

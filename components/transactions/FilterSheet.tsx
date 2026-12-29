@@ -22,6 +22,7 @@ import {
   isInUse,
   MAIN_FILTERS,
   OTHER_FILTERS,
+  PAID_WITH,
   toTransactionQuery,
   TRANSACTION_SORTS,
   TRANSACTION_TYPES,
@@ -303,14 +304,21 @@ function CardAnswers({ draft, onChoose }: AnswerProps) {
   const { data: cards = [], isLoading } = useCreditCards();
   return (
     <>
-      <ChoiceRow title={t('filters.anything')} checked={draft.creditCardId === null} onPress={() => onChoose({ creditCardId: null })} />
+      {[null, ...PAID_WITH].map((way) => (
+        <ChoiceRow
+          key={way}
+          title={t(way ? `filters.paidWithWays.${way}` : 'filters.anything')}
+          checked={draft.creditCardId === null && draft.paidWith === way}
+          onPress={() => onChoose({ creditCardId: null, paidWith: way })}
+        />
+      ))}
       {isLoading && (
         <Loading>
           <Skeleton height={48} />
         </Loading>
       )}
       {cards.map(({ id, name, lastFour }) => (
-        <ChoiceRow key={id} title={name} detail={`•••• ${lastFour}`} checked={draft.creditCardId === id} onPress={() => onChoose({ creditCardId: id })} />
+        <ChoiceRow key={id} title={name} detail={`•••• ${lastFour}`} checked={draft.creditCardId === id} onPress={() => onChoose({ creditCardId: id, paidWith: null })} />
       ))}
     </>
   );

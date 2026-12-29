@@ -1,6 +1,7 @@
 import { I18n } from 'i18n-js';
 import { en, type Messages } from './messages/en';
 import { es } from './messages/es';
+import type { LaterMessages } from './messages/later.en';
 import { DEFAULT_LANGUAGE } from './languages';
 
 /**
@@ -16,13 +17,14 @@ i18n.locale = DEFAULT_LANGUAGE;
 
 /**
  * Union of every valid dot-path key in the catalog (e.g. `'nav.signOut'`).
- * Derived from the English catalog so a typo in `t('…')` is a compile error.
+ * Derived from the English catalogs so a typo in `t('…')` is a compile error.
+ * The sections of `later.en.ts` have words only in pages made with `lazyPage` and in the sheets.
  */
 type Leaves<T> = {
   [K in keyof T & string]: T[K] extends string ? K : `${K}.${Leaves<T[K]>}`;
 }[keyof T & string];
 
-export type TranslationKey = Leaves<Messages>;
+export type TranslationKey = Leaves<Messages & LaterMessages>;
 
 export type { Language } from './languages';
 export {

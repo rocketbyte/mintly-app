@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTenant, useSessionReady, useWalletSettings } from '@/hooks/use-me';
 import { useToday } from '@/hooks/use-today';
 import { buildPeriod, type DatePeriod, type PeriodKey } from '@/lib/period';
 import { insightsKeys, spendingPaceKeys } from '@/lib/query-keys';
-import { getInsights, getSpendingPace } from '@/services';
+import { getInsights, getMonthlyExpenses, getSpendingPace } from '@/services';
 
 /** The dates a named period covers today in the wallet's timezone. */
 export function usePeriod(key: PeriodKey): DatePeriod {
@@ -22,6 +22,17 @@ export function useInsights(period: DatePeriod, enabled = true) {
     queryKey: insightsKeys.period(period),
     queryFn: ({ signal }) => getInsights(period, { today, timezone, currency }, { signal }),
     enabled: ready && isWalletKnown && enabled,
+  });
+}
+
+/** One month (`YYYY-MM`) with and without cards. The month before stays, marked as such, while another loads. */
+export function useMonthlyExpenses(month: string) {
+  const ready = useSessionReady();
+  return useQuery({
+    queryKey: insightsKeys.month(month),
+    queryFn: ({ signal }) => getMonthlyExpenses(month, { signal }),
+    enabled: ready,
+    placeholderData: keepPreviousData,
   });
 }
 

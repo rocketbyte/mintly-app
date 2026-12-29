@@ -13,6 +13,8 @@ import assert from 'node:assert/strict';
 
 import { en } from '@/lib/i18n/messages/en';
 import { es } from '@/lib/i18n/messages/es';
+import { laterEn } from '@/lib/i18n/messages/later.en';
+import { laterEs } from '@/lib/i18n/messages/later.es';
 
 type Catalog = { [k: string]: string | Catalog };
 
@@ -27,8 +29,8 @@ function flatten(obj: Catalog, prefix = ''): Record<string, string> {
   return out;
 }
 
-const flatEn = flatten(en);
-const flatEs = flatten(es);
+const flatEn = flatten({ ...en, ...laterEn });
+const flatEs = flatten({ ...es, ...laterEs });
 
 /** The `{{name}}` placeholders in a string, sorted for stable comparison. */
 function placeholders(value: string): string[] {

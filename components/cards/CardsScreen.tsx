@@ -94,7 +94,7 @@ function CardSummary({ card, isFirst, canPay }: CardSummaryProps) {
   const { interest } = card.status.expectedCharges;
   const isDue = remaining.total > 0;
   const used = usedPercent(card);
-  const open = () => router.push({ pathname: '/cards/[id]', params: { id: card.id } });
+  const open = () => router.push({ pathname: '/cards/[id]', params: { id: card.id, ...(isDue && { compare: '1' }) } });
   return (
     <View style={styles.card}>
       <Link

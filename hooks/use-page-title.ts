@@ -12,7 +12,7 @@ const TITLES: Record<string, TranslationKey> = {
   '(tabs)/analysis': 'nav.spending',
   'analysis/[id]': 'analysis.report',
   alerts: 'nav.alerts',
-  'cards/[id]': 'cards.card',
+  'cards/[id]': 'nav.card',
   settings: 'nav.settings',
   onboarding: 'onboarding.title',
   '+not-found': 'notFound.title',
