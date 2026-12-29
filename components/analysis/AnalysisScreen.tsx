@@ -1,5 +1,6 @@
 import { Button, Card, Columns, EmptyState, ErrorState, Loading, Screen, Skeleton } from '@/components/primitives';
-import { OtherCurrenciesCard } from '@/components/home/blocks';
+import { OtherCurrenciesCard } from '@/components/home/later';
+import { SpendingHeader } from '@/components/navigation/SpendingHeader';
 import { PeriodSelect } from '@/components/PeriodSelect';
 import { useInsights, usePeriod, useSpendingPace } from '@/hooks/use-insights';
 import { useTranslation } from '@/lib/i18n';
@@ -26,8 +27,7 @@ export function AnalysisScreen() {
   };
 
   return (
-    <Screen title={t('nav.analysis')} parent="/(tabs)" wide>
-      <PeriodSelect value={periodKey} onChange={setPeriodKey} />
+    <Screen wide adds header={<SpendingHeader tab="/analysis" actions={<PeriodSelect value={periodKey} onChange={setPeriodKey} />} />}>
       {!summary ? (
         query.isError ? (
           <ErrorState title={t('analysis.couldNotLoad')} error={query.error} onRetry={() => void query.refetch()} />

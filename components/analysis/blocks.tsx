@@ -48,7 +48,7 @@ export function CashFlowCard({ summary, base }: AnalysisBlockProps) {
         label={t('dashboard.income')}
         amount={money(income)}
         share={income / max}
-        color="accentSoft"
+        color="accentFill"
         onPress={() => openActivity({ ...base, type: 'income' })}
       />
       <FlowRow
@@ -67,7 +67,7 @@ interface FlowRowProps {
   label: string;
   amount: string;
   share: number;
-  color: 'accentSoft' | 'rest';
+  color: 'accentFill' | 'rest';
   onPress: () => void;
 }
 
@@ -148,11 +148,11 @@ export function FixedCard({ summary: { cashFlow }, base }: AnalysisBlockProps) {
   return (
     <Card title={t('analysis.fixedVariable')}>
       <View aria-hidden style={styles.split}>
-        {fixed > 0 && <View style={[styles.part, { flex: fixed, backgroundColor: theme.accentSoft }]} />}
+        {fixed > 0 && <View style={[styles.part, { flex: fixed, backgroundColor: theme.accentFill }]} />}
         {variable > 0 && <View style={[styles.part, { flex: variable, backgroundColor: theme.rest }]} />}
       </View>
       <View style={styles.stats}>
-        <Legend color={theme.accentSoft} label={t('analysis.fixed')} value={money(fixed)} />
+        <Legend color={theme.accentFill} label={t('analysis.fixed')} value={money(fixed)} />
         <Legend color={theme.rest} label={t('analysis.variable')} value={money(variable)} />
       </View>
       <Text size="label" tone="dim">
@@ -212,7 +212,7 @@ export function RecurringCard({ summary: { recurring } }: AnalysisBlockProps) {
   return (
     <Card title={t('analysis.recurring')} flush>
       <View style={styles.inset}>
-        <Text size="title" weight="bold" figures>
+        <Text size="figure" weight="bold" figures>
           {money(recurring.monthlyTotal)}
         </Text>
         <Text size="label" tone="dim">
@@ -246,7 +246,7 @@ export function CardCostsCard({ summary: { cards, period } }: AnalysisBlockProps
   return (
     <Card title={t('analysis.cardCosts')}>
       <View>
-        <Text size="title" weight="bold" figures>
+        <Text size="figure" weight="bold" figures>
           {money(cards.monthCosts)}
         </Text>
         <Text size="label" tone="dim">

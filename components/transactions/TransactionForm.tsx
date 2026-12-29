@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import { DayField } from '@/components/DayPicker';
-import { AmountField, Button, Chip, ChipGroup, Field, Notice, Segmented, Sheet, SwitchRow, Text } from '@/components/primitives';
+import { AmountField, Button, Chip, ChipGroup, Field, Notice, Sheet, Text } from '@/components/primitives';
+import { checkWithSpace, Segmented, SwitchRow } from '@/components/primitives/Choice';
 import { CATEGORY_LIST } from '@/constants/categories';
-import { space } from '@/constants/theme';
+import { radius, space } from '@/constants/theme';
 import { useCreditCards } from '@/hooks/use-credit-cards';
 import { useWalletSettings } from '@/hooks/use-me';
 import { useToday } from '@/hooks/use-today';
@@ -23,6 +24,7 @@ import {
   type TransactionForm as Form,
   type TransactionKind,
 } from '@/lib/transaction-form';
+import { useTheme } from '@/lib/theme';
 import { useAppStore } from '@/store';
 import type { Proposal, Transaction, TransactionDraft } from '@/types';
 import { ConvertAmount } from './ConvertAmount';
@@ -33,13 +35,15 @@ interface TransactionFormProps {
   onClose: () => void;
   /** The one to change; without it a new one is added. */
   transaction?: Transaction;
+  /** What a new one is, chosen before it opened. */
+  kind?: 'expense' | 'income';
   /** What a new one starts with. */
   draft?: TransactionDraft;
   /** Where the draft came from, to mark it as saved there. */
   proposal?: { messageId: string; proposalId: string };
 }
 
-export function TransactionForm({ visible, onClose, transaction, draft, proposal }: TransactionFormProps) {
+export function TransactionForm({ visible, onClose, transaction, kind = 'expense', draft, proposal }: TransactionFormProps) {
   const { t } = useTranslation();
   const categoryLabel = useCategoryLabel();
   const { currency, timezone } = useWalletSettings();
@@ -52,7 +56,7 @@ export function TransactionForm({ visible, onClose, transaction, draft, proposal
   const isSaving = useRef(false);
 
   const start = () =>
-    transaction ? formOf(transaction, currency, timezone) : draft ? formOfDraft(draft, clock) : emptyForm(currency, today);
+    transaction ? formOf(transaction, currency, timezone) : draft ? formOfDraft(draft, clock) : emptyForm(currency, today, kind);
   const [before, setBefore] = useState(start);
   const [form, setForm] = useState<Form>(before);
   // Opening it again starts again.
@@ -126,23 +130,26 @@ export function TransactionForm({ visible, onClose, transaction, draft, proposal
     <Sheet
       visible={visible}
       onClose={onClose}
-      title={t(transaction ? 'transactions.edit' : 'transactions.new')}
+      title={t(transaction ? 'transactions.edit' : (draft ? form.kind : kind) === 'income' ? 'transactions.newIncome' : 'transactions.newExpense')}
       footer={
         <Button label={t('common.save')} onPress={save} busy={create.isPending || update.isPending} style={{ flex: 1 }} />
       }
     >
-      <Segmented
-        label={t('filters.type')}
-        value={form.kind}
-        onChange={setKind}
-        options={[
-          { value: 'expense', label: t('transactions.kinds.expense') },
-          { value: 'income', label: t('transactions.kinds.income') },
-          ...(cards.length > 0 || form.kind === 'card_payment'
-            ? [{ value: 'card_payment' as const, label: t('transactions.kinds.card_payment') }]
-            : []),
-        ]}
-      />
+      {/* A new one was already asked about; what exists or was understood from words can be put right. */}
+      {(transaction || draft) && (
+        <Segmented
+          label={t('filters.type')}
+          value={form.kind}
+          onChange={setKind}
+          options={[
+            { value: 'expense', label: t('transactions.kinds.expense') },
+            { value: 'income', label: t('transactions.kinds.income') },
+            ...(cards.length > 0 || form.kind === 'card_payment'
+              ? [{ value: 'card_payment' as const, label: t('transactions.kinds.card_payment') }]
+              : []),
+          ]}
+        />
+      )}
       {form.kind === 'card_payment' && <Notice kind="neutral">{t('cards.payingIsNotSpending')}</Notice>}
 
       {error && !isBesideField && (
@@ -237,6 +244,7 @@ function Amount({ form, set, error, canConvert }: AmountProps) {
       <AmountField
         key={field.version}
         label={t('transactions.amount')}
+        isMain
         initial={field.initial}
         currency={form.currency}
         onChange={(amount) => set({ amount })}
@@ -261,24 +269,53 @@ interface CategoryChoiceProps {
   label: (category: string) => string;
 }
 
+/** Every category as a tile with its name, one of them chosen. */
 function CategoryChoice({ value, onChange, label }: CategoryChoiceProps) {
+  const theme = useTheme();
   const { t } = useTranslation();
   return (
-    <View>
+    <View style={styles.categories}>
       <Text size="label" weight="medium" tone="dim">
         {t('filters.category')}
       </Text>
-      <ChipGroup>
-        {CATEGORY_LIST.map(({ key }) => (
-          <Chip
-            key={key}
-            label={label(key)}
-            icon={<CategoryBadge category={key} size={24} />}
-            selected={key === value}
-            onPress={() => onChange(key)}
-          />
-        ))}
-      </ChipGroup>
+      <View role="radiogroup" aria-label={t('filters.category')} style={styles.tiles}>
+        {CATEGORY_LIST.map(({ key }) => {
+          const isOn = key === value;
+          return (
+            <Pressable
+              key={key}
+              role="radio"
+              aria-checked={isOn}
+              onPress={() => onChange(key)}
+              {...checkWithSpace(() => onChange(key))}
+              style={[styles.tile, isOn && { backgroundColor: theme.accentTint, borderColor: theme.accentFill }]}
+            >
+              <CategoryBadge category={key} />
+              <Text size="caption" weight={isOn ? 'semibold' : 'medium'} tone={isOn ? 'accent' : 'ink'} style={styles.tileName}>
+                {label(key)}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  categories: { gap: space.sm },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -space.xs },
+  // Four beside each other on a phone, fewer when the text is larger.
+  tile: {
+    flexGrow: 1,
+    flexBasis: (Platform.OS === 'web' ? '5.25rem' : 84) as number,
+    alignItems: 'center',
+    gap: space.xs,
+    paddingHorizontal: space.xs,
+    paddingVertical: space.sm,
+    borderRadius: radius.control,
+    borderWidth: 1.5,
+    borderColor: 'transparent',
+  },
+  tileName: { textAlign: 'center' },
+});

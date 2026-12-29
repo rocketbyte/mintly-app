@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Button, Card, Field, IconButton, ListRow, Loading, Notice, Skeleton, SwitchRow, Text } from '@/components/primitives';
+import { Button, Card, Field, IconButton, ListRow, Loading, Notice, Skeleton, Text } from '@/components/primitives';
+import { SwitchRow } from '@/components/primitives/Choice';
 import { CARD_PADDING, space } from '@/constants/theme';
 import { useTenant } from '@/hooks/use-me';
 import { useUpdateTenant } from '@/hooks/use-tenant';

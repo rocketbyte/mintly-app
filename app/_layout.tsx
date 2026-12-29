@@ -3,10 +3,10 @@ import { Platform, View } from 'react-native';
 import { Stack, SplashScreen, useRouter, useSegments, useUnstableGlobalHref, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
-import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
-import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
-import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
-import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
+import { Figtree_400Regular } from '@expo-google-fonts/figtree/400Regular';
+import { Figtree_500Medium } from '@expo-google-fonts/figtree/500Medium';
+import { Figtree_600SemiBold } from '@expo-google-fonts/figtree/600SemiBold';
+import { Figtree_700Bold } from '@expo-google-fonts/figtree/700Bold';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { DarkTheme, DefaultTheme, ThemeProvider as NavigationTheme } from '@react-navigation/native';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -29,7 +29,7 @@ import { AuthStatus } from '@/types';
 
 export { AppError as ErrorBoundary } from '@/components/PageError';
 
-const TransactionSheet = lazy(() => import('@/components/transactions/TransactionSheet'));
+const Sheets = lazy(() => import('@/components/Sheets'));
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -41,15 +41,15 @@ function AccountSync() {
   return null;
 }
 
-/** The one sheet for transactions, over whatever page is open. It loads the first time it is needed. */
-function TransactionSheetHost() {
-  const isNeeded = useAppStore((s) => s.transactionSheet !== null);
+/** The sheets that open over any page. Their code loads the first time one is needed. */
+function SheetHost() {
+  const isNeeded = useAppStore((s) => s.isAdding || s.transactionSheet !== null || s.payingCardId !== null);
   const [isLoaded, setLoaded] = useState(false);
   if (isNeeded && !isLoaded) setLoaded(true);
   if (!isLoaded) return null;
   return (
     <Suspense fallback={null}>
-      <TransactionSheet />
+      <Sheets />
     </Suspense>
   );
 }
@@ -117,7 +117,7 @@ function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
           </Stack>
         </View>
       </View>
-      <TransactionSheetHost />
+      <SheetHost />
       <LaunchError />
       <BootstrapOverlay phase={phase} active={!ready} />
       <StatusBar style={theme.dark ? 'light' : 'dark'} />
@@ -128,10 +128,10 @@ function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
 export default function RootLayout() {
   const bootstrapAuth = useAppStore((s) => s.bootstrapAuth);
   const [fontsLoaded, fontError] = useFonts({
-    Inter: Inter_400Regular,
-    InterMedium: Inter_500Medium,
-    InterSemiBold: Inter_600SemiBold,
-    InterBold: Inter_700Bold,
+    Figtree: Figtree_400Regular,
+    FigtreeMedium: Figtree_500Medium,
+    FigtreeSemiBold: Figtree_600SemiBold,
+    FigtreeBold: Figtree_700Bold,
   });
 
   useEffect(() => bootstrapAuth(), [bootstrapAuth]);

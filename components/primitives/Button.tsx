@@ -93,7 +93,7 @@ export function IconButton({ icon, label, onPress, tone = 'ink', filled, badge =
       <Icon name={icon} size={22} tone={filled ? 'onAccent' : tone} />
       {badge > 0 && (
         <View style={[styles.badge, { backgroundColor: theme.dangerFill, borderColor: theme.bg }]}>
-          <Text size="caption" weight="bold" tone="onAccent" figures>
+          <Text size="caption" weight="bold" tone="onDanger" figures>
             {badgeText(badge)}
           </Text>
         </View>

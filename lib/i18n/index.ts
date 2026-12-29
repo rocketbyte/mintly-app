@@ -15,7 +15,7 @@ i18n.defaultLocale = DEFAULT_LANGUAGE;
 i18n.locale = DEFAULT_LANGUAGE;
 
 /**
- * Union of every valid dot-path key in the catalog (e.g. `'plan.signOut'`).
+ * Union of every valid dot-path key in the catalog (e.g. `'nav.signOut'`).
  * Derived from the English catalog so a typo in `t('…')` is a compile error.
  */
 type Leaves<T> = {

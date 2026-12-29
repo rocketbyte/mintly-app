@@ -1,73 +1,72 @@
 import Svg, { Path, Rect } from 'react-native-svg';
 import { useTheme } from '@/lib/theme';
-import type { Tone } from '@/constants/theme';
+import { lightTheme, type Tone } from '@/constants/theme';
 
-/** Every icon of the app: strokes on a 24-unit grid. Two paths are split by `|`. */
+/**
+ * Every icon of the app, on a 24-unit grid: its main shape, which can be filled softly, then `|` and its other strokes.
+ * All but the leaf come from Lucide (lucide.dev), under the licence in `LUCIDE-LICENSE.txt`.
+ */
 const PATHS = {
-  // navigation
-  home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
-  activity: 'M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01',
-  plan: 'M12 3a9 9 0 1 0 9 9h-9z|M16 3.5A9 9 0 0 1 20.5 8H16z',
+  home: 'M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z|M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8',
+  activity: '|M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4',
+  spending: 'M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z|M21.21 15.89A10 10 0 1 1 8 2.83',
+  card: 'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-16a2 2 0 0 1-2-2v-10a2 2 0 0 1 2-2z|M2 10L22 10M6 14h2',
+  assistant: 'M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719|',
   /** Kualtico's mint leaf. */
   leaf: 'M6 17.5C3.5 9.5 9.5 4 20.5 4 20.5 15 14 20.5 6 17.5z|M3.5 20.5L14.5 9.5',
-  bell: 'M6 9a6 6 0 0 1 12 0c0 6 2.5 8 2.5 8h-17S6 15 6 9z|M10 20.5a2.2 2.2 0 0 0 4 0',
-  settings:
-    'M4 7h9M17 7h3M4 17h3M11 17h9|M15 4.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4zM9 14.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4z',
-  chart: 'M4 20V11M10 20V4M16 20v-6M21 20H3',
-  signOut: 'M10 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5M16 16.5l4.5-4.5L16 7.5M20.5 12H10',
-  sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z|M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
-  moon: 'M20.5 13A8.5 8.5 0 1 1 11 3.5 6.6 6.6 0 0 0 20.5 13z',
-  // actions
-  plus: 'M12 5v14M5 12h14',
-  close: 'M6 6l12 12M18 6L6 18',
-  check: 'M20 6.5L9.5 17 4 11.5',
-  back: 'M15 5l-7 7 7 7',
-  next: 'M9 5l7 7-7 7',
-  down: 'M5 9l7 7 7-7',
-  up: 'M5 15l7-7 7 7',
-  search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z|M20.5 20.5L16 16',
-  filter: 'M4 6h16M7 12h10M10 18h4',
-  sort: 'M7 4v16M3.5 16.5L7 20l3.5-3.5M17 20V4M13.5 7.5L17 4l3.5 3.5',
-  edit: 'M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z|M14 7l3 3',
-  trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5',
-  send: 'M12 20V5M5.5 11.5L12 5l6.5 6.5',
-  stop: 'M7 7h10v10H7z',
-  refresh: 'M20 5v5h-5M4 19v-5h5|M19 10a7.5 7.5 0 0 0-13.3-2.6M5 14a7.5 7.5 0 0 0 13.3 2.6',
-  // things
-  wallet: 'M4 6h14v3M4 6a1.5 1.5 0 0 0 0 3h15a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V7.5|M16 14.5h.01',
-  card: 'M3 5.5h18a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1z|M2 10h20M6 14.5h4',
-  calendar: 'M4 5h16v16H4zM4 10h16M8 2.5V7M16 2.5V7',
-  mail: 'M3 5h18v14H3z|M3.5 6l8.5 7 8.5-7',
-  person: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8z|M4 21c.7-4 4-6 8-6s7.3 2 8 6',
-  people: 'M9 5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM2.5 20c.5-3.6 3-5.5 6.5-5.5s6 1.9 6.5 5.5|M16 5.3a3.5 3.5 0 0 1 0 6.4M18 15c2 .8 3.2 2.5 3.5 5',
-  lock: 'M5 11h14v10H5z|M8 11V8a4 4 0 0 1 8 0v3',
-  unlock: 'M5 11h14v10H5z|M8 11V7.5a4 4 0 0 1 7.8-1.3',
-  globe: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18|M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z',
-  clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z|M12 7.5V12l3 2',
-  note: 'M5 3h10l4 4v14H5zM15 3v4h4M8.5 12h7M8.5 16h5',
-  pin: 'M9 4h6l-1 5 3 3v2H7v-2l3-3zM12 14v6',
-  repeat: 'M17 2.5l3.5 3.5L17 9.5M20.5 6H7a3.5 3.5 0 0 0-3.5 3.5V11|M7 21.5L3.5 18 7 14.5M3.5 18H17a3.5 3.5 0 0 0 3.5-3.5V13',
-  // messages
-  info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5.5M12 7.5h.01',
-  warning: 'M12 4L2.5 20h19zM12 10v4.5M12 17.3h.01',
-  success: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12.3l2.7 2.7L16 9.5',
-  offline: 'M3 3l18 18|M8.5 15.5a5 5 0 0 1 7 0M5 12a10 10 0 0 1 4-2.4M14 9.3a10 10 0 0 1 5 2.7M2 8.5a15 15 0 0 1 4-2.6M10.5 4.6A15 15 0 0 1 22 8.5M12 19.5h.01',
-  // spending
-  arrowUp: 'M12 19V5M6 11l6-6 6 6',
-  arrowDown: 'M12 5v14M6 13l6 6 6-6',
-  food: 'M7 3v18M4 3v5a3 3 0 0 0 6 0V3|M17 21v-7M17 14c-2 0-3-2-3-5s1-6 3-6z',
-  groceries: 'M2.5 4h3l2.3 11.5h10.4L20.5 7.5H6.3|M9 20h.01M17 20h.01',
-  transport: 'M4 16v-4l2-6h12l2 6v4zM4 12h16M4 16v3h3v-3M17 16v3h3v-3',
-  travel: 'M21 3L3 10.5l7 3.5 3.5 7zM10 14l4-4',
-  shopping: 'M5 8h14l1 13H4zM8.5 11V7a3.5 3.5 0 0 1 7 0v4',
-  bills: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
-  housing: 'M4 21V9l8-6 8 6v12zM9.5 21v-7h5v7',
-  health: 'M12 20.5S3.5 15.5 3.5 9.3A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8.5 2.3C20.5 15.5 12 20.5 12 20.5z',
-  entertainment: 'M3 5h18v14H3zM10 9l5 3-5 3z',
-  education: 'M12 5L2 10l10 5 10-5zM6 12.5V17c3.5 2.5 8.5 2.5 12 0v-4.5',
-  income: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5v9M8.5 13l3.5 3.5 3.5-3.5',
-  transfer: 'M4 8h15M15.5 4.5L19 8l-3.5 3.5M20 16H5M8.5 12.5L5 16l3.5 3.5',
-  other: 'M3.5 8L12 3.5 20.5 8v8.5L12 21l-8.5-4.5zM3.5 8l8.5 4.5L20.5 8M12 12.5V21',
+  bell: 'M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326|M10.268 21a2 2 0 0 0 3.464 0',
+  settings: 'M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915|M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
+  signOut: '|M16 17l5-5-5-5M21 12H9M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4',
+  sun: 'M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0|M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41',
+  moon: 'M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401|',
+  plus: '|M5 12h14M12 5v14',
+  close: '|M18 6 6 18M6 6l12 12',
+  check: '|M20 6 9 17l-5-5',
+  back: '|M15 18l-6-6 6-6',
+  next: '|M9 18l6-6-6-6',
+  down: '|M6 9l6 6 6-6',
+  up: '|M18 15l-6-6-6 6',
+  search: '|M21 21l-4.34-4.34M3 11a8 8 0 1 0 16 0 8 8 0 1 0-16 0',
+  filter: '|M10 5H3M12 19H3M14 3v4M16 17v4M21 12h-9M21 19h-5M21 5h-7M8 10v4M8 12H3',
+  sort: '|M21 16l-4 4-4-4M17 20V4M3 8l4-4 4 4M7 4v16',
+  edit: 'M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z|M15 5l4 4',
+  trash: '|M10 11v6M14 11v6M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2',
+  arrowUp: '|M5 12l7-7 7 7M12 19V5',
+  stop: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-14a2 2 0 0 1-2-2v-14a2 2 0 0 1 2-2z|',
+  refresh: '|M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5',
+  calendar: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-14a2 2 0 0 1-2-2v-14a2 2 0 0 1 2-2z|M8 2v3M16 2v3M3 9h18',
+  category: 'M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z|M7 7.5a0.5 0.5 0 1 0 1 0 0.5 0.5 0 1 0-1 0',
+  wallet: 'M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4|M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1',
+  amount: 'M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0|M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8M12 18V6',
+  repeat: '|M17 2l4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3',
+  receipt: 'M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z|M12 17V7M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8',
+  clock: 'M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0|M12 6v6l4 2',
+  language: '|M5 8l6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6',
+  kind: 'M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z|M4 14h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1zM14 17.5a3.5 3.5 0 1 0 7 0 3.5 3.5 0 1 0-7 0',
+  currency: 'M10 8a6 6 0 1 0 12 0 6 6 0 1 0-12 0|M13.744 17.736a6 6 0 1 1-7.48-7.48M15 6h1v4M6.134 14.768l.866-.5 2 3.464',
+  recurring: '|M21 8.517V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.517M8 2v3M16 2v3M3 9h4M11 10v4h4M11 14l1.535-1.605a5 5 0 0 1 8 1.5M21 18l-1.535 1.605a5 5 0 0 1-8-1.5M21 22v-4h-4',
+  mail: 'M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-16a2 2 0 0 1-2-2v-12a2 2 0 0 1 2-2z|M22 7l-8.991 5.727a2 2 0 0 1-2.009 0L2 7',
+  person: 'M8 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0|M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2',
+  people: 'M5 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0|M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M16 3.128a4 4 0 0 1 0 7.744M22 21v-2a4 4 0 0 0-3-3.87',
+  lock: 'M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-14a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z|M7 11V7a5 5 0 0 1 10 0v4',
+  unlock: 'M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-14a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z|M7 11V7a5 5 0 0 1 9.9-1',
+  bank: 'M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z|M10 18v-7M14 18v-7M18 18v-7M3 22h18M6 18v-7',
+  info: 'M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0|M12 16v-4M12 8h.01',
+  warning: 'M21.73 18l-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3|M12 9v4M12 17h.01',
+  success: 'M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0|M16 9l-5.5 5.5L8 12',
+  food: 'M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2|M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7',
+  groceries: 'M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25|M2.05 2.05l1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18M16 20a2 2 0 1 0 4 0 2 2 0 1 0-4 0M6 20a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
+  transport: 'M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2|M5 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0M9 17h6M15 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
+  travel: 'M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2|',
+  shopping: 'M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z|M16 10a4 4 0 0 1-8 0M3.103 6.034h17.794',
+  bills: 'M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z|',
+  housing: 'M8.5 21H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2v-2|M10 12V8.964M14 12V8.964M15 12a1 1 0 0 1 1 1v2a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-2a1 1 0 0 1 1-1z',
+  health: 'M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5|M3.22 13H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27',
+  entertainment: 'M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z|M12.296 3.464l3.02 3.956M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM6.18 5.276l3.1 3.899',
+  education: 'M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z|M22 10v6M6 12.5V16a6 3 0 0 0 12 0v-3.5',
+  income: 'M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-16a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z|M10 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M6 12h.01M18 12h.01',
+  transfer: '|M16 3l4 4-4 4M20 7H4M8 21l-4-4 4-4M4 17h16',
+  other: 'M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z|M12 22V12M3.29 7 12 12 20.71 7M7.5 4.27l9 5.15',
 } as const;
 
 export type IconName = keyof typeof PATHS;
@@ -78,23 +77,20 @@ export interface IconProps {
   tone?: Tone;
   /** For the few places, like charts and drawn cards, that are not on a theme colour. */
   color?: string;
+  /** Its main shape softly filled: a chosen place, a category. */
+  soft?: boolean;
 }
 
 /** Decorative: whatever contains it carries the words. */
-export function Icon({ name, size = 20, tone = 'ink', color }: IconProps) {
+export function Icon({ name, size = 20, tone = 'ink', color, soft = false }: IconProps) {
   const theme = useTheme();
+  const stroke = color ?? theme[tone];
+  const [main, others] = PATHS[name].split('|');
+  const line = { stroke, strokeWidth: size > 28 ? 1.6 : 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
-      {PATHS[name].split('|').map((d) => (
-        <Path
-          key={d}
-          d={d}
-          stroke={color ?? theme[tone]}
-          strokeWidth={size > 28 ? 1.6 : 1.8}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      ))}
+      {main !== '' && <Path d={main} {...line} {...(soft && { fill: stroke, fillOpacity: 0.2 })} />}
+      {others !== '' && <Path d={others} {...line} />}
     </Svg>
   );
 }
@@ -109,15 +105,15 @@ export const GoogleIcon = ({ size = 18 }: { size?: number }) => (
   </Svg>
 );
 
-/** The app's own mark: a mint leaf with its vein. */
+/** The app's own mark: a mint leaf with its vein. It looks the same in both themes. */
 export function Logo({ size = 28 }: { size?: number }) {
-  const theme = useTheme();
+  const { accentFill, onAccent } = lightTheme;
   return (
     <Svg width={size} height={size} viewBox="0 0 28 28" aria-hidden>
-      <Rect width={28} height={28} rx={9} fill={theme.accentFill} />
-      <Path d="M7.2 18.8C5 11 10.5 6.5 21.5 6.5 21.5 17.5 16 22 7.2 18.8z" fill={theme.onAccent} />
-      <Path d="M5.8 22.2L17 11" stroke={theme.onAccent} strokeWidth={1.8} strokeLinecap="round" />
-      <Path d="M8.8 19.2L17 11" stroke={theme.accentFill} strokeWidth={1.6} strokeLinecap="round" />
+      <Rect width={28} height={28} rx={9} fill={accentFill} />
+      <Path d="M7.2 18.8C5 11 10.5 6.5 21.5 6.5 21.5 17.5 16 22 7.2 18.8z" fill={onAccent} />
+      <Path d="M5.8 22.2L17 11" stroke={onAccent} strokeWidth={1.8} strokeLinecap="round" />
+      <Path d="M8.8 19.2L17 11" stroke={accentFill} strokeWidth={1.6} strokeLinecap="round" />
     </Svg>
   );
 }

@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
 import Animated, { runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -25,19 +25,48 @@ interface SheetProps {
   children: ReactNode;
   /** The main action, always in view. */
   footer?: ReactNode;
+  /** Before the title: the way back to an earlier question of the same sheet. */
+  start?: ReactNode;
+  /** On desktop it is a menu under this control instead of a dialog. */
+  anchor?: RefObject<View | null>;
+}
+
+const MENU_WIDTH = 360;
+const MENU_GAP = 6;
+/** A menu gets at least this much of the height, even when its control is low in the window. */
+const MENU_MIN_HEIGHT = 280;
+
+/** Under its control, inside the window. */
+function useMenuPlace(anchor: SheetProps['anchor'], isOpen: boolean): ViewStyle | null {
+  const window = useWindowDimensions();
+  const [place, setPlace] = useState<ViewStyle | null>(null);
+  useEffect(() => {
+    if (!isOpen) return;
+    anchor?.current?.measureInWindow((x, y, _, height) => {
+      const top = Math.max(space.lg, Math.min(y + height + MENU_GAP, window.height - MENU_MIN_HEIGHT - space.lg));
+      setPlace({
+        top,
+        left: Math.max(space.lg, Math.min(x, window.width - MENU_WIDTH - space.lg)),
+        maxHeight: window.height - top - space.lg,
+      });
+    });
+  }, [anchor, isOpen, window.width, window.height]);
+  return place;
 }
 
 /**
  * A surface over the screen for one task: it rises from the bottom on phones and
- * is a dialog in the middle on desktop. Focus stays inside and goes back to where
+ * is a dialog in the middle on desktop, or a menu under its control. Focus stays inside and goes back to where
  * it was; the backdrop, the close button, Escape and Back close it.
  */
-export function Sheet({ visible, onClose, title, children, footer }: SheetProps) {
+export function Sheet({ visible, onClose, title, children, footer, start, anchor }: SheetProps) {
   const theme = useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const isStill = useReducedMotion();
   const isDialog = useBreakpoint().isDesktop && isWeb;
+  const isMenu = isDialog && !!anchor;
+  const place = useMenuPlace(anchor, visible && isMenu);
 
   // It stays until it has left the screen.
   const [isMounted, setMounted] = useState(visible);
@@ -84,7 +113,7 @@ export function Sheet({ visible, onClose, title, children, footer }: SheetProps)
   }));
 
   if (!isMounted) return null;
-  const surface: ViewStyle = { backgroundColor: theme.bg, borderColor: theme.hair, shadowColor: theme.shadow };
+  const surface: ViewStyle = { backgroundColor: theme.dark ? theme.card : theme.bg, borderColor: theme.hair, shadowColor: theme.shadow };
 
   return (
     <Modal visible transparent statusBarTranslucent onRequestClose={onClose} {...{ 'aria-label': title }}>
@@ -92,7 +121,7 @@ export function Sheet({ visible, onClose, title, children, footer }: SheetProps)
         style={[styles.fill, isDialog && styles.center]}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: theme.backdrop }, shadeStyle]}>
+        <Animated.View style={[StyleSheet.absoluteFill, !isMenu && { backgroundColor: theme.backdrop }, shadeStyle]}>
           {/* A shortcut for touch and mouse; the close button is the one with a name. */}
           <Pressable style={styles.fill} onPress={onClose} tabIndex={-1} aria-hidden />
         </Animated.View>
@@ -104,13 +133,14 @@ export function Sheet({ visible, onClose, title, children, footer }: SheetProps)
           style={[
             styles.surface,
             surface,
-            isDialog ? styles.dialog : [styles.sheet, { marginTop: insets.top + space.lg, paddingBottom: insets.bottom }],
+            isMenu ? [styles.menu, place ?? styles.unplaced] : isDialog ? styles.dialog : [styles.sheet, { marginTop: insets.top + space.lg, paddingBottom: insets.bottom }],
             sheetStyle,
           ]}
         >
           <GestureDetector gesture={drag}>
             <View style={styles.head}>
               {!isDialog && <View style={[styles.handle, { backgroundColor: theme.track }]} />}
+              {start}
               <Text size="title" weight="semibold" heading={2} style={styles.title}>
                 {title}
               </Text>
@@ -133,14 +163,20 @@ const styles = StyleSheet.create({
   surface: {
     flexShrink: 1,
     width: '100%',
-    borderWidth: StyleSheet.hairlineWidth,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.18,
-    shadowRadius: 16,
-    elevation: 8,
+    borderWidth: 1,
   },
-  sheet: { maxWidth: 640, alignSelf: 'center', borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card },
-  dialog: { maxWidth: 480, maxHeight: '90%', borderRadius: radius.card },
+  sheet: { maxWidth: 640, alignSelf: 'center', borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet },
+  dialog: { maxWidth: 480, maxHeight: '90%', borderRadius: radius.sheet },
+  menu: {
+    position: 'absolute',
+    width: MENU_WIDTH,
+    borderRadius: radius.card,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.14,
+    shadowRadius: 20,
+  },
+  // Measured before it is seen.
+  unplaced: { opacity: 0 },
   head: {
     flexDirection: 'row',
     alignItems: 'center',

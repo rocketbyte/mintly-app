@@ -4,21 +4,27 @@ import type { TranslationKey } from '@/lib/i18n';
 
 export interface Destination {
   href: Href;
-  path: string;
   icon: IconName;
   label: TranslationKey;
-  /** Its place in the bottom bar: the name of its route, and a shorter word where the bar needs one. */
-  tab?: { route: string; label: TranslationKey };
+  /** The addresses it covers, its own first. */
+  paths: string[];
 }
 
-/** Every place of the app, in order: the sidebar has all of them, the bar those with a tab, the menu the rest. */
-export const DESTINATIONS: Destination[] = [
-  { href: '/(tabs)', path: '/', icon: 'home', label: 'nav.dashboard', tab: { route: 'index', label: 'nav.home' } },
-  { href: '/transactions', path: '/transactions', icon: 'activity', label: 'nav.transactions', tab: { route: 'transactions', label: 'nav.activity' } },
-  { href: '/cards', path: '/cards', icon: 'card', label: 'nav.cards', tab: { route: 'cards', label: 'nav.cards' } },
-  { href: '/budget', path: '/budget', icon: 'plan', label: 'nav.plan', tab: { route: 'budget', label: 'nav.plan' } },
-  { href: '/chat', path: '/chat', icon: 'leaf', label: 'nav.assistant', tab: { route: 'chat', label: 'nav.assistant' } },
-  { href: '/analysis', path: '/analysis', icon: 'chart', label: 'nav.analysis' },
-  { href: '/alerts', path: '/alerts', icon: 'bell', label: 'nav.alerts' },
-  { href: '/settings', path: '/settings', icon: 'settings', label: 'nav.settings' },
+/** The five places of the app, in order. They have the same name and icon in the bottom bar and in the sidebar. */
+export const PLACES: Destination[] = [
+  { href: '/(tabs)', paths: ['/'], icon: 'home', label: 'nav.home' },
+  { href: '/transactions', paths: ['/transactions'], icon: 'activity', label: 'nav.activity' },
+  { href: '/analysis', paths: ['/analysis', '/budget'], icon: 'spending', label: 'nav.spending' },
+  { href: '/cards', paths: ['/cards'], icon: 'card', label: 'nav.cards' },
+  { href: '/chat', paths: ['/chat'], icon: 'assistant', label: 'nav.assistant' },
 ];
+
+/** At the end of the sidebar, and on phones behind the bell and the profile picture of Home. */
+export const OTHER_PLACES: Destination[] = [
+  { href: '/alerts', paths: ['/alerts'], icon: 'bell', label: 'nav.alerts' },
+  { href: '/settings', paths: ['/settings'], icon: 'settings', label: 'nav.settings' },
+];
+
+/** Whether an address is in a place, or is a page of something in it. */
+export const isIn = ({ paths }: Destination, pathname: string): boolean =>
+  paths.some((path) => pathname === path || (path !== '/' && pathname.startsWith(`${path}/`)));

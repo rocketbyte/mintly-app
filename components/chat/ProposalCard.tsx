@@ -39,7 +39,7 @@ export function ProposalCard({ messageId, proposal }: { messageId: string; propo
           </Text>
         </View>
       </View>
-      <Text size="title" weight="bold" figures>
+      <Text size="figure" weight="bold" figures>
         {money(amount ?? 0, { currency })}
       </Text>
       {kind === 'card_payment' && (

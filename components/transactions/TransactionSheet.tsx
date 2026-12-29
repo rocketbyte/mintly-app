@@ -8,7 +8,7 @@ import { TransactionDetail } from './TransactionDetail';
 import { TransactionForm } from './TransactionForm';
 
 /** One transaction, to see, change or add. It opens over any page. */
-export default function TransactionSheet() {
+export function TransactionSheet() {
   const open = useAppStore((s) => s.transactionSheet);
   const close = useAppStore((s) => s.closeTransactionSheet);
   // What it showed stays while it moves away.
@@ -17,7 +17,7 @@ export default function TransactionSheet() {
   if (!last) return null;
 
   if (last.mode === 'add') {
-    return <TransactionForm visible={open !== null} onClose={close} draft={last.draft} proposal={last.proposal} />;
+    return <TransactionForm visible={open !== null} onClose={close} kind={last.kind} draft={last.draft} proposal={last.proposal} />;
   }
   // Another transaction starts clean: no error, change or answer of the one before.
   return <Existing key={last.id} id={last.id} isEditing={last.mode === 'edit'} visible={open !== null} onClose={close} />;

@@ -67,14 +67,14 @@ interface ProgressBarProps {
   /** What it measures, for screen readers. */
   label: string;
   kind?: 'good' | 'warning' | 'bad';
-  /** A category's own colour, or the soft accent when it is as it should be. */
+  /** A category's own colour, or the accent when it is as it should be. */
   color?: string;
   height?: number;
 }
 
 export function ProgressBar({ percent, label, kind = 'good', color, height = 8 }: ProgressBarProps) {
   const theme = useTheme();
-  const fill = color ?? { good: theme.accentSoft, warning: theme.warnFill, bad: theme.negFill }[kind];
+  const fill = color ?? { good: theme.accentFill, warning: theme.warnFill, bad: theme.negFill }[kind];
   return (
     <View
       role="progressbar"
@@ -146,7 +146,7 @@ interface EmptyStateProps {
 export function EmptyState({ title, children, actions }: EmptyStateProps) {
   return (
     <View style={styles.state}>
-      <Text weight="semibold" heading={2}>
+      <Text size="title" weight="semibold" heading={2}>
         {title}
       </Text>
       {children && <Text tone="dim">{children}</Text>}
@@ -160,7 +160,7 @@ export function ErrorState({ title, error, onRetry }: { title: string; error: un
   const { t } = useTranslation();
   return (
     <View role="alert" style={styles.state}>
-      <Text weight="semibold" heading={2}>
+      <Text size="title" weight="semibold" heading={2}>
         {title}
       </Text>
       <Text tone="dim">{errorMessage(error, t)}</Text>

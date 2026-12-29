@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { CategoryBadge } from '@/components/CategoryBadge';
-import { Button, Card, ListRow, ProgressBar, RowLine, Slider, Text } from '@/components/primitives';
-import { CATEGORIES, EXPENSE_CATEGORY_KEYS, type CategoryKey } from '@/constants/categories';
+import { Button, Card, ListRow, ProgressBar, RowLine, Text } from '@/components/primitives';
+import { Slider } from '@/components/primitives/Slider';
+import { CATEGORIES, categoryColor, EXPENSE_CATEGORY_KEYS, type CategoryKey } from '@/constants/categories';
 import { CARD_PADDING, space } from '@/constants/theme';
 import { useInsights } from '@/hooks/use-insights';
 import { useMoney } from '@/hooks/use-money';
 import { useToday } from '@/hooks/use-today';
 import { suggestedLimits, suggestionPeriod, unshared, type BudgetForm, type TypedAmount } from '@/lib/budget-form';
 import { leftOf } from '@/lib/dashboard-figures';
+import { useTheme } from '@/lib/theme';
 import { useCategoryLabel, useTranslation } from '@/lib/i18n';
 import type { Budget } from '@/types';
 import { EditableAmount } from './EditableAmount';
@@ -22,6 +24,7 @@ interface LimitsCardProps {
 
 /** The limit of each category, changed where it stands. */
 export function LimitsCard({ form, onChange, spentOf, isLocked }: LimitsCardProps) {
+  const theme = useTheme();
   const { t } = useTranslation();
   const money = useMoney();
   const categoryLabel = useCategoryLabel();
@@ -90,7 +93,7 @@ export function LimitsCard({ form, onChange, spentOf, isLocked }: LimitsCardProp
               value={amount}
               end={Math.round((amount + free) * 100) / 100}
               mark={spent}
-              color={CATEGORIES[key].color}
+              color={categoryColor(key, theme)}
               format={(value) => (value > 0 ? money(value) : t('plan.noLimit'))}
               onChange={(value) => set({ [key]: value })}
               disabled={isLocked}
@@ -133,6 +136,7 @@ export function LimitsCard({ form, onChange, spentOf, isLocked }: LimitsCardProp
 
 /** The same for someone who can only look. Without the limit there is only how much of it is used. */
 export function LimitsView({ budget }: { budget: Budget }) {
+  const theme = useTheme();
   const { t } = useTranslation();
   const money = useMoney();
   const categoryLabel = useCategoryLabel();
@@ -156,7 +160,7 @@ export function LimitsView({ budget }: { budget: Budget }) {
                 </Text>
               </View>
             </View>
-            <ProgressBar percent={percent} label={t('plan.limitUsedOf', { category: name })} color={CATEGORIES[category]?.color} />
+            <ProgressBar percent={percent} label={t('plan.limitUsedOf', { category: name })} color={categoryColor(category, theme)} />
           </View>
         );
       })}

@@ -33,17 +33,17 @@ const SIDES = 2 * (space.lg + CARD_PADDING);
 
 /**
  * The largest size at which an amount fits one line of the screen. Its width is
- * counted from its characters: 0.7 of the size each, 0.3 for points, commas and spaces.
+ * counted from its characters: 0.66 of the size each, 0.3 for points, commas and spaces.
  */
 function fitted(amount: string, fontSize: unknown): TextProps['style'] {
   const narrow = amount.match(/[.,\s]/g)?.length ?? 0;
-  const width = ((amount.length - narrow) * 0.7 + narrow * 0.3).toFixed(1);
+  const width = ((amount.length - narrow) * 0.66 + narrow * 0.3).toFixed(1);
   return { fontSize: `min(${fontSize}, calc((100vw - ${SIDES}px) / ${width}))` as unknown as number };
 }
 
 /** An amount that leads its block, always on one line. Long ones get smaller, and so does any that is too wide for the screen. */
 export function Figure({ children, size: largest = 'hero', style, ...props }: Omit<TextProps, 'children' | 'size'> & { children: string; size?: 'hero' | 'figure' }) {
-  const size = children.length > 16 ? 'title' : children.length > 12 ? 'figure' : largest;
+  const size = children.length > 16 ? 'title' : children.length > 14 ? 'figure' : largest;
   return (
     <Text
       size={size}

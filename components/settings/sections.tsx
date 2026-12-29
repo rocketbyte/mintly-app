@@ -1,9 +1,13 @@
-import { View } from 'react-native';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { ConnectGmail } from '@/components/ConnectGmail';
-import { Button, Card, IconButton, ListRow, Loading, Notice, Segmented, Skeleton, Text } from '@/components/primitives';
-import { CARD_PADDING } from '@/constants/theme';
+import { Icon } from '@/components/icons';
+import { Button, Card, IconButton, ListRow, Loading, Notice, Sheet, Skeleton, Text } from '@/components/primitives';
+import { ChoiceRow } from '@/components/primitives/Choice';
+import { CARD_PADDING, space } from '@/constants/theme';
 import { useDisconnectGmail } from '@/hooks/use-connect-gmail';
 import { isGmailBroken, useGmailStatus } from '@/hooks/use-gmail-status';
+import { useUnreadAlerts } from '@/hooks/use-insights';
 import { useUpdateLanguage } from '@/hooks/use-language';
 import { useMe, useWalletSettings } from '@/hooks/use-me';
 import { useRemoveSender, useSenders } from '@/hooks/use-senders';
@@ -28,41 +32,20 @@ function Failed({ error }: { error: Error | null }) {
   );
 }
 
-export function AppearanceSection() {
+/** Account and how to leave it. */
+export function AccountSection() {
   const { t } = useTranslation();
-  const theme = useTheme();
-  const update = useUpdateTheme();
+  const me = useMe().data;
+  const signOut = useAppStore((s) => s.signOut);
   return (
-    <Card title={t('settings.appearance')}>
-      <Segmented
-        label={t('settings.appearance')}
-        value={theme.dark ? 'dark' : 'light'}
-        onChange={(value) => update.mutate(value)}
-        options={[
-          { value: 'light', label: t('settings.light'), icon: 'sun' },
-          { value: 'dark', label: t('settings.dark'), icon: 'moon' },
-        ]}
+    <Card title={t('settings.account')} flush>
+      <ListRow title={t('settings.signedInAs')} start={<Icon name="person" tone="accent" />} value={me?.email} />
+      <ListRow
+        title={t('nav.signOut')}
+        start={<Icon name="signOut" tone="accent" />}
+        onPress={() => askToSignOut(t, signOut)}
+        divided
       />
-      <Failed error={update.error} />
-    </Card>
-  );
-}
-
-export function LanguageSection() {
-  const { t, language } = useTranslation();
-  const update = useUpdateLanguage();
-  return (
-    <Card title={t('settings.language')}>
-      <Segmented
-        label={t('settings.language')}
-        value={language}
-        onChange={(value) => update.mutate(value)}
-        options={SUPPORTED_LANGUAGES.map((value) => ({ value, label: LANGUAGE_LABELS[value].nativeLabel }))}
-      />
-      <Text size="label" tone="dim">
-        {t('settings.languageHelp')}
-      </Text>
-      <Failed error={update.error} />
     </Card>
   );
 }
@@ -73,23 +56,155 @@ export function WalletSection() {
   const { currency, timezone } = useWalletSettings();
   return (
     <Card title={t('settings.wallet')} flush>
-      <ListRow title={t('settings.currency')} end={<Text tone="dim">{currency}</Text>} />
-      <ListRow divided title={t('settings.timezone')} detail={timezone.replace(/_/g, ' ')} />
+      <ListRow title={t('settings.currency')} start={<Icon name="currency" tone="accent" />} value={currency} />
+      <ListRow title={t('settings.timezone')} start={<Icon name="clock" tone="accent" />} value={timezone.replace(/_/g, ' ')} divided />
     </Card>
   );
 }
 
-/** The mail that is read for transactions. Members have no part in the owner's. */
+/** The mail that is read for transactions, and the banks in it. Members have no part in the owner's mail. */
 export function EmailSection() {
   const { t } = useTranslation();
   const { isReadOnly } = useWalletContext();
+  const gmail = useGmailStatus().data;
+  const senders = useSenders().data;
+  const [open, setOpen] = useState<'email' | 'banks' | null>(null);
+  const close = () => setOpen(null);
+  return (
+    <Card title={t('settings.emailAndBanks')} flush>
+      {!isReadOnly && (
+        <ListRow
+          title={t('settings.email')}
+          start={<Icon name="mail" tone="accent" />}
+          value={
+            gmail === undefined
+              ? '…'
+              : gmail?.isActive
+                ? gmail.email
+                : t(isGmailBroken(gmail) ? 'settings.notReading' : 'settings.notLinked')
+          }
+          onPress={() => setOpen('email')}
+        />
+      )}
+      <ListRow
+        title={t('senders.title')}
+        start={<Icon name="bank" tone="accent" />}
+        value={senders ? String(senders.length) : '…'}
+        onPress={() => setOpen('banks')}
+        divided={!isReadOnly}
+      />
+      <Sheet visible={open === 'email'} onClose={close} title={t('settings.email')}>
+        <LinkedEmail />
+      </Sheet>
+      <Sheet visible={open === 'banks'} onClose={close} title={t('senders.title')}>
+        <Senders />
+      </Sheet>
+    </Card>
+  );
+}
+
+export function AlertsSection() {
+  const { t } = useTranslation();
+  const unread = useUnreadAlerts();
+  return (
+    <Card title={t('nav.alerts')} flush>
+      <ListRow
+        title={t('settings.seeAlerts')}
+        start={<Icon name="bell" tone="accent" />}
+        value={unread > 0 ? t('nav.unread', { count: unread }) : undefined}
+        href="/alerts"
+      />
+    </Card>
+  );
+}
+
+/** The colours and the language of the app. */
+export function LookSection() {
+  const { t, language } = useTranslation();
+  const theme = useTheme();
+  const updateTheme = useUpdateTheme();
+  const updateLanguage = useUpdateLanguage();
+  const [open, setOpen] = useState<'theme' | 'language' | null>(null);
+  const close = () => setOpen(null);
+  const current = theme.dark ? 'dark' : 'light';
+  return (
+    <Card title={t('settings.look')} flush>
+      <ListRow
+        title={t('settings.appearance')}
+        start={<Icon name={theme.dark ? 'moon' : 'sun'} tone="accent" />}
+        value={t(`settings.${current}`)}
+        onPress={() => setOpen('theme')}
+      />
+      <ListRow
+        title={t('settings.language')}
+        start={<Icon name="language" tone="accent" />}
+        value={LANGUAGE_LABELS[language].nativeLabel}
+        onPress={() => setOpen('language')}
+        divided
+      />
+      {(updateTheme.error || updateLanguage.error) && (
+        <View style={styles.failed}>
+          <Failed error={updateTheme.error ?? updateLanguage.error} />
+        </View>
+      )}
+      <Sheet visible={open === 'theme'} onClose={close} title={t('settings.appearance')}>
+        <View role="radiogroup" aria-label={t('settings.appearance')}>
+          {(['light', 'dark'] as const).map((value) => (
+            <ChoiceRow
+              key={value}
+              title={t(`settings.${value}`)}
+              start={<Icon name={value === 'dark' ? 'moon' : 'sun'} tone="dim" />}
+              checked={value === current}
+              onPress={() => {
+                updateTheme.mutate(value);
+                close();
+              }}
+            />
+          ))}
+        </View>
+      </Sheet>
+      <Sheet visible={open === 'language'} onClose={close} title={t('settings.language')}>
+        <Text size="label" tone="dim">
+          {t('settings.languageHelp')}
+        </Text>
+        <View role="radiogroup" aria-label={t('settings.language')}>
+          {SUPPORTED_LANGUAGES.map((value) => (
+            <ChoiceRow
+              key={value}
+              title={LANGUAGE_LABELS[value].nativeLabel}
+              checked={value === language}
+              onPress={() => {
+                updateLanguage.mutate(value);
+                close();
+              }}
+            />
+          ))}
+        </View>
+      </Sheet>
+    </Card>
+  );
+}
+
+/** The introduction also links an email account, which members have no part in. */
+export function HelpSection() {
+  const { t } = useTranslation();
+  const { isReadOnly } = useWalletContext();
+  if (isReadOnly) return null;
+  return (
+    <Card title={t('settings.help')} flush>
+      <ListRow title={t('settings.introduction')} start={<Icon name="info" tone="accent" />} href="/onboarding" />
+    </Card>
+  );
+}
+
+function LinkedEmail() {
+  const { t } = useTranslation();
   const status = useGmailStatus();
   const disconnect = useDisconnectGmail();
-  if (isReadOnly) return null;
   const gmail = status.data;
 
   return (
-    <Card title={t('settings.email')}>
+    <>
       {status.isError ? (
         <>
           <Failed error={status.error} />
@@ -126,7 +241,7 @@ export function EmailSection() {
           <ConnectGmail label={isGmailBroken(gmail) ? t('gmail.reconnect') : undefined} />
         </>
       )}
-    </Card>
+    </>
   );
 }
 
@@ -134,7 +249,7 @@ export function EmailSection() {
  * The banks whose emails are read. Without any nothing is detected, so an empty
  * list says so. Only the owner can change it.
  */
-export function SendersSection() {
+function Senders() {
   const { t } = useTranslation();
   const { isReadOnly } = useWalletContext();
   const senders = useSenders();
@@ -142,7 +257,7 @@ export function SendersSection() {
   const list = senders.data;
 
   return (
-    <Card title={t('senders.title')}>
+    <>
       <Text size="label" tone="dim">
         {t('senders.help')}
       </Text>
@@ -158,7 +273,7 @@ export function SendersSection() {
       ) : list.length === 0 ? (
         <Notice kind="warning">{t('senders.emptyWarning')}</Notice>
       ) : (
-        <View style={{ marginHorizontal: -CARD_PADDING }}>
+        <View style={{ marginHorizontal: -space.lg }}>
           {list.map(({ id, value, kind }, index) => (
             <ListRow
               key={id}
@@ -188,30 +303,10 @@ export function SendersSection() {
       )}
       <Failed error={remove.error} />
       {!isReadOnly && <SenderForm />}
-    </Card>
+    </>
   );
 }
 
-export function AccountSection() {
-  const { t } = useTranslation();
-  const me = useMe().data;
-  const signOut = useAppStore((s) => s.signOut);
-  return (
-    <Card title={t('settings.account')}>
-      {me && (
-        <View>
-          <Text size="label" tone="dim">
-            {t('settings.signedInAs')}
-          </Text>
-          <Text weight="medium">{me.email}</Text>
-        </View>
-      )}
-      <Button
-        kind="secondary"
-        icon="signOut"
-        label={t('nav.signOut')}
-        onPress={() => askToSignOut(t, signOut)}
-      />
-    </Card>
-  );
-}
+const styles = StyleSheet.create({
+  failed: { paddingHorizontal: CARD_PADDING, paddingBottom: CARD_PADDING },
+});

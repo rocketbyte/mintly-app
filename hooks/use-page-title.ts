@@ -6,10 +6,10 @@ import { useTranslation, type TranslationKey } from '@/lib/i18n';
 const TITLES: Record<string, TranslationKey> = {
   '(auth)': 'auth.signIn',
   '(tabs)/transactions': 'nav.activity',
-  '(tabs)/budget': 'nav.plan',
+  '(tabs)/budget': 'spending.budget',
   '(tabs)/cards': 'nav.cards',
-  '(tabs)/chat': 'chat.title',
-  analysis: 'nav.analysis',
+  '(tabs)/chat': 'nav.assistant',
+  '(tabs)/analysis': 'nav.spending',
   'analysis/[id]': 'analysis.report',
   alerts: 'nav.alerts',
   'cards/[id]': 'cards.card',

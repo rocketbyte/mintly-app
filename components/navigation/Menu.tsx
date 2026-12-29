@@ -12,7 +12,7 @@ import { useTheme } from '@/lib/theme';
 import { useTranslation } from '@/lib/i18n';
 import { askToSignOut } from '@/lib/unsaved';
 import { useAppStore } from '@/store';
-import { DESTINATIONS } from './destinations';
+import { OTHER_PLACES } from './destinations';
 
 /** On a phone, everything that the bottom bar has no place for. */
 export function Menu({ visible, onClose }: { visible: boolean; onClose: () => void }) {
@@ -38,10 +38,10 @@ export function Menu({ visible, onClose }: { visible: boolean; onClose: () => vo
       )}
       {/* The rows bring their own space at the sides. */}
       <View style={{ marginHorizontal: -space.lg }}>
-        {DESTINATIONS.filter(({ tab }) => !tab).map(({ path, href, icon, label }, index) => (
+        {OTHER_PLACES.map(({ href, icon, label }, index) => (
           <ListRow
-            key={path}
-            title={path === '/alerts' && unread > 0 ? t('nav.alertsUnread', { count: unread }) : t(label)}
+            key={label}
+            title={label === 'nav.alerts' && unread > 0 ? t('nav.alertsUnread', { count: unread }) : t(label)}
             start={<Icon name={icon} tone="accent" />}
             href={href}
             divided={index > 0}

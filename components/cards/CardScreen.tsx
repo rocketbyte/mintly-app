@@ -110,7 +110,7 @@ function AmountDue({ card, onUpdate }: { card: CreditCard; onUpdate?: () => void
   const isDue = statement.remaining.total > 0;
 
   return (
-    <Card>
+    <Card mint>
       {statement.isOverdue && (
         <Notice kind="bad" title={t('cards.overdue')}>
           {t('cards.overdueBody', { amount: money(statement.remainingMinimum) })}
@@ -118,18 +118,22 @@ function AmountDue({ card, onUpdate }: { card: CreditCard; onUpdate?: () => void
       )}
       <View>
         <Text size="label" weight="medium" tone="dim" heading={2}>
-          {t(isDue ? 'cards.toPay' : 'cards.nothingDue')}
+          {!isDue
+            ? t('cards.nothingDue')
+            : statement.isOverdue
+              ? t('cards.toPay')
+              : t(statement.dueDate < today ? 'cards.wasDue' : 'cards.payBy', { date: dayLabel(statement.dueDate) })}
         </Text>
         {isDue ? (
           <>
             <Figure>{money(statement.remaining.total)}</Figure>
-            <Text weight="semibold">
-              {t(statement.dueDate < today ? 'cards.wasDue' : 'cards.due', { date: dayLabel(statement.dueDate) })}
-            </Text>
-            {expectedCharges.interest > 0 && (
-              <Text size="label" tone="dim">
-                {t('cards.interestIfUnpaid', { amount: money(expectedCharges.interest) })}
+            {statement.isOverdue && (
+              <Text weight="semibold">
+                {t(statement.dueDate < today ? 'cards.wasDue' : 'cards.payBy', { date: dayLabel(statement.dueDate) })}
               </Text>
+            )}
+            {expectedCharges.interest > 0 && (
+              <Text>{t('cards.interestIfUnpaid', { amount: money(expectedCharges.interest) })}</Text>
             )}
           </>
         ) : (
@@ -209,7 +213,7 @@ function ExpectedCharges({ card }: { card: CreditCard }) {
   return (
     <Card title={t('cards.charges.title')}>
       <View>
-        <Text size="title" weight="bold" figures>
+        <Text size="figure" weight="bold" figures>
           {money(total)}
         </Text>
         <Text size="label" tone="dim">

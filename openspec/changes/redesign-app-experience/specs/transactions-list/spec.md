@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Filters
-Activity MUST filter by period (including a custom range), income or expense, several categories, amount range, card, currency, every month and needing review, and sort by date or amount. Period, category, type and paid with MUST always be visible, in the same place and order, and each MUST say its current choice. Any other filter in use MUST be shown after them and be removable by itself. When the choice differs from the starting one, one action MUST return to it.
+Activity MUST filter by period (including a custom range), income or expense, several categories, amount range, card, currency, every month, recurring and needing review, and sort by date or amount. Period, category, type and paid with MUST always be visible, in the same place and order, and each MUST say its current choice. Any other filter in use MUST be shown after them and be removable by itself. When the choice differs from the starting one, one action MUST return to it. The search is not part of it: it has its own way to be emptied.
 
 #### Scenario: Combining filters
 - **When** the user chooses last month, expenses, two categories and at least 1,000
@@ -17,7 +17,12 @@ Activity MUST filter by period (including a custom range), income or expense, se
 #### Scenario: No matches
 - **Given** filters that match nothing
 - **When** the list loads
-- **Then** it says no transaction matches and offers to clear the filters
+- **Then** it says no transaction matches and offers to clear the filters and the search
+
+#### Scenario: Nothing yet this month
+- **Given** the starting choice, and no transaction this month
+- **When** the list loads
+- **Then** it says that there are none this month, and offers to add one or to see all of them
 
 ## ADDED Requirements
 

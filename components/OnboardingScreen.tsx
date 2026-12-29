@@ -20,9 +20,9 @@ interface Step {
 const STEPS: Step[] = [
   { icon: 'leaf', title: 'onboarding.step1Title', body: 'onboarding.step1Sub' },
   { icon: 'mail', title: 'onboarding.step2Title', body: 'onboarding.step2Sub', Action: LinkMail },
-  { icon: 'housing', title: 'onboarding.sendersTitle', body: 'onboarding.sendersSub', Action: AddSenders },
+  { icon: 'bank', title: 'onboarding.sendersTitle', body: 'onboarding.sendersSub', Action: AddSenders },
   { icon: 'leaf', title: 'onboarding.step3Title', body: 'onboarding.step3Sub' },
-  { icon: 'chart', title: 'onboarding.step4Title', body: 'onboarding.step4Sub' },
+  { icon: 'spending', title: 'onboarding.step4Title', body: 'onboarding.step4Sub' },
 ];
 
 /** The first minutes with Kualtico: what it does, and what it needs to start. */
@@ -54,7 +54,7 @@ export function OnboardingScreen() {
         </View>
       }
     >
-      {icon === 'leaf' ? <Logo size={40} /> : <Icon name={icon} size={40} tone="accent" />}
+      {icon === 'leaf' ? <Logo size={40} /> : <Icon name={icon} size={40} tone="accent" soft />}
       <Text size="figure" weight="bold" heading={1}>
         {t(title)}
       </Text>

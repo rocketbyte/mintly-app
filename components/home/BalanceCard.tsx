@@ -1,34 +1,27 @@
 import { StyleSheet, View } from 'react-native';
-import { Card, Figure, Stat, Text } from '@/components/primitives';
+import { Card, Stat, Text } from '@/components/primitives';
 import { space } from '@/constants/theme';
 import { useMoney } from '@/hooks/use-money';
 import { balanceLines } from '@/lib/dashboard-figures';
 import { useTranslation } from '@/lib/i18n';
 import type { Loaded } from './SpentCard';
 
-/** What is left, or how much over, and the income it comes from. What was spent stands above, and is not said again. */
+/** The income and what is left, or how much over, in one line. What was spent stands above, and is not said again. */
 export function BalanceCard({ summary, figures: { balance, cardCosts } }: Loaded) {
   const { t } = useTranslation();
   const money = useMoney();
-  const [lead, ...others] = balanceLines(summary, balance);
-  if (!lead) return null;
+  const lines = balanceLines(summary, balance);
+  if (lines.length === 0) return null;
+  const inOrder = [...lines.filter(({ label }) => label === 'income'), ...lines.filter(({ label }) => label !== 'income')];
 
   return (
     <Card>
-      <View>
-        <Text size="label" weight="medium" tone="dim" heading={2}>
-          {t(`dashboard.${lead.label}`)}
-        </Text>
-        <Figure size="figure">{money(lead.amount)}</Figure>
+      <View style={styles.flow}>
+        {inOrder.map(({ label, amount }) => (
+          <Stat key={label} label={t(`dashboard.${label}`)} value={money(amount)} />
+        ))}
       </View>
-      {others.length > 0 && (
-        <View style={styles.flow}>
-          {others.map(({ label, amount }) => (
-            <Stat key={label} label={t(`dashboard.${label}`)} value={money(amount)} />
-          ))}
-        </View>
-      )}
-      {lead.label === balance.label && cardCosts > 0 && (
+      {lines[0].label === balance.label && cardCosts > 0 && (
         <Text size="label" tone="dim">
           {t('dashboard.cardCosts', { amount: money(cardCosts) })}
         </Text>
@@ -38,5 +31,5 @@ export function BalanceCard({ summary, figures: { balance, cardCosts } }: Loaded
 }
 
 const styles = StyleSheet.create({
-  flow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl, rowGap: space.sm },
+  flow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg, rowGap: space.sm },
 });

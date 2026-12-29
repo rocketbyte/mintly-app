@@ -40,12 +40,12 @@ export interface Clock {
   now: () => Date;
 }
 
-export const emptyForm = (currency: string, today: Day): TransactionForm => ({
-  kind: 'expense',
+export const emptyForm = (currency: string, today: Day, kind: 'expense' | 'income' = 'expense'): TransactionForm => ({
+  kind,
   amount: null,
   currency,
   merchant: '',
-  category: 'other',
+  category: kind === 'income' ? 'income' : 'other',
   day: today,
   cardId: null,
   note: '',

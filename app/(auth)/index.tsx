@@ -25,7 +25,7 @@ function Brand() {
   return (
     <View style={styles.brand}>
       <Logo />
-      <Text size="title" weight="bold">
+      <Text size="figure" weight="bold">
         Kualtico
       </Text>
     </View>

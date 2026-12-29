@@ -14,7 +14,7 @@ Mintly is the user-facing client for the [MyWallet](../../mywallet/) backend: a 
 - **Networking:** Custom `apiClient` over `fetch` for REST + `XMLHttpRequest` for SSE streaming
 - **AI streaming:** SSE consumed from `POST /api/chat`
 - **Styling:** StyleSheet objects; light/dark theme tokens in `constants/`
-- **Fonts:** Inter + JetBrains Mono via `@expo-google-fonts/*`
+- **Fonts:** Figtree via `@expo-google-fonts/figtree`
 - **SVG:** `react-native-svg`
 - **Build:** EAS Build (`eas.json`) for native; Firebase Hosting (`firebase.json`) for web
 - **Package manager:** Yarn 1.x

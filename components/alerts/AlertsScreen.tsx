@@ -11,7 +11,7 @@ import { useTranslation } from '@/lib/i18n';
 import { dayIn } from '@/lib/period';
 import type { Alert, AlertKind } from '@/types';
 
-const ICONS: Record<AlertKind, IconName> = { over: 'warning', large: 'arrowUp', low: 'wallet', tip: 'leaf' };
+const ICONS: Record<AlertKind, IconName> = { over: 'warning', large: 'amount', low: 'spending', tip: 'leaf' };
 
 /** What Kualtico noticed, newest first. Each one opens what it is about. */
 export function AlertsScreen() {

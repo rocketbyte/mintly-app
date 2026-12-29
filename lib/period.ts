@@ -17,6 +17,7 @@ const toUtc = (day: Day) => Date.parse(`${day}T00:00:00Z`);
 const fromUtc = (ms: number): Day => new Date(ms).toISOString().slice(0, 10);
 
 export const addDays = (day: Day, count: number): Day => fromUtc(toUtc(day) + count * DAY_MS);
+export const daysBetween = (from: Day, to: Day): number => Math.round((toUtc(to) - toUtc(from)) / DAY_MS);
 export const monthOf = (day: Day): string => day.slice(0, 7);
 
 export function isDay(value: unknown): value is Day {
@@ -90,10 +91,10 @@ export function getThisWeekPeriod(today: Day): DatePeriod {
 }
 
 const PRESETS = {
-  thisWeek: getThisWeekPeriod,
-  last7: (today: Day) => getLastNDaysPeriod(7, today),
   thisMonth: getCurrentMonthPeriod,
   lastMonth: getLastMonthPeriod,
+  thisWeek: getThisWeekPeriod,
+  last7: (today: Day) => getLastNDaysPeriod(7, today),
   last30: (today: Day) => getLastNDaysPeriod(30, today),
   last90: (today: Day) => getLastNDaysPeriod(90, today),
   thisQuarter: (today: Day) => ({ startDate: firstOfMonth(today, -((Number(today.slice(5, 7)) - 1) % 3)), endDate: today }),
@@ -131,9 +132,6 @@ export function formatLongDay(value: Day, language: Language, today: Day): strin
   const isThisYear = value.slice(0, 4) === today.slice(0, 4);
   return day(value, language, { weekday: 'long', month: 'long', day: 'numeric', ...(!isThisYear && { year: 'numeric' }) });
 }
-
-/** `Wednesday`. */
-export const weekdayName = (value: Day, language: Language): string => day(value, language, { weekday: 'long' });
 
 /** `December 2026`. */
 export const formatMonth = (value: Day, language: Language): string =>

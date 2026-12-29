@@ -28,7 +28,7 @@ export function ReportScreen() {
       ) : isMissing ? (
         <EmptyState
           title={t('analysis.notFound')}
-          actions={<Button label={t('home.seeAnalysis')} onPress={() => router.replace('/analysis')} />}
+          actions={<Button label={t('home.seeSpending')} onPress={() => router.replace('/analysis')} />}
         >
           {t('analysis.notFoundBody')}
         </EmptyState>
@@ -78,7 +78,7 @@ function Report({ report }: { report: TransactionAnalysis }) {
       )}
       <Card title={t('analysis.inputs')}>
         <View style={styles.stats}>
-          <Stat label={t('nav.transactions')} value={String(inputs.transactionCount)} />
+          <Stat label={t('analysis.transactions')} value={String(inputs.transactionCount)} />
           <Stat label={t('dashboard.income')} value={money(inputs.totals.income, { currency })} />
           <Stat label={t('dashboard.expenses')} value={money(inputs.totals.expenses, { currency })} />
           {budget && <Stat label={t('analysis.budget')} value={money(budget.totalBudget, { currency })} />}

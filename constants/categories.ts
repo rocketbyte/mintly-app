@@ -1,4 +1,5 @@
 import type { IconName } from '@/components/icons';
+import type { Theme } from '@/constants/theme';
 
 export type CategoryKey =
   | 'food'
@@ -21,7 +22,8 @@ export interface Category {
   key: CategoryKey;
   label: string;
   color: string;
-  tint: string;
+  /** Its colour in the dark theme, when the usual one is too dull there. */
+  dark?: string;
   icon: IconName;
 }
 
@@ -31,22 +33,43 @@ export interface Category {
  * are presentation only; the `key` is the stored/contract value.
  */
 export const CATEGORIES: Record<CategoryKey, Category> = {
-  food:          { key: 'food',          label: 'Food & Dining',     color: '#E1704F', tint: '#FBE9E2', icon: 'food' },
-  groceries:     { key: 'groceries',     label: 'Groceries',         color: '#5FA352', tint: '#E9F3E3', icon: 'groceries' },
-  transport:     { key: 'transport',     label: 'Transport',         color: '#4E85DB', tint: '#E7EDFB', icon: 'transport' },
-  travel:        { key: 'travel',        label: 'Travel',            color: '#2EA8C9', tint: '#E1F3F8', icon: 'travel' },
-  shopping:      { key: 'shopping',      label: 'Shopping',          color: '#DB6890', tint: '#FAE8EE', icon: 'shopping' },
-  bills:         { key: 'bills',         label: 'Bills & Utilities', color: '#3D9E96', tint: '#E1F2F0', icon: 'bills' },
-  housing:       { key: 'housing',       label: 'Housing & Rent',    color: '#D08A3E', tint: '#F9EDDE', icon: 'housing' },
-  health:        { key: 'health',        label: 'Health',            color: '#D95861', tint: '#FAE5E6', icon: 'health' },
-  entertainment: { key: 'entertainment', label: 'Entertainment',     color: '#9E5FD0', tint: '#F1E9FA', icon: 'entertainment' },
-  subscriptions: { key: 'subscriptions', label: 'Subscriptions',     color: '#7A74D9', tint: '#EBEAF9', icon: 'repeat' },
-  education:     { key: 'education',     label: 'Education',         color: '#B7952E', tint: '#F6EFDA', icon: 'education' },
-  personal:      { key: 'personal',      label: 'Personal',          color: '#BD6BB4', tint: '#F7E9F5', icon: 'person' },
-  income:        { key: 'income',        label: 'Income',            color: '#1FA05C', tint: '#E2F4E9', icon: 'income' },
-  transfer:      { key: 'transfer',      label: 'Transfer',          color: '#7C93A8', tint: '#EAEFF3', icon: 'transfer' },
-  other:         { key: 'other',         label: 'Other',             color: '#8C948E', tint: '#EDEFEE', icon: 'other' },
+  food:          { key: 'food',          label: 'Food & Dining',     color: '#EF7433', icon: 'food' },
+  groceries:     { key: 'groceries',     label: 'Groceries',         color: '#3E9B45', dark: '#4DAF58', icon: 'groceries' },
+  transport:     { key: 'transport',     label: 'Transport',         color: '#3A82E4', dark: '#5B9AF0', icon: 'transport' },
+  travel:        { key: 'travel',        label: 'Travel',            color: '#58B7E8', icon: 'travel' },
+  shopping:      { key: 'shopping',      label: 'Shopping',          color: '#EC74A6', icon: 'shopping' },
+  bills:         { key: 'bills',         label: 'Bills & Utilities', color: '#12B5A2', icon: 'bills' },
+  housing:       { key: 'housing',       label: 'Housing & Rent',    color: '#E9A21B', icon: 'housing' },
+  health:        { key: 'health',        label: 'Health',            color: '#E0484E', dark: '#EB6A6E', icon: 'health' },
+  entertainment: { key: 'entertainment', label: 'Entertainment',     color: '#B04FC4', dark: '#C274D4', icon: 'entertainment' },
+  subscriptions: { key: 'subscriptions', label: 'Subscriptions',     color: '#6F55E0', dark: '#9384F0', icon: 'repeat' },
+  education:     { key: 'education',     label: 'Education',         color: '#8A6A3A', dark: '#B08D57', icon: 'education' },
+  personal:      { key: 'personal',      label: 'Personal',          color: '#C99A86', icon: 'person' },
+  income:        { key: 'income',        label: 'Income',            color: '#17794A', dark: '#55C98A', icon: 'income' },
+  transfer:      { key: 'transfer',      label: 'Transfer',          color: '#7C93A8', icon: 'transfer' },
+  other:         { key: 'other',         label: 'Other',             color: '#8C948E', icon: 'other' },
 };
+
+/** The colour `part` of the way from one `#RRGGBB` to another. */
+function mix(from: string, to: string, part: number): string {
+  const channel = (at: number) => {
+    const [a, b] = [from, to].map((color) => parseInt(color.slice(at, at + 2), 16));
+    return Math.round(a + (b - a) * part).toString(16).padStart(2, '0');
+  };
+  return `#${channel(1)}${channel(3)}${channel(5)}`;
+}
+
+/** For bars and slices with the name beside them. Never for text: some are too light for it. */
+export const categoryColor = (raw: string, theme: Theme): string => {
+  const { color, dark } = resolveCategory(raw);
+  return (theme.dark && dark) || color;
+};
+
+/** A tile made of one colour: the colour itself, softly, and an icon that stands out from it. */
+export const tileColors = (color: string, theme: Theme) => ({
+  background: mix(theme.card, color, theme.dark ? 0.2 : 0.14),
+  icon: theme.dark ? mix(color, '#FFFFFF', 0.2) : mix(color, theme.ink, 0.26),
+});
 
 export const CATEGORY_LIST = Object.values(CATEGORIES);
 

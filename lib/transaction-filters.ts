@@ -65,26 +65,41 @@ export function toTransactionQuery(filters: TransactionFilters, today: Day): Tra
   };
 }
 
-/** What each kind of chip stands for, and the values that take it away. */
-const CHIPS = {
-  period: { isActive: (f) => f.period !== 'all', cleared: { period: 'all', from: null, to: null } },
-  type: { isActive: (f) => f.type !== null, cleared: { type: null } },
-  categories: { isActive: (f) => f.categories.length > 0, cleared: { categories: [] } },
-  amount: { isActive: (f) => f.minAmount !== null || f.maxAmount !== null, cleared: { minAmount: null, maxAmount: null } },
-  card: { isActive: (f) => f.creditCardId !== null, cleared: { creditCardId: null } },
-  currency: { isActive: (f) => f.currency !== null, cleared: { currency: null } },
-  needsReview: { isActive: (f) => f.needsReview, cleared: { needsReview: false } },
-  isFixedExpense: { isActive: (f) => f.isFixedExpense, cleared: { isFixedExpense: false } },
-  isRecurrent: { isActive: (f) => f.isRecurrent, cleared: { isRecurrent: false } },
-} satisfies Record<string, { isActive: (filters: TransactionFilters) => boolean; cleared: Partial<TransactionFilters> }>;
+/** The filters that always have a place in the bar, in this order. */
+export const MAIN_FILTERS = ['period', 'categories', 'type', 'card'] as const;
+/** The others, which show in the bar only while they are in use. */
+export const OTHER_FILTERS = ['amount', 'isFixedExpense', 'isRecurrent', 'needsReview', 'currency'] as const;
 
-export type FilterChip = keyof typeof CHIPS;
+export type FilterName = (typeof MAIN_FILTERS)[number] | (typeof OTHER_FILTERS)[number];
 
-export const activeChips = (filters: TransactionFilters): FilterChip[] =>
-  (Object.keys(CHIPS) as FilterChip[]).filter((chip) => CHIPS[chip].isActive(filters));
+/** The values that each filter is made of. */
+const PARTS: Record<FilterName, (keyof TransactionFilters)[]> = {
+  period: ['period', 'from', 'to'],
+  categories: ['categories'],
+  type: ['type'],
+  card: ['creditCardId'],
+  amount: ['minAmount', 'maxAmount'],
+  isFixedExpense: ['isFixedExpense'],
+  isRecurrent: ['isRecurrent'],
+  needsReview: ['needsReview'],
+  currency: ['currency'],
+};
 
-/** The change that removes a chip. */
-export const clearedChip = (chip: FilterChip): Partial<TransactionFilters> => CHIPS[chip].cleared;
+/** The change that puts a filter back to where it starts. */
+export const cleared = (name: FilterName): Partial<TransactionFilters> =>
+  Object.fromEntries(PARTS[name].map((part) => [part, DEFAULT_TRANSACTION_FILTERS[part]]));
+
+const differs = (filters: TransactionFilters, part: keyof TransactionFilters) =>
+  part === 'categories' ? filters.categories.length > 0 : filters[part] !== DEFAULT_TRANSACTION_FILTERS[part];
+
+/** Whether a filter is not as it starts. */
+export const isInUse = (filters: TransactionFilters, name: FilterName): boolean =>
+  // Dates that were chosen once stay beside a named period, without a say in it.
+  name === 'period' ? differs(filters, 'period') : PARTS[name].some((part) => differs(filters, part));
+
+/** Whether there is something to clear: a filter or the order. The search has a way of its own. */
+export const isChanged = (filters: TransactionFilters): boolean =>
+  differs(filters, 'sort') || [...MAIN_FILTERS, ...OTHER_FILTERS].some((name) => isInUse(filters, name));
 
 /** Reads saved filters, replacing anything missing or malformed with its default. */
 export function parseTransactionFilters(value: unknown): TransactionFilters {

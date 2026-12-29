@@ -57,8 +57,9 @@ test('every es string keeps the same placeholders as its en source', () => {
 test('no translated value is left identical-by-accident for a known-translated key', () => {
   // Spot-check a few keys that MUST differ between languages — catches an es
   // catalog that was copy-pasted from en without translating.
-  const mustDiffer = ['plan.signOut', 'nav.dashboard', 'dashboard.expenses', 'auth.signIn'];
+  const mustDiffer = ['nav.signOut', 'nav.home', 'dashboard.expenses', 'auth.signIn'];
   for (const key of mustDiffer) {
+    assert.ok(flatEn[key], `"${key}" does not exist`);
     assert.notEqual(flatEs[key], flatEn[key], `expected "${key}" to be translated`);
   }
 });

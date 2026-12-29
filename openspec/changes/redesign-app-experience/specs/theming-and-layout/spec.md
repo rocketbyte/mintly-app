@@ -18,6 +18,10 @@ Mobile platforms, and the web below 1024 px, MUST use a bottom bar with Home, Ac
 ### Requirement: Web navigation = sidebar
 From 1024 px the web MUST replace the bottom bar with a left sidebar that has the same five places, with the same names, icons and order, and Alerts and Settings at its end. The current place MUST be marked, and not only by colour.
 
+#### Scenario: Web user is on /transactions
+- **When** the sidebar is shown
+- **Then** Activity is highlighted, and no other place is
+
 #### Scenario: Web user is on the budget
 - **Given** the budget is open
 - **When** the sidebar is shown

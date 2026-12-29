@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
-import { AmountField, Button, Card, checkWithSpace, Notice, Text } from '@/components/primitives';
+import { AmountField, Button, Card, Notice, Text } from '@/components/primitives';
+import { checkWithSpace } from '@/components/primitives/Choice';
 import { radius, space, TOUCH } from '@/constants/theme';
 import { useCreditCards, usePaymentPreview } from '@/hooks/use-credit-cards';
 import { useDayLabel } from '@/hooks/use-day-label';
@@ -14,7 +15,7 @@ import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 import { TransactionSource, type CreditCard, type PaymentPreview } from '@/types';
 
-type PaymentChoice = 'full' | 'minimum' | 'other';
+type Choice = 'full' | 'minimum' | 'other';
 
 interface PaymentPlannerProps {
   card: CreditCard;
@@ -22,13 +23,24 @@ interface PaymentPlannerProps {
   canRecord: boolean;
 }
 
+/** The choice as a block of the card's page. */
+export function PaymentPlanner(props: PaymentPlannerProps) {
+  const { t } = useTranslation();
+  if (!paymentOptions(props.card.status).canPay) return null;
+  return (
+    <Card title={t('cards.choosePayment')}>
+      <PaymentChoice {...props} />
+    </Card>
+  );
+}
+
 /** Choose how much to pay and see, before paying, what that money does. */
-export function PaymentPlanner({ card, canRecord }: PaymentPlannerProps) {
+export function PaymentChoice({ card, canRecord }: PaymentPlannerProps) {
   const { t } = useTranslation();
   const money = useMoney();
   const { currency } = useWalletSettings();
   const options = paymentOptions(card.status);
-  const [picked, setPicked] = useState<PaymentChoice>('full');
+  const [picked, setPicked] = useState<Choice>('full');
   const [typed, setTyped] = useState<number | null>(null);
   const record = useCreateTransaction();
   const isRecording = useRef(false);
@@ -45,9 +57,7 @@ export function PaymentPlanner({ card, canRecord }: PaymentPlannerProps) {
   const preview = usePaymentPreview(card.id, previewAmount);
   const isCurrent = !preview.isPlaceholderData && previewAmount === amount;
 
-  if (!options.canPay) return null;
-
-  const choose = (next: PaymentChoice) => {
+  const choose = (next: Choice) => {
     setPicked(next);
     record.reset();
   };
@@ -80,7 +90,7 @@ export function PaymentPlanner({ card, canRecord }: PaymentPlannerProps) {
   };
 
   return (
-    <Card title={t('cards.choosePayment')}>
+    <View style={styles.choice}>
       <View role="radiogroup" aria-label={t('cards.choosePayment')} style={styles.options}>
         {options.full !== null && (
           <>
@@ -148,7 +158,7 @@ export function PaymentPlanner({ card, canRecord }: PaymentPlannerProps) {
       <Text size="label" tone="dim">
         {canRecord ? `${t('cards.recordHelp')} ${t('cards.payingIsNotSpending')}` : t('cards.payingIsNotSpending')}
       </Text>
-    </Card>
+    </View>
   );
 }
 
@@ -213,6 +223,7 @@ function Effect({ card, preview }: { card: CreditCard; preview: PaymentPreview }
 }
 
 const styles = StyleSheet.create({
+  choice: { gap: space.md },
   options: { gap: space.sm },
   option: {
     flexDirection: 'row',
