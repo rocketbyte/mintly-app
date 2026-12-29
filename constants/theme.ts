@@ -1,24 +1,91 @@
-import { Colors } from './colors';
+/** The only place where colours, spaces, text sizes and durations are written down. */
+import { Platform } from 'react-native';
 
-export const useThemeColors = (dark: boolean) => ({
-  bg:     dark ? Colors.backgroundDark : Colors.background,
-  card:   dark ? Colors.cardDark       : Colors.card,
-  ink:    dark ? Colors.inkDark        : Colors.ink,
-  dim:    dark ? Colors.mutedDark      : Colors.muted,
-  hair:   dark ? Colors.hairDark       : Colors.hair,
-  field:  dark ? Colors.fieldDark      : Colors.field,
-  track:  dark ? Colors.trackDark      : Colors.track,
-  accent: Colors.accent,
-  accentTint: dark ? Colors.accentTintDark : Colors.accentTint,
-  pos:    Colors.pos,
-  neg:    Colors.neg,
-  negBg:  dark ? Colors.negTintDark     : Colors.negTint,
-  warn:   Colors.warning,
-  warnBg: dark ? Colors.warningTintDark : Colors.warningTint,
-  info:   Colors.info,
-  aiBg:   dark ? Colors.aiBgDark       : Colors.aiBg,
-  aiBorder: dark ? Colors.aiBorderDark : Colors.aiBorder,
-  dark,
-});
+const light = {
+  bg: '#F6F8F7',
+  card: '#FFFFFF',
+  field: '#EDF2EF',
+  track: '#E2E9E5',
+  hair: 'rgba(18,38,30,0.10)',
+  /** Edge of an input or an outlined control: 3:1 against what is around it. */
+  edge: '#7D8D85',
 
-export type Theme = ReturnType<typeof useThemeColors>;
+  ink: '#12261E',
+  dim: '#5A6A62',
+  accent: '#0B7956',
+  pos: '#187A46',
+  neg: '#C23339',
+  warn: '#94610A',
+  info: '#3268BD',
+
+  accentTint: '#DFF2E9',
+  negBg: '#FAE7E8',
+  warnBg: '#F8EFDB',
+  infoBg: '#E7EFFB',
+};
+
+const dark: typeof light = {
+  bg: '#0B1210',
+  card: '#151C19',
+  field: '#1C2521',
+  track: '#2C3632',
+  hair: 'rgba(234,242,238,0.12)',
+  edge: '#71807A',
+
+  ink: '#EAF2EE',
+  dim: '#8B9C93',
+  accent: '#3FBF8F',
+  pos: '#1FA05C',
+  neg: '#DB6C71',
+  warn: '#C07E0D',
+  info: '#5F8FD9',
+
+  accentTint: '#10261E',
+  negBg: '#261314',
+  warnBg: '#1F190C',
+  infoBg: '#111B2B',
+};
+
+/** The same in both themes. No text goes on these except `onAccent` on the first two. */
+const fixed = {
+  accentFill: '#0B7956',
+  dangerFill: '#C23339',
+  onAccent: '#FFFFFF',
+  posFill: '#1FA05C',
+  negFill: '#D25459',
+  warnFill: '#C07E0D',
+  backdrop: 'rgba(0,0,0,0.45)',
+  shadow: '#0B1210',
+};
+
+export const lightTheme = { ...light, ...fixed, dark: false };
+export const darkTheme: Theme = { ...dark, ...fixed, dark: true };
+
+export type Theme = typeof lightTheme;
+/** Colours text can have. */
+export type Tone = 'ink' | 'dim' | 'accent' | 'pos' | 'neg' | 'warn' | 'info' | 'onAccent';
+
+export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
+export const radius = { control: 12, card: 20, full: 999 } as const;
+
+/** Browsers apply the reader's own text size to `rem` only; phones scale plain numbers themselves. */
+const text = (size: number): number => (Platform.OS === 'web' ? (`${size / 16}rem` as unknown as number) : size);
+const textStyle = (size: number, lineHeight: number) => ({ fontSize: text(size), lineHeight: text(lineHeight) });
+
+export const textSize = {
+  caption: textStyle(12, 16),
+  label: textStyle(14, 20),
+  body: textStyle(16, 24),
+  title: textStyle(20, 28),
+  figure: textStyle(28, 36),
+  hero: textStyle(36, 44),
+} as const;
+export type TextSize = keyof typeof textSize;
+
+export const font = { regular: 'Inter', medium: 'InterMedium', semibold: 'InterSemiBold', bold: 'InterBold' } as const;
+export const motion = { fast: 150, normal: 200, slow: 250 } as const;
+
+/** Smallest side of anything that can be tapped. */
+export const TOUCH = 44;
+/** Widest that text and forms get on a large screen. */
+export const PAGE_WIDTH = 720;

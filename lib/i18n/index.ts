@@ -33,4 +33,4 @@ export {
   isLanguage,
   resolveDeviceLanguage,
 } from './languages';
-export { useTranslation, useMonthName, useCategoryLabel } from './useTranslation';
+export { useTranslation, useCategoryLabel } from './useTranslation';

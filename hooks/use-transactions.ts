@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import {
   useInfiniteQuery,
   useMutation,
@@ -10,18 +11,17 @@ import {
 import {
   createTransaction,
   deleteTransaction,
-  getSupportedCategories,
+  getTransaction,
   getTransactions,
   updateTransaction,
   type TransactionPage,
   type TransactionQuery,
 } from '@/services';
-import { CATEGORY_LIST } from '@/constants/categories';
-import { dashboardKeys, txKeys } from '@/lib/query-keys';
+import { insightsKeys, txKeys } from '@/lib/query-keys';
 import { invalidateTransactionDependents } from '@/lib/invalidate-transactions';
 import { useSessionReady } from '@/hooks/use-me';
 import type {
-  SupportedCategory,
+  InsightsSummary,
   Transaction,
   TransactionDraft,
   TransactionUpdate,
@@ -29,57 +29,57 @@ import type {
 
 const PAGE_SIZE = 50;
 
-/** Local canonical taxonomy, served until the backend list resolves (and as fallback). */
-const FALLBACK_CATEGORIES: SupportedCategory[] = CATEGORY_LIST.map((c) => ({
-  key: c.key,
-  label: c.label,
-}));
-
 /**
  * The transactions list as an infinite query, filtered server-side. The active
  * filters (category, search, startDate, endDate) are part of the query key, so
  * changing a filter starts a fresh paginated query that fetches only matching
  * rows — the client no longer over-fetches pages to filter them in memory.
  */
-export function useTransactions(filters: TransactionQuery = {}) {
+export function useTransactions(filters: TransactionQuery = {}, { enabled = true } = {}) {
   const ready = useSessionReady();
   const query = useInfiniteQuery<TransactionPage>({
     queryKey: txKeys.list(filters),
-    queryFn: ({ pageParam }) =>
-      getTransactions({ ...filters, limit: PAGE_SIZE, offset: pageParam as number }),
+    queryFn: ({ pageParam, signal }) =>
+      getTransactions({ ...filters, limit: PAGE_SIZE, offset: pageParam as number }, { signal }),
     initialPageParam: 0,
     getNextPageParam: (lastPage, allPages) => {
       const loaded = allPages.reduce((n, p) => n + p.transactions.length, 0);
       return loaded < lastPage.total ? loaded : undefined;
     },
-    enabled: ready,
-    staleTime: 30_000,
-    // Keep showing the prior results while a changed filter / debounced search
-    // refetches, so the list doesn't flash empty between filter changes.
+    enabled: ready && enabled,
+    // The previous results stay, marked as such, while a changed filter loads.
     placeholderData: keepPreviousData,
   });
 
-  const transactions = query.data?.pages.flatMap((p) => p.transactions) ?? [];
-  return { ...query, transactions };
+  const pages = query.data?.pages;
+  const transactions = useMemo(() => pages?.flatMap((p) => p.transactions) ?? [], [pages]);
+  return { ...query, transactions, total: pages?.[0].total ?? 0, totals: pages?.[0].totals ?? null };
 }
 
-/** Supported categories from the backend, with the local canonical list as fallback. */
-export function useSupportedCategories(): SupportedCategory[] {
+/** One transaction, taken from a loaded list when it is there. */
+export function useTransaction(id: string | null) {
   const ready = useSessionReady();
-  const { data } = useQuery<SupportedCategory[]>({
-    queryKey: txKeys.categories(),
-    queryFn: getSupportedCategories,
-    enabled: ready,
-    staleTime: 60 * 60_000,
+  const qc = useQueryClient();
+  return useQuery<Transaction>({
+    queryKey: txKeys.detail(id ?? ''),
+    queryFn: ({ signal }) => getTransaction(id!, { signal }),
+    enabled: ready && id !== null,
+    placeholderData: () =>
+      [
+        ...qc
+          .getQueriesData<InfiniteData<TransactionPage>>({ queryKey: txKeys.lists() })
+          .flatMap(([, data]) => data?.pages.flatMap((p) => p.transactions) ?? []),
+        ...qc.getQueriesData<InsightsSummary>({ queryKey: insightsKeys.all }).flatMap(([, data]) => data?.recent ?? []),
+      ].find((tx) => tx.id === id),
   });
-  return data && data.length > 0 ? data : FALLBACK_CATEGORIES;
 }
 
 export function useCreateTransaction() {
   const qc = useQueryClient();
   return useMutation<Transaction, Error, TransactionDraft>({
     mutationFn: (draft) => createTransaction(draft),
-    onSuccess: () => invalidateTransactionDependents(qc),
+    // Also without an answer: it may have been saved, and the lists have to show it.
+    onSettled: () => invalidateTransactionDependents(qc),
   });
 }
 
@@ -87,9 +87,17 @@ export function useUpdateTransaction() {
   const qc = useQueryClient();
   return useMutation<Transaction, Error, { id: string; patch: TransactionUpdate }, OptimisticCtx>({
     mutationFn: ({ id, patch }) => updateTransaction(id, patch),
-    onMutate: ({ id, patch }) =>
-      mutateOptimistically(qc, (tx) => (tx.id === id ? applyPatch(tx, patch) : tx)),
-    onError: (_e, _v, ctx) => rollback(qc, ctx),
+    onMutate: async ({ id, patch }) => {
+      const context = await mutateOptimistically(qc, (tx) => (tx.id === id ? applyPatch(tx, patch) : tx));
+      const detail = qc.getQueryData<Transaction>(txKeys.detail(id));
+      if (detail) qc.setQueryData<Transaction>(txKeys.detail(id), applyPatch(detail, patch));
+      return { ...context, detail };
+    },
+    onError: (_e, { id }, ctx) => {
+      rollback(qc, ctx);
+      if (ctx?.detail) qc.setQueryData<Transaction>(txKeys.detail(id), ctx.detail);
+    },
+    onSuccess: (saved, { id }) => qc.setQueryData<Transaction>(txKeys.detail(id), saved),
     onSettled: () => invalidateTransactionDependents(qc),
   });
 }
@@ -100,6 +108,8 @@ export function useDeleteTransaction() {
     mutationFn: (id) => deleteTransaction(id),
     onMutate: (id) => mutateOptimistically(qc, (tx) => (tx.id === id ? null : tx)),
     onError: (_e, _v, ctx) => rollback(qc, ctx),
+    // Otherwise the sheet still showing it would ask for it once more.
+    onSuccess: (_result, id) => qc.removeQueries({ queryKey: txKeys.detail(id) }),
     onSettled: () => invalidateTransactionDependents(qc),
   });
 }
@@ -108,40 +118,33 @@ export function useDeleteTransaction() {
 
 interface OptimisticCtx {
   lists: [readonly unknown[], unknown][];
-  dashboards: [readonly unknown[], unknown][];
+  /** The open transaction, when it was loaded by itself. */
+  detail?: Transaction;
 }
 
 /**
  * Applies a per-transaction transform (returning `null` removes the row) to
- * every cached transactions list and dashboard array, snapshotting the prior
- * data for rollback. Used by both update and delete so the list, the dashboard
- * recent list, and balances stay coherent before the server confirms.
+ * every cached transactions list, keeping the prior data for rollback. The row
+ * changes before the server confirms; the totals follow its answer.
  */
 async function mutateOptimistically(
   qc: QueryClient,
   transform: (tx: Transaction) => Transaction | null,
 ): Promise<OptimisticCtx> {
   await qc.cancelQueries({ queryKey: txKeys.all });
-  await qc.cancelQueries({ queryKey: dashboardKeys.all });
 
   const lists = qc.getQueriesData({ queryKey: txKeys.lists() });
-  const dashboards = qc.getQueriesData({ queryKey: dashboardKeys.all });
 
   qc.setQueriesData<InfiniteData<TransactionPage>>(
     { queryKey: txKeys.lists() },
     (data) => (data ? transformInfinite(data, transform) : data),
   );
-  qc.setQueriesData<Transaction[]>(
-    { queryKey: dashboardKeys.all },
-    (arr) => (Array.isArray(arr) ? transformArray(arr, transform) : arr),
-  );
 
-  return { lists, dashboards };
+  return { lists };
 }
 
 function rollback(qc: QueryClient, ctx?: OptimisticCtx) {
   ctx?.lists.forEach(([key, data]) => qc.setQueryData(key, data));
-  ctx?.dashboards.forEach(([key, data]) => qc.setQueryData(key, data));
 }
 
 function transformInfinite(
@@ -175,10 +178,11 @@ function transformArray(
  * row's sign/colour flip immediately.
  */
 function applyPatch(tx: Transaction, patch: TransactionUpdate): Transaction {
-  const next: Transaction = { ...tx };
+  const next: Transaction = { ...tx, needsReview: false };
   if (patch.category !== undefined) next.category = patch.category;
   if (patch.note !== undefined) next.note = patch.note;
   if (patch.merchant !== undefined) next.merchant = patch.merchant;
+  if (patch.currency !== undefined) next.currency = patch.currency;
   if (patch.isFixedExpense !== undefined) next.isFixedExpense = patch.isFixedExpense;
   if (patch.isRecurrent !== undefined) next.isRecurrent = patch.isRecurrent;
   if (patch.creditCardId !== undefined) next.creditCardId = patch.creditCardId ?? undefined;

@@ -23,7 +23,7 @@ Periods, day groups and "today" MUST use the wallet's timezone, and their names 
 - **Then** the purchase is there, under November 30
 
 ### Requirement: Quick to open
-Opening Home with a saved session MUST need at most three data requests after the profile and wallets are loaded, and returning to it within a minute MUST need none. The entry script MUST NOT exceed the size saved in the repository.
+Opening Home on a phone with a saved session MUST need at most three data requests after the profile and wallets are loaded; a block far below the screen MAY load when it comes near; and returning to Home within a minute MUST need none. The entry script MUST NOT exceed the size saved in the repository.
 
 #### Scenario: Request count
 - **Given** the exported app, a fake API and a saved session
@@ -39,11 +39,21 @@ Activity MUST draw only the rows near the screen, and a change to one row MUST N
 - **Then** fewer than 60 rows are in the page
 
 ### Requirement: Usable with assistive technology
-Every control MUST have a name and role, sheets MUST keep focus inside and return it on closing, and charts MUST have a text equivalent.
+Every control MUST have a name and role and work with the keyboard alone, sheets MUST keep focus inside and return it on closing, and charts MUST have a text equivalent.
 
 #### Scenario: Automated check
 - **When** each screen is checked against WCAG 2.2 AA with an automated tool
 - **Then** no serious or critical issue is reported
+
+#### Scenario: Changing section with the keyboard
+- **Given** the focus on a section of the bottom bar
+- **When** the user presses Enter
+- **Then** that section opens, and the focus stays on it
+
+#### Scenario: Making a choice with the keyboard
+- **Given** the focus on one of a few choices, such as how much to pay on a card
+- **When** the user presses Space
+- **Then** that choice is selected, and the page does not scroll
 
 ### Requirement: Safe by default on the web
 The hosted app MUST send headers that force HTTPS, block embedding in other sites, block content-type guessing and limit referrer data. A content policy MUST be reported, without breaking sign-in, before it is enforced.

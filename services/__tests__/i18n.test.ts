@@ -27,8 +27,8 @@ function flatten(obj: Catalog, prefix = ''): Record<string, string> {
   return out;
 }
 
-const flatEn = flatten(en as Catalog);
-const flatEs = flatten(es as Catalog);
+const flatEn = flatten(en);
+const flatEs = flatten(es);
 
 /** The `{{name}}` placeholders in a string, sorted for stable comparison. */
 function placeholders(value: string): string[] {

@@ -1,0 +1,86 @@
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Link, type Href } from 'expo-router';
+import { space } from '@/constants/theme';
+import { Icon } from '@/components/icons';
+import { useTheme } from '@/lib/theme';
+import { Text } from './Text';
+
+interface ListRowProps {
+  title: string;
+  /** One line under the title, or anything else that explains it. */
+  detail?: ReactNode;
+  /** An icon or picture before the text. */
+  start?: ReactNode;
+  /** What stands at the end: an amount, a switch, a badge. */
+  end?: ReactNode;
+  /** Opens a page. */
+  href?: Href;
+  onPress?: () => void;
+  selected?: boolean;
+  tone?: 'ink' | 'neg';
+  /** A line above, for every row but the first. */
+  divided?: boolean;
+}
+
+/** One line of a list: what it is at the start, its value at the end. */
+export function ListRow({ title, detail, start, end, href, onPress, selected, tone = 'ink', divided }: ListRowProps) {
+  const theme = useTheme();
+  const content = (
+    <>
+      {start}
+      <View style={styles.text}>
+        <Text size="body" weight="medium" tone={tone} style={styles.wrap}>
+          {title}
+        </Text>
+        {typeof detail === 'string' ? (
+          <Text size="label" tone="dim" style={styles.wrap}>
+            {detail}
+          </Text>
+        ) : (
+          detail
+        )}
+      </View>
+      {end}
+      {selected && <Icon name="check" tone="accent" />}
+      {href && <Icon name="next" size={18} tone="dim" />}
+    </>
+  );
+  const row = [styles.row, divided && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.hair }];
+  if (href) {
+    // The style belongs to the link: an array on the child breaks when `asChild` merges it.
+    return (
+      <Link href={href} push asChild style={row}>
+        <Pressable>{content}</Pressable>
+      </Link>
+    );
+  }
+  if (!onPress) return <View style={row}>{content}</View>;
+  return (
+    <Pressable
+      role="button"
+      aria-pressed={selected}
+      onPress={onPress}
+      style={({ pressed }) => [...row, pressed && { backgroundColor: theme.field }]}
+    >
+      {content}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    columnGap: space.md,
+    rowGap: space.xs,
+    minHeight: 56,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+  },
+  // Wide enough for a word or two; what is at the end moves below when it does not fit.
+  text: { flexGrow: 1, flexShrink: 1, flexBasis: 120, minWidth: 0 },
+  wrap: { overflowWrap: 'anywhere' } as object,
+});

@@ -1,16 +1,11 @@
 import { useCallback } from 'react';
-import { format } from 'date-fns';
-import { es as esDateFns } from 'date-fns/locale';
+import { useToday } from '@/hooks/use-today';
+import { formatDay, type Day } from '@/lib/period';
 import { useTranslation } from '@/lib/i18n';
 
-/** Short localized label for a `YYYY-MM-DD` day, e.g. "Jun 5" or "5 jun". */
-export function useDayLabel(): (day: string) => string {
+/** Short localized label for a day, e.g. "Jun 5" or "5 jun", with the year when it is another one. */
+export function useDayLabel(): (day: Day) => string {
   const { language } = useTranslation();
-  return useCallback(
-    (day: string) =>
-      language === 'es'
-        ? format(new Date(`${day}T00:00:00`), 'd MMM', { locale: esDateFns })
-        : format(new Date(`${day}T00:00:00`), 'MMM d'),
-    [language],
-  );
+  const today = useToday();
+  return useCallback((day: Day) => formatDay(day, language, today), [language, today]);
 }

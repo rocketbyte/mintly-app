@@ -2,7 +2,9 @@
 
 ## Decisions
 1. **Mobile first, one system.** Every colour, size and space comes from a token. Below
-   768 px the new layout applies; from 768 px up the current structure stays.
+   1024 px the new layout applies. From 1024 px the sidebar and the side-by-side dashboard
+   stay; they use the same blocks, figures and pages as the phone. Between 768 and 1024 px
+   there never was a sidebar, so those widths share the phone's bar.
 2. **Calm screens.** One main figure per screen, one accent colour, no decoration that
    does not inform. Red only for money that needs action, never for a normal expense.
 3. **The server calculates.** The app formats and explains. It does not add, project or
@@ -18,15 +20,16 @@ Space 4, 8, 12, 16, 24, 32. Radius 12 for controls, 20 for cards, full for chips
 shadow. Figures use tabular numerals. Motion 150–250 ms, and none when the system asks
 for reduced motion.
 
-Text and icon colours, measured at 4.6:1 or better on page, card and tinted backgrounds:
+Text and icon colours, at 4.5:1 or better on page, card, field and tinted backgrounds. A test
+measures every pair in both themes:
 
 | Token | Light | Dark |
 |---|---|---|
 | accent (also the button fill, white text) | `#0B7956` | `#3FBF8F` as text; fill stays `#0B7956` |
 | positive | `#187A46` | `#1FA05C` |
-| negative | `#C23339` | `#D55F64` |
+| negative | `#C23339` | `#DB6C71` |
 | warning | `#94610A` | `#C07E0D` |
-| info | `#3268BD` | `#5284D2` |
+| info | `#3268BD` | `#5F8FD9` |
 | muted | `#5A6A62` | `#8B9C93` |
 
 The current colours stay for fills and charts, where text is not placed on them.
@@ -41,7 +44,15 @@ picture. Every page that is not in the bar has a Back button with a fixed parent
 |---|---|
 | Analysis, Alerts, Settings, Cards | Home |
 | Card detail | Cards |
-| One daily or monthly report | Analysis |
+| One daily report | Analysis |
+
+These pages sit over the sections instead of inside them, so each has its own address and Back.
+Back returns to the previous page of the app when there is one, also after a refresh, and to the
+parent otherwise. On the web, sections replace each other in the browser's history, and an open
+sheet has an entry of its own, so the browser's Back closes just the sheet.
+
+An alert opens what it is about: over a limit or low balance opens Plan, a large purchase opens
+Activity with the largest expenses first, a tip opens Analysis. Only the owner can mark alerts.
 
 ## Home, in this order
 1. **Balance**, labelled as `clarify-dashboard-budget-status` defines, with the budget bar.
@@ -51,18 +62,32 @@ picture. Every page that is not in the bar has a Back button with a fixed parent
    the category that moved most, and anything unusual.
 5. **Cards**: owed and due date. Hidden without cards.
 6. **Recent activity**: four transactions and a link to all.
-7. **Monthly note**.
+7. **Monthly note**. It loads when it comes near the screen.
 
-Members of a wallet that hides its budget do not see 2, nor any gap where it was.
+The Cards block reads its payment from the cards themselves, because the summary leaves out
+what is overdue.
+
+Members of a wallet that hides its budget do not see 2, nor any gap where it was. Their bar comes
+from the percentage in `/budgets/current`.
+
+Home on a phone is always this month. The period selector is in Analysis and on the desktop
+dashboard. A wallet that never had a transaction sees how to begin instead. When only the month
+is empty, one small request tells the two apart, so nobody is greeted as new on the 1st.
 
 ## Analysis screen
 Period selector, then: income against expenses with net and savings rate; spending per
 day; categories with share and change; fixed against variable; top merchants; recurring
 charges with their monthly total; cost of cards. Tapping any item opens Activity with
-the matching filters.
+the matching filters, but for variable spending: Activity has no filter for it.
+
+The report of the day and the note of the month are here too, with the button that writes them
+again for the administrators who own the wallet.
 
 Charts: spending per day as bars, categories as horizontal bars ordered by amount. No pie
-with more than five parts. Each chart has a text summary for screen readers.
+with more than five parts. Each chart has a text summary for screen readers. Up to 31 days there is
+a bar for each day, then for each week, then for each month, so that a finger can tell them apart.
+The whole chart is one control: touch, mouse and arrow keys move through it, and the chosen bar is
+written below it.
 
 ## Contract used: `GET /api/insights/summary?startDate&endDate`
 ```jsonc
@@ -94,12 +119,45 @@ Transactions list, new parameters: `type`, `category` (several), `minAmount`, `m
 `-amount`). New in the response: `totals: [{ currency, income, expenses, net, count }]`.
 Assistant, new event: `{ "type": "proposal", "transaction": { … } }`.
 
+## Other decisions
+- **Amounts.** `RD$` for Dominican pesos in both languages; `US$` in Spanish and `$` in English
+  for dollars; others by symbol or code. Minus before the symbol. Spanish uses `es-DO`: `1,250.50`.
+- **Dates.** Every period ends today in the wallet's timezone. While the server only has a default
+  timezone, the app sends the device's, once.
+- **Requests.** 20 seconds at most. When the profile cannot be loaded no page can, so one message
+  with Try again and Sign out covers them all. The assistant's stream ends after 40 seconds of silence, because
+  it can think for longer than 20. The launch screen waits only for the profile, the wallet and the
+  list of wallets.
+- **Exported pages.** The first draw in the browser is the same as the exported page. What the export
+  cannot know (width, language, timezone, saved choices) comes right after, under the launch screen.
+- **Alert switches.** The server obeys only the one for going over a limit, so only that one stays.
+  It is in Plan, beside the limits.
+- **Assistant.** The server answers only to the owner of a wallet. Members see why, without
+  suggestions. Suggestions come from the summary, so a wallet without data has none. When a save gets
+  no answer, the card says it may have been saved instead of offering to save again blindly.
+- **Transaction help.** The sheets that explained "fixed" and "recurring" once are now a line of text
+  beside each switch. Totals per day are gone from the day headings: the app would have had to add
+  up amounts of days that are only partly loaded.
+- **Sign-in.** One screen for phones and web. Claims that nothing supports were removed: security
+  seals, a customer quote, sign-in with Apple, Microsoft, SSO or passkey, and a fingerprint animation.
+- **Card colours.** Black or white text, whichever stands out more: at least 4.58:1 on any colour.
+- **Old card links** (`/cards?card=…`) lead to the page of the card, `/cards/…`.
+- **Content policy.** Report-only, as specified. No service collects the reports, so violations are
+  read in the browser's console. The rule leaves out `/__/`, where Firebase keeps the page that
+  Google sign-in opens in a frame. `connect-src` allows any `https:` address because the address of
+  the API is a setting of each deployment.
+
 ## How to prove screens
 A fake API and a fake signed-in session, in test code that is never part of the released
 bundle. Each screen is rendered from the exported web app at 320, 360, 390 and 430 px wide,
 light and dark, English and Spanish, in five states: loading, empty, normal, error and
 extreme values (12-digit amounts, 60-letter merchants). Save the pictures as run evidence,
 look at them, and fix what looks wrong before ticking the task.
+
+`yarn e2e:build` exports the app with invented settings, and `yarn e2e` uses it: `e2e/flows.mjs`
+follows the scenarios of the specs, and `e2e/screens.mjs` draws every screen and fails on anything
+cut, too wide, too small to read or touch, on errors in the console and on broken accessibility rules.
+They need Chrome, so CI does not run them; it runs types, lint, tests and the size of the entry script.
 
 ## Checklist for the final passes
 Main figure clear in one second · nothing cut or overlapping at 320 px · touch areas 44 px ·

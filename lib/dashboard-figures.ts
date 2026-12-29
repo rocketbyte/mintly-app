@@ -3,38 +3,55 @@
  * is called. No money is calculated here beyond the share of a limit used.
  */
 import { resolveCategoryKey, type CategoryKey } from '@/constants/categories';
-import { toIsoDate, type DatePeriod } from '@/lib/period';
-import type { Balance, Budget } from '@/types';
+import { monthOf, type DatePeriod, type Day } from '@/lib/period';
+import type { Balance, Budget, InsightsSummary } from '@/types';
 
 const TOP_CATEGORIES_COUNT = 6;
 
-const monthOf = (isoDate: string) => isoDate.slice(0, 7);
+/** What the balance and the bar need to know about the month's budget. */
+export type BudgetStatus = Pick<
+  Budget,
+  'year' | 'month' | 'totalBudget' | 'balance' | 'balanceBasis' | 'cardCosts' | 'budgetHidden' | 'progressPercent'
+>;
+
+/** The budget inside a summary; null outside the current month and without one. */
+export function budgetOf({ budget, cards, period }: InsightsSummary): BudgetStatus | null {
+  if (!budget) return null;
+  const [year, month] = period.startDate.split('-').map(Number);
+  return {
+    year,
+    month,
+    totalBudget: budget.total,
+    balance: budget.balance,
+    balanceBasis: budget.balanceBasis ?? undefined,
+    cardCosts: cards.monthCosts,
+    budgetHidden: budget.budgetHidden,
+  };
+}
 
 /**
  * Month-to-date. The end only has to fall in this month, so "This month" left
  * open past midnight still counts.
  */
-function isCurrentMonth(period: DatePeriod, now: Date): boolean {
-  const month = monthOf(toIsoDate(now));
-  return period.startDate === `${month}-01` && monthOf(period.endDate) === month;
+function isCurrentMonth(period: DatePeriod, today: Day): boolean {
+  return period.startDate === `${monthOf(today)}-01` && monthOf(period.endDate) === monthOf(today);
 }
 
 /**
  * True when the period is the current month and the budget's own figures are
  * for it too (a cached budget can outlive its month).
  */
-function budgetCovers(period: DatePeriod, budget: Budget | null, now: Date): budget is Budget {
-  return (
-    isCurrentMonth(period, now) && budget?.year === now.getFullYear() && budget.month === now.getMonth() + 1
-  );
+function budgetCovers<T extends BudgetStatus>(period: DatePeriod, budget: T | null, today: Day): budget is T {
+  const [year, month] = today.split('-').map(Number);
+  return isCurrentMonth(period, today) && budget?.year === year && budget.month === month;
 }
 
 function showsBudgetBalance(
   period: DatePeriod,
-  budget: Budget | null,
-  now: Date,
-): budget is Budget & { balance: number } {
-  return budgetCovers(period, budget, now) && !!budget.totalBudget && budget.balance != null;
+  budget: BudgetStatus | null,
+  today: Day,
+): budget is BudgetStatus & { balance: number } {
+  return budgetCovers(period, budget, today) && !!budget.totalBudget && budget.balance != null;
 }
 
 export interface BalanceFigure {
@@ -53,12 +70,12 @@ export interface BalanceFigure {
  */
 export function pickBalance(
   period: DatePeriod,
-  totals: Balance | null,
-  budget: Budget | null,
-  now: Date = new Date(),
+  totals: Pick<Balance, 'balance'> | null,
+  budget: BudgetStatus | null,
+  today: Day,
 ): BalanceFigure {
   const net = totals?.balance ?? null;
-  if (!showsBudgetBalance(period, budget, now)) {
+  if (!showsBudgetBalance(period, budget, today)) {
     return { label: 'balance', amount: net ?? 0, isNegative: (net ?? 0) < 0, net: null };
   }
   const isNegative = budget.balance < 0;
@@ -77,17 +94,17 @@ export function pickBalance(
 /** Card interest and fees inside the balance `pickBalance` shows; 0 when there are none. */
 export function cardCostsInBalance(
   period: DatePeriod,
-  budget: Budget | null,
-  now: Date = new Date(),
+  budget: BudgetStatus | null,
+  today: Day,
 ): number {
-  return showsBudgetBalance(period, budget, now) ? budget.cardCosts ?? 0 : 0;
+  return showsBudgetBalance(period, budget, today) ? budget.cardCosts ?? 0 : 0;
 }
 
 /** Whether budget progress, and the current month's pace against it, apply to the period. */
 export function progressVisibility(
   period: DatePeriod,
-  budget: Budget | null,
-  now: Date = new Date(),
+  budget: BudgetStatus | null,
+  today: Day,
 ): { progress: boolean; pace: boolean } {
   const hidden = budget?.budgetHidden === true;
   const hasBudget = hidden || !!budget?.totalBudget;
@@ -95,8 +112,8 @@ export function progressVisibility(
   if (!hasBudget || !singleMonth) return { progress: false, pace: false };
   return {
     // A hidden budget's fill comes from the server, for the current month only.
-    progress: !hidden || budgetCovers(period, budget, now),
-    pace: monthOf(period.startDate) === monthOf(toIsoDate(now)),
+    progress: !hidden || budgetCovers(period, budget, today),
+    pace: monthOf(period.startDate) === monthOf(today),
   };
 }
 
@@ -110,13 +127,14 @@ export interface BudgetFill {
 /** How much of the budget all of the period's spending uses; null draws no bar. */
 export function budgetFill(
   period: DatePeriod,
-  budget: Budget | null,
+  budget: BudgetStatus | null,
   totalSpent: number,
-  now: Date = new Date(),
+  today: Day,
 ): BudgetFill | null {
-  if (!budget || !progressVisibility(period, budget, now).progress) return null;
+  if (!budget || !progressVisibility(period, budget, today).progress) return null;
   // A hidden budget comes with the server's percentage instead of its amount.
-  const percent = budget.totalBudget ? (totalSpent / budget.totalBudget) * 100 : budget.progressPercent ?? 0;
+  const percent = budget.totalBudget ? (totalSpent / budget.totalBudget) * 100 : budget.progressPercent;
+  if (percent === undefined) return null;
   return { percent, isOver: percent >= 100 };
 }
 
@@ -134,12 +152,12 @@ export function categoryRows(
   period: DatePeriod,
   budget: Budget | null,
   periodSpend: { category: CategoryKey; spent: number }[],
-  now: Date = new Date(),
+  today: Day,
 ): CategoryRow[] {
-  const { progress } = progressVisibility(period, budget, now);
+  const { progress } = progressVisibility(period, budget, today);
   // The budget's own spending covers the current month; other periods use theirs.
   const source =
-    budgetCovers(period, budget, now)
+    budgetCovers(period, budget, today)
       ? [...budget.categories].sort((a, b) => b.spent - a.spent)
       : periodSpend;
 

@@ -5,7 +5,7 @@ import { budgetFill, categoryRows, pickBalance, progressVisibility } from '@/lib
 import { getCurrentMonthPeriod, getLastMonthPeriod, getLastNDaysPeriod, getThisWeekPeriod } from '@/lib/period';
 import type { Balance, Budget } from '@/types';
 
-const NOW = new Date(2026, 4, 20); // Wed 20 May 2026
+const NOW = '2026-05-20'; // Wed 20 May 2026
 
 const totals = { credits: 3000, debits: 2000, balance: 1000 } as Balance;
 
@@ -66,11 +66,11 @@ test('the net is left out until the totals load', () => {
 
 test('"This month" left open past midnight still shows the budget balance', () => {
   const period = getCurrentMonthPeriod(NOW);
-  assert.equal(pickBalance(period, totals, budget(), new Date(2026, 4, 21)).amount, 2600);
+  assert.equal(pickBalance(period, totals, budget(), '2026-05-21').amount, 2600);
 });
 
 test("last month's cached budget is not shown as this month's", () => {
-  const june = new Date(2026, 5, 1);
+  const june = '2026-06-01';
   const period = getCurrentMonthPeriod(june);
   assert.deepEqual(pickBalance(period, totals, budget(), june), PERIOD_NET);
   assert.equal(progressVisibility(period, hidden, june).progress, false);

@@ -1,22 +1,25 @@
-import { apiClient } from '@/lib/api-client';
+import { apiClient, type RequestOptions } from '@/lib/api-client';
+import type { DatePeriod } from '@/lib/period';
+import type { TransactionSort, TransactionTypeFilter } from '@/lib/transaction-filters';
 import type {
-  Balance,
-  FixedExpensesSummary,
-  SpendingPace,
-  SupportedCategory,
   Transaction,
   TransactionDraft,
+  TransactionTotals,
   TransactionUpdate,
 } from '@/types';
-import type { DatePeriod } from '@/lib/period';
 
-export interface TransactionQuery {
-  category?: string;
+export interface TransactionQuery extends Partial<DatePeriod> {
+  type?: TransactionTypeFilter;
+  category?: string[];
   search?: string;
-  startDate?: string;
-  endDate?: string;
+  minAmount?: number;
+  maxAmount?: number;
+  creditCardId?: string;
+  currency?: string;
+  needsReview?: boolean;
   isFixedExpense?: boolean;
   isRecurrent?: boolean;
+  sort?: TransactionSort;
   limit?: number;
   offset?: number;
 }
@@ -24,26 +27,28 @@ export interface TransactionQuery {
 export interface TransactionPage {
   transactions: Transaction[];
   total: number;
+  /** Of everything that matches, one entry per currency; null from an older server. */
+  totals: TransactionTotals[] | null;
 }
 
-export async function getTransactions(params?: TransactionQuery): Promise<TransactionPage> {
+export async function getTransactions(query: TransactionQuery = {}, options?: RequestOptions): Promise<TransactionPage> {
   const search = new URLSearchParams();
-  if (params?.category && params.category !== 'all') search.set('category', params.category);
-  if (params?.search) search.set('search', params.search);
-  if (params?.startDate) search.set('startDate', params.startDate);
-  if (params?.endDate) search.set('endDate', params.endDate);
-  if (params?.isFixedExpense != null) search.set('isFixedExpense', String(params.isFixedExpense));
-  if (params?.isRecurrent != null) search.set('isRecurrent', String(params.isRecurrent));
-  if (params?.limit != null) search.set('limit', String(params.limit));
-  if (params?.offset != null) search.set('offset', String(params.offset));
-
-  const qs = search.toString();
-  const { transactions, pagination } = await apiClient.get<{
+  for (const [name, value] of Object.entries(query)) {
+    if (value !== undefined) search.set(name, String(value));
+  }
+  const text = search.toString();
+  const { transactions, pagination, totals } = await apiClient.get<{
     transactions: Transaction[];
     pagination: { total: number };
-  }>(`/transactions${qs ? `?${qs}` : ''}`);
+    totals?: TransactionTotals[];
+  }>(`/transactions${text ? `?${text}` : ''}`, options);
 
-  return { transactions, total: pagination.total };
+  return { transactions, total: pagination.total, totals: totals ?? null };
+}
+
+export async function getTransaction(id: string, options?: RequestOptions): Promise<Transaction> {
+  const { transaction } = await apiClient.get<{ transaction: Transaction }>(`/transactions/${id}`, options);
+  return transaction;
 }
 
 export async function createTransaction(draft: TransactionDraft): Promise<Transaction> {
@@ -51,46 +56,11 @@ export async function createTransaction(draft: TransactionDraft): Promise<Transa
   return transaction;
 }
 
-export async function updateTransaction(
-  id: string,
-  updates: TransactionUpdate
-): Promise<Transaction> {
-  const { transaction } = await apiClient.patch<{ transaction: Transaction }>(
-    `/transactions/${id}`,
-    updates
-  );
+export async function updateTransaction(id: string, updates: TransactionUpdate): Promise<Transaction> {
+  const { transaction } = await apiClient.patch<{ transaction: Transaction }>(`/transactions/${id}`, updates);
   return transaction;
 }
 
 export async function deleteTransaction(id: string): Promise<void> {
   await apiClient.del<void>(`/transactions/${id}`);
-}
-
-export async function getSupportedCategories(): Promise<SupportedCategory[]> {
-  const { categories } = await apiClient.get<{ categories: SupportedCategory[] }>(
-    '/transactions/categories'
-  );
-  return categories;
-}
-
-/** Recurring fixed-expense summary — rolling previous+current month total. */
-export async function getFixedExpensesSummary(): Promise<FixedExpensesSummary> {
-  return apiClient.get<FixedExpensesSummary>('/transactions/fixed-expenses');
-}
-
-/** Spending pace (projected spend + status) for a period. */
-export async function getSpendingPace(period?: Partial<DatePeriod>): Promise<SpendingPace> {
-  const search = new URLSearchParams();
-  if (period?.startDate) search.set('startDate', period.startDate);
-  if (period?.endDate) search.set('endDate', period.endDate);
-  const qs = search.toString();
-  return apiClient.get<SpendingPace>(`/transactions/spending-pace${qs ? `?${qs}` : ''}`);
-}
-
-export async function getBalance(period?: Partial<DatePeriod>): Promise<Balance> {
-  const search = new URLSearchParams();
-  if (period?.startDate) search.set('startDate', period.startDate);
-  if (period?.endDate) search.set('endDate', period.endDate);
-  const qs = search.toString();
-  return apiClient.get<Balance>(`/transactions/balance${qs ? `?${qs}` : ''}`);
 }

@@ -1,9 +1,9 @@
-import { apiClient } from '@/lib/api-client';
+import { apiClient, type RequestOptions } from '@/lib/api-client';
 import type { Language } from '@/lib/i18n';
 import type { AlertPreferences, Me, Theme } from '@/types';
 
-export async function getMe(): Promise<Me> {
-  const { user } = await apiClient.get<{ user: Me }>('/me');
+export async function getMe(options?: RequestOptions): Promise<Me> {
+  const { user } = await apiClient.get<{ user: Me }>('/me', options);
   return user;
 }
 

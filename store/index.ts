@@ -18,22 +18,20 @@ export const useAppStore = create<RootState>()((...args) => ({
 // Keeps the tab's saved session in step, once it has been read.
 useAppStore.subscribe((state, previous) => {
   if (!state.prefsHydrated) return;
-  const { userId, dashboardPeriodKey, transactionFilters, messages, returnTo } = state;
+  const { userId, dashboardPeriodKey, transactionFilters, messages, streamingMessageId, returnTo } = state;
   if (
     userId === previous.userId &&
     dashboardPeriodKey === previous.dashboardPeriodKey &&
     transactionFilters === previous.transactionFilters &&
     messages === previous.messages &&
+    streamingMessageId === previous.streamingMessageId &&
     returnTo === previous.returnTo
   ) {
     return;
   }
-  writeSavedSession({ userId, dashboardPeriodKey, transactionFilters, messages, returnTo });
+  // Without a user there is nothing to keep but the page to open after sign-in.
+  const isEmpty = userId === null && returnTo === null;
+  writeSavedSession(isEmpty ? null : { userId, dashboardPeriodKey, transactionFilters, messages, streamingMessageId, returnTo });
 });
 
-// Role helpers now derive from the `me` query — import them from `@/hooks/use-me`
-// (`useIsAdmin`, `useIsGuest`, `useUserRole`). They are intentionally not
-// re-exported here to avoid a store ⇄ hooks import cycle.
-
-export * from './selectors';
 export type { RootState } from './types';

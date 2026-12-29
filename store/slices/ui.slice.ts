@@ -38,21 +38,26 @@ export const createUiSlice: StateCreator<RootState, [], [], UiSlice> = (set, get
         const stored = Object.fromEntries(entries);
         const language = stored[LANGUAGE_KEY];
         const theme = stored[THEME_KEY];
-        const next: Partial<RootState> = { ...readSavedSession(), prefsHydrated: true };
-        if (isLanguage(language)) next.language = language;
+        const next: Partial<RootState> = {
+          ...readSavedSession(),
+          prefsHydrated: true,
+          language: isLanguage(language) ? language : resolveDeviceLanguage(),
+        };
         if (theme === 'dark' || theme === 'light') next.isDark = theme === 'dark';
         set(next);
       })
       .catch(() => {
         // Unreadable storage just means we start from the device/default values.
-        set({ ...readSavedSession(), prefsHydrated: true });
+        set({ ...readSavedSession(), prefsHydrated: true, language: resolveDeviceLanguage() });
       });
   }
 
   return {
     // Whether the persisted theme/language have been read from storage. The
     // launch gate waits on this so the first frame paints in the right skin.
-    prefsHydrated: !canUseStorage,
+    // False during the web export too: the exported page must match what a
+    // browser draws first, or React throws it away and starts over.
+    prefsHydrated: false,
 
     // Active theme flag. Seeded light, overwritten by the persisted value at
     // hydration and by the saved account preference once `/me` loads.
@@ -63,10 +68,10 @@ export const createUiSlice: StateCreator<RootState, [], [], UiSlice> = (set, get
       if (canUseStorage) void AsyncStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
     },
 
-    // Active UI language. Seeds from the device locale, overwritten by the
-    // persisted value at hydration and by the account preference once `/me`
+    // Active UI language. Starts as the exported pages do, becomes the persisted
+    // value or the device's at hydration, and the account preference once `/me`
     // loads.
-    language: resolveDeviceLanguage(),
+    language: 'en',
     setLanguage: (language: Language) => {
       if (language === get().language) return;
       set({ language });
@@ -82,13 +87,15 @@ export const createUiSlice: StateCreator<RootState, [], [], UiSlice> = (set, get
     setTransactionFilters: (change) =>
       set((state) => ({ transactionFilters: { ...state.transactionFilters, ...change } })),
 
-    resetViewChoices: () =>
-      set({ dashboardPeriodKey: DEFAULT_PERIOD_KEY, transactionFilters: DEFAULT_TRANSACTION_FILTERS }),
+    transactionSheet: null,
+    openTransactionSheet: (sheet) => set({ transactionSheet: sheet }),
+    closeTransactionSheet: () => set({ transactionSheet: null }),
 
-    // One-time, session-only "you've seen this" set for transaction-option
-    // explanations. Plain object so it resets with the store on app close.
-    seenExplanations: {},
-    markExplanationSeen: (key: string) =>
-      set((state) => ({ seenExplanations: { ...state.seenExplanations, [key]: true } })),
+    resetViewChoices: () =>
+      set({
+        dashboardPeriodKey: DEFAULT_PERIOD_KEY,
+        transactionFilters: DEFAULT_TRANSACTION_FILTERS,
+        transactionSheet: null,
+      }),
   };
 };

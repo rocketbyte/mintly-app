@@ -1,4 +1,4 @@
-import { apiClient } from '@/lib/api-client';
+import { apiClient, type RequestOptions } from '@/lib/api-client';
 
 /**
  * One watched bank sender. Only email from watched senders is analyzed for
@@ -12,8 +12,8 @@ export interface WatchedSender {
   createdAt: string;
 }
 
-export async function getSenders(): Promise<WatchedSender[]> {
-  const { senders } = await apiClient.get<{ senders: WatchedSender[] }>('/senders');
+export async function getSenders(options?: RequestOptions): Promise<WatchedSender[]> {
+  const { senders } = await apiClient.get<{ senders: WatchedSender[] }>('/senders', options);
   return senders;
 }
 

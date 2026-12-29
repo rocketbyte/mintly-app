@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Mobile navigation = bottom tabs
-Mobile platforms and mobile web MUST use a bottom bar with Home, Activity, Add, Plan and Assistant, each with an icon and a label. Alerts MUST be reachable from Home through a bell that shows the unread count.
+Mobile platforms, and the web below 1024 px, MUST use a bottom bar with Home, Activity, Add, Plan and Assistant, each with an icon and a label. Alerts MUST be reachable from Home through a bell that shows the unread count.
 
 #### Scenario: Unread alerts
 - **Given** three unread alerts
@@ -13,12 +13,12 @@ Mobile platforms and mobile web MUST use a bottom bar with Home, Activity, Add, 
 ## ADDED Requirements
 
 ### Requirement: Fits any phone
-Below 768 px every screen MUST fit its width from 320 px up, respect the safe areas, and keep its main action reachable while the keyboard is open. Nothing may be cut, overlap or scroll sideways, except a row of chips.
+Below 1024 px every screen MUST fit its width from 320 px up, respect the safe areas, and keep its main action reachable while the keyboard is open. Nothing may be cut, overlap or scroll sideways, except a row of chips.
 
 #### Scenario: Small phone with large values
 - **Given** a 320 px screen and an amount of 1,234,567,890.12
 - **When** any screen with that amount opens
-- **Then** the whole amount is readable
+- **Then** the whole amount is readable, on one line
 
 #### Scenario: Large text
 - **Given** a text size of 200%

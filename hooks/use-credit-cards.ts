@@ -12,15 +12,12 @@ import { useSessionReady } from '@/hooks/use-me';
 import type { CreditCard, CreditCardDraft, CreditCardUpdate, PaymentPreview } from '@/types';
 
 /** The wallet's cards with what each one owes today. */
-export function useCreditCards() {
+export function useCreditCards(enabled = true) {
   const ready = useSessionReady();
   return useQuery<CreditCard[]>({
     queryKey: creditCardKeys.list(),
-    queryFn: getCreditCards,
-    enabled: ready,
-    staleTime: 30_000,
-    // The dashboard must revalidate when refocused if its data has gone stale.
-    refetchOnWindowFocus: true,
+    queryFn: ({ signal }) => getCreditCards({ signal }),
+    enabled: ready && enabled,
   });
 }
 
@@ -28,9 +25,8 @@ export function useCreditCards() {
 export function usePaymentPreview(cardId: string, amount: number | null) {
   return useQuery<PaymentPreview>({
     queryKey: creditCardKeys.preview(cardId, amount ?? 0),
-    queryFn: () => previewCardPayment(cardId, amount!),
+    queryFn: ({ signal }) => previewCardPayment(cardId, amount!, { signal }),
     enabled: amount !== null && amount >= 0.01,
-    staleTime: 30_000,
     placeholderData: (previous, query) => (query?.queryKey[2] === cardId ? previous : undefined),
   });
 }

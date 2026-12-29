@@ -1,41 +1,39 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getAlerts, markAlertRead } from '@/services';
-import { alertKeys } from '@/lib/query-keys';
+import { alertKeys, insightsKeys } from '@/lib/query-keys';
 import { useSessionReady } from '@/hooks/use-me';
 import type { Alert } from '@/types';
 
-/** The alerts query object — exposes load/settle state for the launch gate. */
-export function useAlertsQuery() {
+export function useAlerts() {
   const ready = useSessionReady();
   return useQuery<Alert[]>({
     queryKey: alertKeys.all,
-    queryFn: getAlerts,
+    queryFn: ({ signal }) => getAlerts({ signal }),
     enabled: ready,
-    staleTime: 30_000,
   });
 }
 
-/** The caller's alerts. Empty array until loaded so callers can read it directly. */
-export function useAlerts(): Alert[] {
-  return useAlertsQuery().data ?? [];
-}
-
-/** Marks an alert read, flipping the flag optimistically in the alerts cache. */
-export function useMarkAlertRead() {
+/** Marks alerts read at once, and puts back those the server did not accept. */
+export function useMarkAlertsRead() {
   const qc = useQueryClient();
-  return useMutation<Alert, Error, string, { prev?: Alert[] }>({
-    mutationFn: (id) => markAlertRead(id),
-    onMutate: async (id) => {
+  return useMutation<void, Error, string[], { previous?: Alert[] }>({
+    mutationFn: async (ids) => {
+      const results = await Promise.allSettled(ids.map(markAlertRead));
+      const failed = results.find((result) => result.status === 'rejected');
+      if (failed) throw failed.reason;
+    },
+    onMutate: async (ids) => {
       await qc.cancelQueries({ queryKey: alertKeys.all });
-      const prev = qc.getQueryData<Alert[]>(alertKeys.all);
+      const previous = qc.getQueryData<Alert[]>(alertKeys.all);
       qc.setQueryData<Alert[]>(alertKeys.all, (alerts) =>
-        alerts?.map((a) => (a.id === id ? { ...a, read: true } : a)),
+        alerts?.map((alert) => (ids.includes(alert.id) ? { ...alert, read: true } : alert)),
       );
-      return { prev };
+      return { previous };
     },
-    onError: (_e, _id, ctx) => {
-      if (ctx?.prev) qc.setQueryData(alertKeys.all, ctx.prev);
+    onError: (_error, _ids, context) => qc.setQueryData(alertKeys.all, context?.previous),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: alertKeys.all });
+      void qc.invalidateQueries({ queryKey: insightsKeys.all });
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: alertKeys.all }),
   });
 }

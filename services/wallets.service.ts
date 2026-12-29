@@ -1,15 +1,15 @@
-import { apiClient } from '@/lib/api-client';
+import { apiClient, type RequestOptions } from '@/lib/api-client';
 import type { Wallet, WalletMember } from '@/types';
 
 /** Wallets the caller can act in — own first, then shared (member role). */
-export async function getWallets(): Promise<Wallet[]> {
-  const { wallets } = await apiClient.get<{ wallets: Wallet[] }>('/me/wallets');
+export async function getWallets(options?: RequestOptions): Promise<Wallet[]> {
+  const { wallets } = await apiClient.get<{ wallets: Wallet[] }>('/me/wallets', options);
   return wallets;
 }
 
 /** Members of the caller's own wallet (owner row included). */
-export async function getWalletMembers(): Promise<WalletMember[]> {
-  const { members } = await apiClient.get<{ members: WalletMember[] }>('/tenants/me/members');
+export async function getWalletMembers(options?: RequestOptions): Promise<WalletMember[]> {
+  const { members } = await apiClient.get<{ members: WalletMember[] }>('/tenants/me/members', options);
   return members;
 }
 
@@ -24,9 +24,4 @@ export async function addWalletMember(email: string): Promise<WalletMember> {
 
 export async function removeWalletMember(userId: string): Promise<void> {
   await apiClient.del(`/tenants/me/members/${userId}`);
-}
-
-/** Owner-only: controls whether members see budget values. */
-export async function setBudgetVisibility(showBudgetToMembers: boolean): Promise<void> {
-  await apiClient.patch('/tenants/me', { showBudgetToMembers });
 }

@@ -17,10 +17,10 @@ export const LANGUAGE_LABELS: Record<Language, { englishLabel: string; nativeLab
   es: { englishLabel: 'Spanish', nativeLabel: 'Español' },
 };
 
-/** BCP-47 locale to feed `toLocaleDateString`/`toLocaleString` per language. */
+/** Locale for dates and numbers. Both write decimals with a point, as amounts are typed here. */
 export const DATE_LOCALES: Record<Language, string> = {
   en: 'en-US',
-  es: 'es-ES',
+  es: 'es-DO',
 };
 
 export function isLanguage(value: unknown): value is Language {

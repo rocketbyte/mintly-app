@@ -1,8 +1,8 @@
-import { apiClient } from '@/lib/api-client';
+import { apiClient, type RequestOptions } from '@/lib/api-client';
 import type { Alert } from '@/types';
 
-export async function getAlerts(): Promise<Alert[]> {
-  const { alerts } = await apiClient.get<{ alerts: Alert[] }>('/alerts');
+export async function getAlerts(options?: RequestOptions): Promise<Alert[]> {
+  const { alerts } = await apiClient.get<{ alerts: Alert[] }>('/alerts', options);
   return alerts;
 }
 

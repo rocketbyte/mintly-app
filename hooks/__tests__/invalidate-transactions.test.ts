@@ -3,17 +3,18 @@ import assert from 'node:assert/strict';
 import { QueryClient } from '@tanstack/react-query';
 
 import { invalidateTransactionDependents } from '@/lib/invalidate-transactions';
-import { balanceKeys, budgetKeys, creditCardKeys, dashboardKeys, fixedExpenseKeys, spendingPaceKeys, txKeys } from '@/lib/query-keys';
+import { budgetKeys, creditCardKeys, insightsKeys, spendingPaceKeys, txKeys } from '@/lib/query-keys';
 
-test('a transaction write marks every derived figure stale, pace, fixed totals and cards included', () => {
+const MAY = { startDate: '2026-05-01', endDate: '2026-05-20' };
+
+test('a transaction write marks every derived figure stale, pace, insights and cards included', () => {
   const qc = new QueryClient();
   const keys = [
-    txKeys.categories(),
-    balanceKeys.range(),
-    dashboardKeys.transactions({ startDate: '2026-05-01', endDate: '2026-05-20' }),
+    txKeys.list({ category: ['food'] }),
+    txKeys.detail('t1'),
+    insightsKeys.period(MAY),
     budgetKeys.current(),
-    fixedExpenseKeys.summary(),
-    spendingPaceKeys.range(),
+    spendingPaceKeys.range(MAY),
     creditCardKeys.list(),
     creditCardKeys.preview('c1', 100),
   ];

@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
-import { toIsoDate } from '@/lib/period';
+import { useWalletSettings } from '@/hooks/use-me';
+import { dayIn, type Day } from '@/lib/period';
 
 const CHECK_MS = 60_000;
 
-/** Today as a local YYYY-MM-DD that moves on while the app stays open past midnight. */
-export function useToday(): string {
-  const [today, setToday] = useState(() => toIsoDate(new Date()));
+/** Today in the wallet's timezone. It moves on while the app stays open past midnight. */
+export function useToday(): Day {
+  const { timezone } = useWalletSettings();
+  const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
-    const update = () => setToday(toIsoDate(new Date()));
+    const update = () => setNow(new Date());
     const timer = setInterval(update, CHECK_MS);
     // Timers pause while the device sleeps or the tab is hidden.
     const subscription = AppState.addEventListener('change', update);
@@ -19,5 +21,5 @@ export function useToday(): string {
     };
   }, []);
 
-  return today;
+  return dayIn(timezone, now);
 }

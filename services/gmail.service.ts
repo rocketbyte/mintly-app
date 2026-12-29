@@ -1,13 +1,14 @@
-import { apiClient } from '@/lib/api-client';
+import { apiClient, type RequestOptions } from '@/lib/api-client';
 import type { ConnectEmailResponse, GmailAccountStatus } from '@/types';
 
 /**
  * Fetches Gmail sync status for the authenticated user. Returns null when
- * no Gmail account is linked yet (the API responds 404 in that case).
+ * no Gmail account is linked yet: the API answers `{ linked: false }`, and older versions 404.
  */
-export async function getMyGmailStatus(): Promise<GmailAccountStatus | null> {
+export async function getMyGmailStatus(options?: RequestOptions): Promise<GmailAccountStatus | null> {
   try {
-    return await apiClient.get<GmailAccountStatus>('/gmail/status/me');
+    const status = await apiClient.get<GmailAccountStatus | { linked: false }>('/gmail/status/me', options);
+    return 'isActive' in status ? status : null;
   } catch (error) {
     if ((error as { status?: number }).status === 404) return null;
     throw error;

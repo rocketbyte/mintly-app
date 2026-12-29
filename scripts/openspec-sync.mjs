@@ -68,7 +68,6 @@ function loadSibling() {
 }
 
 const sibChanges = (sib) => path.join(sib.repo, 'openspec', 'changes');
-const sibSpecs   = (sib) => path.join(sib.repo, 'openspec', 'specs');
 
 function isValidChangeId(id) {
   return /^[a-z][a-z0-9]*(-[a-z0-9]+)+$/.test(id);

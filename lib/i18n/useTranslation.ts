@@ -22,29 +22,11 @@ export function useTranslation() {
   i18n.locale = language;
 
   const t = useCallback(
-    (key: TranslationKey, options?: TranslateOptions) => i18n.t(key, options),
+    (key: TranslationKey, options?: TranslateOptions) => i18n.t(key, { ...options, locale: language }),
     [language],
   );
 
   return { t, language };
-}
-
-/** Catalog keys for months, indexed by `Date.getMonth()` (0 = January). */
-const MONTH_KEYS = [
-  'jan', 'feb', 'mar', 'apr', 'may', 'jun',
-  'jul', 'aug', 'sep', 'oct', 'nov', 'dec',
-] as const;
-
-/**
- * Localized month name for a 0-based month index. Returns a hook-bound helper
- * so callers re-render on a language switch (e.g. `monthName(date.getMonth())`).
- */
-export function useMonthName(): (monthIndex: number) => string {
-  const { t } = useTranslation();
-  return useCallback(
-    (monthIndex: number) => t(`months.${MONTH_KEYS[monthIndex] ?? 'jan'}` as TranslationKey),
-    [t],
-  );
 }
 
 /**

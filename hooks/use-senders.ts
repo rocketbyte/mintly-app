@@ -8,9 +8,8 @@ export function useSenders() {
   const ready = useSessionReady();
   return useQuery<WatchedSender[]>({
     queryKey: senderKeys.list(),
-    queryFn: getSenders,
+    queryFn: ({ signal }) => getSenders({ signal }),
     enabled: ready,
-    staleTime: 60_000,
   });
 }
 

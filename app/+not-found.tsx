@@ -1,6 +1,21 @@
-import { Redirect } from 'expo-router';
+import { router } from 'expo-router';
+import { Button, EmptyState, Screen } from '@/components/primitives';
+import { useTranslation } from '@/lib/i18n';
 
-/** An unknown address leads home; the root layout then picks dashboard or sign-in. */
+export { PageError as ErrorBoundary } from '@/components/PageError';
+
 export default function NotFoundScreen() {
-  return <Redirect href="/" />;
+  const { t } = useTranslation();
+  return (
+    <Screen title={t('notFound.title')}>
+      <EmptyState
+        icon="search"
+        title={t('notFound.heading')}
+        // `/` is the sign-in page too, so it is right for anyone.
+        actions={<Button label={t('common.goHome')} icon="home" onPress={() => router.replace('/')} />}
+      >
+        {t('notFound.body')}
+      </EmptyState>
+    </Screen>
+  );
 }

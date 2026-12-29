@@ -1,30 +1,12 @@
-import { useState, useCallback } from 'react';
+import { useState } from 'react';
+import { authErrorKey, isUserCancelledAuthError } from '@/lib/auth-errors';
+import type { TranslationKey } from '@/lib/i18n';
 import { useAppStore } from '@/store';
-import { friendlyAuthError, isUserCancelledAuthError } from '@/lib/auth-errors';
 
-export type AuthMode = 'signin' | 'signup';
-export type AuthStep = 'verifying' | 'success' | null;
+type AuthMode = 'signin' | 'signup';
 
-export interface UseAuthFormResult {
-  mode: AuthMode;
-  email: string;
-  password: string;
-  fullName: string;
-  step: AuthStep;
-  error: string | null;
-  setMode: (mode: AuthMode) => void;
-  setEmail: (email: string) => void;
-  setPassword: (password: string) => void;
-  setFullName: (fullName: string) => void;
-  toggleMode: () => void;
-  submit: () => Promise<void>;
-  signInWithProvider: (provider: 'google') => Promise<void>;
-  resetStep: () => void;
-}
-
-const SUCCESS_DISMISS_MS = 800;
-
-export function useAuthForm(): UseAuthFormResult {
+/** Signing in and signing up. The root layout leaves this page once it worked. */
+export function useAuthForm() {
   const signIn = useAppStore((s) => s.signIn);
   const signUp = useAppStore((s) => s.signUp);
   const signInWithGoogle = useAppStore((s) => s.signInWithGoogle);
@@ -33,71 +15,45 @@ export function useAuthForm(): UseAuthFormResult {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
-  const [step, setStep] = useState<AuthStep>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<'password' | 'google' | null>(null);
+  const [error, setError] = useState<TranslationKey | null>(null);
 
-  const flashSuccess = useCallback(() => {
-    setStep('success');
-    setTimeout(() => setStep(null), SUCCESS_DISMISS_MS);
-  }, []);
-
-  const submit = useCallback(async () => {
+  const attempt = async (kind: 'password' | 'google', run: () => Promise<void>) => {
+    if (busy) return;
     setError(null);
+    setBusy(kind);
+    try {
+      await run();
+    } catch (reason) {
+      if (!isUserCancelledAuthError(reason)) setError(authErrorKey(reason));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const submit = () => {
     if (!email.trim() || !password) {
-      setError('Email and password are required.');
+      setError('auth.errors.required');
       return;
     }
-    setStep('verifying');
-    try {
-      if (mode === 'signin') {
-        await signIn(email, password);
-      } else {
-        await signUp(email, password, fullName.trim() || undefined);
-      }
-      flashSuccess();
-    } catch (err) {
-      setStep(null);
-      setError(friendlyAuthError(err));
-    }
-  }, [mode, email, password, fullName, signIn, signUp, flashSuccess]);
-
-  const signInWithProvider = useCallback(
-    async (provider: 'google') => {
-      setError(null);
-      setStep('verifying');
-      try {
-        if (provider === 'google') await signInWithGoogle();
-        flashSuccess();
-      } catch (err) {
-        setStep(null);
-        if (isUserCancelledAuthError(err)) return;
-        setError(friendlyAuthError(err));
-      }
-    },
-    [signInWithGoogle, flashSuccess],
-  );
-
-  const toggleMode = useCallback(() => {
-    setMode((current) => (current === 'signin' ? 'signup' : 'signin'));
-    setError(null);
-  }, []);
-
-  const resetStep = useCallback(() => setStep(null), []);
+    void attempt('password', () => (mode === 'signin' ? signIn(email, password) : signUp(email, password, fullName.trim() || undefined)));
+  };
 
   return {
-    mode,
+    isSignUp: mode === 'signup',
+    toggleMode: () => {
+      setMode(mode === 'signin' ? 'signup' : 'signin');
+      setError(null);
+    },
     email,
-    password,
-    fullName,
-    step,
-    error,
-    setMode,
     setEmail,
+    password,
     setPassword,
+    fullName,
     setFullName,
-    toggleMode,
+    busy,
+    error,
     submit,
-    signInWithProvider,
-    resetStep,
+    withGoogle: () => void attempt('google', signInWithGoogle),
   };
 }

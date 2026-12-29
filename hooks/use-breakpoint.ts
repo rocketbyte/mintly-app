@@ -1,12 +1,10 @@
 import { useWindowDimensions } from 'react-native';
+import { useIsHydrated } from '@/hooks/use-is-hydrated';
 
-export const MOBILE_BREAKPOINT = 768;
-export const DESKTOP_BREAKPOINT = 1024;
+const DESKTOP_WIDTH = 1024;
 
-export function useBreakpoint() {
+export function useBreakpoint(): { isDesktop: boolean } {
   const { width } = useWindowDimensions();
-  const isMobile = width < MOBILE_BREAKPOINT;
-  const isTablet = width >= MOBILE_BREAKPOINT && width < DESKTOP_BREAKPOINT;
-  const isDesktop = width >= DESKTOP_BREAKPOINT;
-  return { width, isMobile, isTablet, isDesktop };
+  // The pages are exported as they are on a phone.
+  return { isDesktop: useIsHydrated() && width >= DESKTOP_WIDTH };
 }
