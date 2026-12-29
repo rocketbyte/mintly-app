@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   createCreditCard,
   deleteCreditCard,
+  getCardsProjection,
   getCreditCards,
   previewCardPayment,
   updateCreditCard,
@@ -17,6 +18,16 @@ export function useCreditCards(enabled = true) {
   return useQuery<CreditCard[]>({
     queryKey: creditCardKeys.list(),
     queryFn: ({ signal }) => getCreditCards({ signal }),
+    enabled: ready && enabled,
+  });
+}
+
+/** What the cards add and leave over the next months, for three ways of paying them. */
+export function useCardsProjection(enabled = true) {
+  const ready = useSessionReady();
+  return useQuery({
+    queryKey: creditCardKeys.projection(),
+    queryFn: ({ signal }) => getCardsProjection({ signal }),
     enabled: ready && enabled,
   });
 }

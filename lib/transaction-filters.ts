@@ -7,6 +7,10 @@ export type TransactionTypeFilter = (typeof TRANSACTION_TYPES)[number];
 export const TRANSACTION_SORTS = ['-date', 'date', '-amount', 'amount'] as const;
 export type TransactionSort = (typeof TRANSACTION_SORTS)[number];
 
+export const PAID_WITH = ['other', 'card'] as const;
+/** `card` is any card of the wallet; `other` is everything else. */
+export type PaidWith = (typeof PAID_WITH)[number];
+
 /** What the transactions list is narrowed to. A null or empty value does not filter. */
 export interface TransactionFilters {
   /** Stored by name, so that a saved choice follows the calendar. */
@@ -19,6 +23,8 @@ export interface TransactionFilters {
   minAmount: number | null;
   maxAmount: number | null;
   creditCardId: string | null;
+  /** Used while no card is chosen by name. */
+  paidWith: PaidWith | null;
   currency: string | null;
   needsReview: boolean;
   isFixedExpense: boolean;
@@ -36,6 +42,7 @@ export const DEFAULT_TRANSACTION_FILTERS: TransactionFilters = {
   minAmount: null,
   maxAmount: null,
   creditCardId: null,
+  paidWith: null,
   currency: null,
   needsReview: false,
   isFixedExpense: false,
@@ -56,6 +63,7 @@ export function toTransactionQuery(filters: TransactionFilters, today: Day): Tra
     minAmount: filters.minAmount ?? undefined,
     maxAmount: filters.maxAmount ?? undefined,
     creditCardId: filters.creditCardId ?? undefined,
+    paidWith: filters.creditCardId ? undefined : (filters.paidWith ?? undefined),
     currency: filters.currency ?? undefined,
     needsReview: filters.needsReview || undefined,
     isFixedExpense: filters.isFixedExpense || undefined,
@@ -77,7 +85,7 @@ const PARTS: Record<FilterName, (keyof TransactionFilters)[]> = {
   period: ['period', 'from', 'to'],
   categories: ['categories'],
   type: ['type'],
-  card: ['creditCardId'],
+  card: ['creditCardId', 'paidWith'],
   amount: ['minAmount', 'maxAmount'],
   isFixedExpense: ['isFixedExpense'],
   isRecurrent: ['isRecurrent'],
@@ -118,6 +126,7 @@ export function parseTransactionFilters(value: unknown): TransactionFilters {
     minAmount: amount('minAmount'),
     maxAmount: amount('maxAmount'),
     creditCardId: text('creditCardId'),
+    paidWith: PAID_WITH.find((way) => way === saved.paidWith) ?? null,
     currency: text('currency'),
     needsReview: saved.needsReview === true,
     isFixedExpense: saved.isFixedExpense === true,

@@ -5,6 +5,7 @@
  * keyboard, errors and broken rules of accessibility.
  *
  *   PICTURES     where the pictures go; none are saved without it
+ *   WIDTHS       other widths than those of phones, such as `1024,1280`
  *   ONLY         a part of a name, such as `cards` or `error.dark`
  */
 import { mkdir, readFile } from 'node:fs/promises';
@@ -12,8 +13,10 @@ import { createRequire } from 'node:module';
 import { launch, open, serve, settled } from './app.mjs';
 import { scenario } from './data.mjs';
 
-const WIDTHS = [320, 360, 390, 430];
-const STATES = ['normal', 'empty', 'loading', 'error', 'extreme', 'over', 'member', 'otherCurrency'];
+const WIDTHS = (process.env.WIDTHS ?? '320,360,390,430').split(',').map(Number);
+const STATES = ['normal', 'empty', 'loading', 'error', 'extreme', 'over', 'member', 'otherCurrency', 'noCards', 'cards', 'overdue'];
+/** Without the states that only differ in the cards. */
+const EVERYWHERE = STATES.slice(0, -3);
 /** Languages and themes are combined for these; the other states are drawn once. */
 const COMBINED = ['normal', 'empty', 'loading', 'error', 'extreme'];
 const PAGES = 8;
@@ -21,7 +24,7 @@ const PAGES = 8;
 const axe = await readFile(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 
 const openCard = (data) => `/cards/${data.cards[0]?.id ?? 'none'}`;
-const press = (name) => (page) => page.getByRole('button', { name, exact: true }).first().click();
+const press = (name, role = 'button') => (page) => page.getByRole(role, { name, exact: true }).first().click();
 /** The first slider moves, or a first budget is started, so that what was changed is on the screen. */
 async function changeBudget(page) {
   const slider = page.getByRole('slider').first();
@@ -47,8 +50,10 @@ const SCREENS = {
   menu: { to: () => '/', act: press(/^(Menu|Menú)/), states: ['normal', 'member'] },
   assistant: { to: () => '/chat' },
   cards: { to: () => '/cards' },
-  card: { to: openCard },
-  month: { to: () => '/analysis' },
+  card: { to: openCard, states: [...EVERYWHERE, 'overdue'] },
+  month: { to: () => '/analysis', states: [...EVERYWHERE, 'noCards', 'cards'] },
+  interest: { to: () => '/analysis', act: press(/^(With interest|Con intereses)$/, 'radio'), states: ['normal', 'extreme', 'member', 'cards', 'overdue'] },
+  unknown: { to: () => '/analysis', act: async (page) => { await press(/^(With interest|Con intereses)$/, 'radio')(page); await press(/^[Oo]ct/, 'radio')(page); }, states: ['normal'] },
   report: { to: (data) => `/analysis/${data.analysis?.id ?? 'none'}` },
   alerts: { to: () => '/alerts' },
   settings: { to: () => '/settings' },
@@ -105,7 +110,7 @@ if (pictures) await mkdir(pictures, { recursive: true });
 const jobs = [];
 for (const state of STATES) {
   for (const [language, theme] of COMBINED.includes(state) ? [['en', 'light'], ['es', 'dark'], ['en', 'dark'], ['es', 'light']] : [['es', 'light']]) {
-    for (const [screen, { states = STATES, ...how }] of Object.entries(SCREENS)) {
+    for (const [screen, { states = EVERYWHERE, ...how }] of Object.entries(SCREENS)) {
       const label = `${screen}.${state}.${theme}.${language}`;
       if (states.includes(state) && label.includes(process.env.ONLY ?? '')) jobs.push({ label, state, language, theme, ...how });
     }
@@ -128,7 +133,7 @@ async function draw({ label, state, language, theme, to, act, signedIn }) {
       await view.page.setViewportSize({ width, height: 844 });
       await view.page.waitForTimeout(120);
       for (const problem of await view.page.evaluate(inspect)) report(problem, `${label}.${width}`);
-      if (pictures && (width === 320 || width === 390)) await view.page.screenshot({ path: `${pictures}/${label}.${width}.png` });
+      if (pictures && [320, 390, 1280].includes(width)) await view.page.screenshot({ path: `${pictures}/${label}.${width}.png` });
     }
     await view.page.evaluate(axe);
     const { violations } = await view.page.evaluate(() => globalThis.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] }));

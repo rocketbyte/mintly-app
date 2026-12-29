@@ -51,6 +51,8 @@ export type TransactionSheet =
   | { mode: 'add'; kind?: 'expense' | 'income'; draft?: TransactionDraft; proposal?: { messageId: string; proposalId: string } }
   | { mode: 'view' | 'edit'; id: string };
 
+export type SpendingReading = 'all' | 'withoutCards' | 'withInterest';
+
 export interface UiSlice {
   /**
    * True once the persisted theme/language and the tab's saved session have been read
@@ -71,6 +73,12 @@ export interface UiSlice {
   /** Selected window of Home, the dashboard and Analysis, by name (see `usePeriod` for its dates). */
   dashboardPeriodKey: PeriodKey;
   setDashboardPeriodKey: (key: PeriodKey) => void;
+  /** How Spending counts a month. */
+  spendingReading: SpendingReading;
+  setSpendingReading: (reading: SpendingReading) => void;
+  /** The month (`YYYY-MM`) chosen in Spending; null for the one of the period. */
+  spendingMonth: string | null;
+  setSpendingMonth: (month: string | null) => void;
   transactionFilters: TransactionFilters;
   setTransactionFilters: (change: Partial<TransactionFilters>) => void;
   /** The sheet for one transaction, which opens over any page; null when closed. */

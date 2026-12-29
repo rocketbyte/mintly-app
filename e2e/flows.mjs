@@ -6,7 +6,7 @@
  */
 import assert from 'node:assert/strict';
 import { launch, open, serve, settled } from './app.mjs';
-import { creditCard, history, scenario, transaction } from './data.mjs';
+import { cardA, cardB, cardC, creditCard, history, scenario, transaction } from './data.mjs';
 
 const PAGES = 6;
 
@@ -26,6 +26,20 @@ const openBudget = async (page) => {
 const calls = (api, method, path) => api.calls.filter((call) => call.method === method && call.path.startsWith(path));
 const IDENTITY = /^\/(me|me\/wallets|tenants\/me)$/;
 const dataCalls = (api) => api.calls.filter(({ path }) => !IDENTITY.test(path));
+
+/** The month that the specs work out: 65,239.75 without cards and 31,240.50 on them. */
+function december() {
+  const data = scenario('normal');
+  const onCard = { creditCardId: data.cards[0].id, cardRole: 'purchase' };
+  return {
+    cards: data.cards,
+    transactions: [
+      transaction({ amount: -60000 }), transaction({ amount: -5239.75 }),
+      transaction({ amount: -31000, ...onCard }), transaction({ amount: -240.5, ...onCard }),
+      transaction({ amount: -15000, ...onCard, cardRole: 'payment', category: 'transfer' }),
+    ],
+  };
+}
 
 const FLOWS = {
   'home: the figures need one request, the blocks in view one each, and returning none': async (start) => {
@@ -737,6 +751,172 @@ const FLOWS = {
     await tab(fresh.page, 'Spending');
     await settled(fresh.page);
     assert.equal(await count(fresh.page, text), 0);
+  },
+
+  'readings: each one opens its transactions with the same total': async (start) => {
+    const { page, api } = await start({ patch: december(), to: '/analysis' });
+    await sees(page, 'All expenses in December');
+    await sees(page, 'RD$96,480.25');
+    await sees(page, 'The same total as on Home');
+    await sees(page, 'You also paid RD$15,000 to your cards. It is not added: those purchases already count.');
+    const back = async () => {
+      await tab(page, 'Spending');
+      await at(page, '/analysis');
+      await settled(page);
+    };
+    const opens = async (row, total, choice) => {
+      await button(main(page), row).click();
+      await at(page, '/transactions');
+      await sees(page, `${total} spent`);
+      await button(page, `Paid with: ${choice}`).waitFor();
+      await back();
+    };
+    await opens(/^Without cards.*RD\$65,239\.75/s, 'RD$65,239.75', 'Without cards');
+    await opens(/^On cards.*RD\$31,240\.50/s, 'RD$31,240.50', 'Any card');
+    await page.getByRole('radio', { name: 'Without cards', exact: true }).click();
+    await sees(page, 'Without cards in December');
+    await opens(/^2 expenses.*68% of all/s, 'RD$65,239.75', 'Without cards');
+    await sees(page, 'Without cards in December');
+
+    await page.getByRole('radio', { name: 'With interest' }).click();
+    await sees(page, 'RD$97,055.25');
+    await sees(page, 'Includes an estimate');
+    await sees(page, 'RD$420.00');
+    await sees(page, 'Due Dec 30 · estimate');
+    await page.getByRole('link', { name: /^If you don’t pay Mastercard Blue/ }).click();
+    await at(page, `/cards/${api.data.cards[1].id}`);
+  },
+
+  'months: choosing one names it, keeps the period, and opens its dates': async (start) => {
+    const { page, api } = await start({ to: '/analysis' });
+    const october = page.getByRole('radio', { name: /^Oct .*Interest not known$/ });
+    await october.focus();
+    await page.keyboard.press('Space');
+    await sees(page, 'All expenses in October');
+    await sees(page, 'Every month · October');
+    assert.equal(await count(page, 'The same total as on Home'), 0);
+    assert.equal(await october.getAttribute('aria-checked'), 'true');
+    assert.equal(await page.getByRole('radio', { name: /^(Jul|Aug|Sep|Oct|Nov|Dec) / }).count(), 6);
+    await button(page, 'December 2026').waitFor();
+    await page.getByRole('radio', { name: 'With interest' }).click();
+    await sees(page, 'Not known: the card was added later');
+    assert.equal(await main(page).getByText('RD$0.00').count(), 0);
+    const row = button(main(page), /^Without cards/);
+    const [amount] = (await row.innerText()).match(/RD\$[\d,.]+/);
+    await row.click();
+    await at(page, '/transactions');
+    await sees(page, `${amount} spent`);
+    const query = new URLSearchParams(calls(api, 'GET', '/transactions').at(-1).query);
+    assert.deepEqual([query.get('startDate'), query.get('endDate'), query.get('paidWith'), query.get('type')], ['2026-10-01', '2026-10-31', 'other', 'expense']);
+    await tab(page, 'Spending');
+    await sees(page, 'With card interest in October');
+    await button(page, 'December 2026').click();
+    await sheet(page).getByRole('button', { name: /^Last month/ }).click();
+    await sees(page, 'With card interest in November');
+    await sees(page, /Without the cards added later/);
+  },
+
+  'months: other periods show the month of their last day': async (start) => {
+    const { page } = await start({ to: '/analysis' });
+    await button(page, 'December 2026').click();
+    await sheet(page).getByRole('button', { name: /^Last 90 days/ }).click();
+    await sees(page, 'All expenses in December');
+    await sees(page, 'Every month · December');
+    assert.equal(await count(page, 'The same total as on Home'), 0);
+  },
+
+  'every month: what is still to come goes last': async (start) => {
+    const { page } = await start({ to: '/analysis' });
+    await sees(page, /paid · RD\$2,850 still to come/);
+    await sees(page, 'Usually on the 28th');
+    const text = await main(page).innerText();
+    assert.ok(text.lastIndexOf('Paid Dec') < text.indexOf('Usually on the 28th'));
+  },
+
+  'readings: without cards there is only the total, and an offer to the owner': async (start) => {
+    const { page } = await start({ state: 'noCards', to: '/analysis' });
+    await sees(page, 'All expenses in December');
+    assert.equal(await page.getByRole('radio', { name: 'With interest' }).count(), 0);
+    assert.equal(await count(page, 'If you don’t pay'), 0);
+    await button(page, 'Add a card to follow its interest').click();
+    await sheet(page).getByLabel('Card name').waitFor();
+
+    const member = await start({ state: 'member', patch: { cards: [] }, to: '/analysis' });
+    await sees(member.page, 'All expenses in December');
+    assert.equal(await count(member.page, 'Add a card to follow its interest'), 0);
+  },
+
+  'spending: a block that fails is tried again by itself': async (start) => {
+    const { page, data } = await start({ to: '/analysis', patch: { fail: [/^\/credit-cards\/projection/] } });
+    await sees(page, 'All expenses in December');
+    await page.getByRole('radio', { name: 'With interest' }).click();
+    await sees(page, 'The comparison could not be loaded');
+    data.fail = [];
+    await button(page, 'Try again').click();
+    await page.getByRole('table', { name: 'What each way of paying adds and leaves' }).waitFor();
+  },
+
+  'unpaid: one card, several, overdue, a loan, and nothing owed': async (start) => {
+    const rows = (page) => page.getByRole('table').getByRole('row').allInnerTexts().then((all) => all.slice(1).map((text) => text.split(/\s*\n\s*/).filter(Boolean).slice(-2)));
+    const interest = (page) => page.getByRole('radio', { name: 'With interest' }).click();
+    const one = await start({ state: 'oneCard', to: '/analysis' });
+    await interest(one.page);
+    await sees(one.page, 'If you don’t pay Visa Gold');
+    await sees(one.page, 'You owe RD$18,420.00 on this statement. Paying it all by Jan 12, 2027 adds no interest.');
+    assert.deepEqual(await rows(one.page), [['RD$0', 'RD$0'], ['RD$6,826', 'RD$6,673'], ['RD$10,800', 'RD$29,220']]);
+
+    const { page } = await start({ patch: { cards: [cardA(), cardB(), cardC()] }, to: '/analysis' });
+    await interest(page);
+    await page.getByRole('table').waitFor();
+    assert.deepEqual((await rows(page))[2], ['RD$40,400', 'RD$104,032']);
+    await button(page, 'Visa Platinum').click();
+    assert.deepEqual((await rows(page))[2], ['RD$23,600', 'RD$58,812']);
+    await sees(page, 'The loan keeps its own interest: RD$950.63.');
+    await button(page, 'Mastercard Late').click();
+    await sees(page, 'You owe RD$10,000.00 on this statement. Pay today to stop adding interest.');
+    await sees(page, 'Pay all today');
+    await button(page, 'How this is estimated').click();
+    await sees(sheet(page), /There are no new purchases/);
+
+    const paid = creditCard({ status: { balance: { total: 0, interestAndFees: 0, principal: 0 } } });
+    const none = await start({ patch: { cards: [paid] }, to: '/analysis' });
+    await interest(none.page);
+    await settled(none.page);
+    assert.equal(await count(none.page, 'Estimate without new purchases'), 0);
+  },
+
+  'unpaid: Compare goes to it on the page of the card': async (start) => {
+    const { page } = await start({ to: '/cards' });
+    await button(page, 'Compare payments').first().click();
+    const heading = page.getByRole('heading', { name: /^If you don’t pay/ });
+    await heading.waitFor();
+    await settled(page);
+    const { y } = await heading.boundingBox();
+    assert.ok(y > 0 && y < 300, `it is at ${y}`);
+    await sees(page, /^Your next statement adds RD\$/);
+  },
+
+  'filters: Paid with offers without cards and any card, and one card replaces them': async (start) => {
+    const { page, api } = await start({ patch: december(), to: '/transactions' });
+    const query = () => new URLSearchParams(calls(api, 'GET', '/transactions').at(-1).query);
+    const choose = async (name) => {
+      await button(page, /^Paid with/).click();
+      await sheet(page).getByRole('radio', { name }).click();
+      await page.getByRole('dialog').waitFor({ state: 'hidden' });
+      await page.waitForTimeout(400);
+    };
+    await choose('Without cards');
+    await button(page, 'Paid with: Without cards').waitFor();
+    await sees(page, /RD\$65,239\.75 spent/);
+    await page.reload();
+    await settled(page);
+    await button(page, 'Paid with: Without cards').waitFor();
+    await choose('Any card');
+    await sees(page, /RD\$31,240\.50 spent/);
+    await choose(/^Visa Gold/);
+    assert.deepEqual([query().get('paidWith'), query().get('creditCardId')], [null, api.data.cards[0].id]);
+    await choose('Anything');
+    assert.deepEqual([query().get('paidWith'), query().get('creditCardId')], [null, null]);
   },
 
   'add: what cannot be used is not offered': async (start) => {

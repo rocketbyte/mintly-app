@@ -35,6 +35,12 @@ function firstOfMonth(day: Day, count = 0): Day {
 /** First day of the month `count` months from the one `day` is in. */
 export const addMonths = firstOfMonth;
 
+/** Every day of a month written `YYYY-MM`. */
+export function monthPeriod(month: string): DatePeriod {
+  const startDate = `${month}-01`;
+  return { startDate, endDate: addDays(firstOfMonth(startDate, 1), -1) };
+}
+
 /** Days since Monday. */
 export const weekdayOf = (day: Day): number => (new Date(toUtc(day)).getUTCDay() + 6) % 7;
 
@@ -136,6 +142,23 @@ export function formatLongDay(value: Day, language: Language, today: Day): strin
 /** `December 2026`. */
 export const formatMonth = (value: Day, language: Language): string =>
   day(value, language, { month: 'long', year: 'numeric' });
+
+/** `December`, for the middle of a sentence; with the year when it is not this one. */
+export const formatMonthName = (value: Day, language: Language, today: Day): string =>
+  day(value, language, { month: 'long', ...(value.slice(0, 4) !== today.slice(0, 4) && { year: 'numeric' }) });
+
+/** `Dec`, or `Dec 2027`. */
+export const formatShortMonth = (value: Day, language: Language, withYear = false): string =>
+  day(value, language, { month: 'short', ...(withYear && { year: 'numeric' }) });
+
+const ORDINALS: Record<number, string> = { 1: 'st', 2: 'nd', 3: 'rd' };
+
+/** A day of any month: `5th` in English, `5` in Spanish. */
+export function formatDayOfMonth(value: number, language: Language): string {
+  if (language !== 'en') return String(value);
+  const isTeen = value >= 11 && value <= 13;
+  return `${value}${(!isTeen && ORDINALS[value % 10]) || 'th'}`;
+}
 
 /** `M`, `T`, `W`… from Monday. */
 export const weekdayNames = (language: Language): string[] =>

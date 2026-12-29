@@ -2,7 +2,7 @@ import { apiClient, type RequestOptions } from '@/lib/api-client';
 import { ApiError, isWalletGone } from '@/lib/api-error';
 import { daysInMonth, monthOf, type DatePeriod, type Day } from '@/lib/period';
 import { getAlerts } from '@/services/alerts.service';
-import type { InsightsSummary } from '@/types/insights.types';
+import type { InsightsSummary, MonthlyExpenses } from '@/types/insights.types';
 import type { Balance, Budget, SpendingPace, Transaction } from '@/types';
 
 interface WalletDay {
@@ -26,6 +26,10 @@ export async function getInsights(
     return existingFigures(period, wallet, options);
   }
 }
+
+/** What a month (`YYYY-MM`) cost without cards, on cards and in interest. */
+export const getMonthlyExpenses = (month: string, options?: RequestOptions): Promise<MonthlyExpenses> =>
+  apiClient.get<MonthlyExpenses>(`/insights/monthly-expenses?month=${month}`, options);
 
 /** How fast the month's money goes, with its average for each day. */
 export const getSpendingPace = (period: DatePeriod, options?: RequestOptions): Promise<SpendingPace> =>

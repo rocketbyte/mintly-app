@@ -165,6 +165,7 @@ const styles = StyleSheet.create({
     gap: 6,
     flexGrow: 1,
     flexBasis: 'auto',
+    minWidth: TOUCH,
     minHeight: TOUCH,
     paddingHorizontal: space.sm,
     borderRadius: radius.control - 2,

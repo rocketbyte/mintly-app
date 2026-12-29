@@ -1,6 +1,6 @@
 import { apiClient, type RequestOptions } from '@/lib/api-client';
 import type { DatePeriod } from '@/lib/period';
-import type { TransactionSort, TransactionTypeFilter } from '@/lib/transaction-filters';
+import type { PaidWith, TransactionSort, TransactionTypeFilter } from '@/lib/transaction-filters';
 import type {
   Transaction,
   TransactionDraft,
@@ -15,6 +15,7 @@ export interface TransactionQuery extends Partial<DatePeriod> {
   minAmount?: number;
   maxAmount?: number;
   creditCardId?: string;
+  paidWith?: PaidWith;
   currency?: string;
   needsReview?: boolean;
   isFixedExpense?: boolean;

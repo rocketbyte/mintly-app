@@ -74,3 +74,59 @@ export interface UpcomingPayment {
   dueDate: string | null;
   cardId: string | null;
 }
+
+/** Mirrors `GET /insights/monthly-expenses`, which mywallet owns. Months are `YYYY-MM`. */
+export interface MonthlyExpenses {
+  month: string;
+  currency: string;
+  timezone: string;
+  isCurrentMonth: boolean;
+  /** Always `withoutCards.total + onCards.total`. */
+  expenses: number;
+  withoutCards: { total: number; count: number };
+  /** `bankCharges` is the interest that the bank reported, already inside `total`. */
+  onCards: { total: number; count: number; bankCharges: number };
+  cardInterest: {
+    /** Null when it is not known, which is not the same as 0. */
+    charged: number | null;
+    /** What the statements still to close this month would add if nothing more is paid. */
+    ifUnpaid: number;
+    /** Not known for some of the cards. */
+    isPartial: boolean;
+    items: CardInterestItem[];
+  };
+  /** `expenses` with both amounts of interest, where an unknown one counts as 0. */
+  withInterest: number;
+  /** In none of the figures above. */
+  cardPayments: { total: number; count: number };
+  everyMonth: { total: number; posted: number; toCome: number; items: EveryMonthItem[] };
+  /** The month asked for and the five before it, the oldest first. */
+  trend: MonthParts[];
+  otherCurrencies: { currency: string; income: number; expenses: number; count: number }[];
+}
+
+export interface CardInterestItem {
+  cardId: string;
+  name: string;
+  kind: 'charged' | 'ifUnpaid';
+  amount: number;
+  closingDate: string;
+  dueDate: string | null;
+}
+
+export interface EveryMonthItem {
+  merchant: string;
+  category: string;
+  amount: number;
+  /** Of the month: when it was paid, or when it usually is. */
+  day: number;
+  isPosted: boolean;
+}
+
+export interface MonthParts {
+  month: string;
+  withoutCards: number;
+  onCards: number;
+  /** Null when it is not known. */
+  charged: number | null;
+}

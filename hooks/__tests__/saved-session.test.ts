@@ -46,6 +46,7 @@ test('a saved session comes back as it was', () => {
       minAmount: 10.5,
       maxAmount: 1000,
       creditCardId: 'c1',
+      paidWith: null,
       currency: 'DOP',
       needsReview: true,
       isFixedExpense: true,

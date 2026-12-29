@@ -10,6 +10,7 @@ import { Button, ErrorState, ProgressBar } from '@/components/primitives';
 import { Segmented } from '@/components/primitives/Choice';
 import { TransactionRow } from '@/components/transactions/TransactionRow';
 import { ApiError } from '@/lib/api-error';
+import '@/lib/i18n/later';
 import { ThemeProvider } from '@/lib/theme';
 import type { CreditCard, Transaction } from '@/types';
 

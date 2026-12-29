@@ -1,11 +1,12 @@
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { StyleSheet, View, type ScrollView } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { LimitUse } from '@/components/LimitUse';
 import { Button, Card, EmptyState, ErrorState, Figure, Loading, Notice, Screen, Skeleton, Stat, Text } from '@/components/primitives';
+import { WhenNear } from '@/components/WhenNear';
 import { TransactionRow } from '@/components/transactions/TransactionRow';
 import { space } from '@/constants/theme';
-import { useCreditCards, useDeleteCreditCard } from '@/hooks/use-credit-cards';
+import { useCardsProjection, useCreditCards, useDeleteCreditCard } from '@/hooks/use-credit-cards';
 import { useDayLabel } from '@/hooks/use-day-label';
 import { useMoney } from '@/hooks/use-money';
 import { useOpenActivity } from '@/hooks/use-open-activity';
@@ -22,6 +23,7 @@ import { DEFAULT_TRANSACTION_FILTERS, toTransactionQuery } from '@/lib/transacti
 import type { CreditCard } from '@/types';
 import { CardFormSheet, type CardFormTarget } from './CardFormSheet';
 import { CardVisual } from './CardVisual';
+import { IfUnpaidCard } from './IfUnpaidCard';
 import { LoansCard } from './LoansCard';
 import { PaymentPlanner } from './PaymentPlanner';
 
@@ -30,16 +32,18 @@ const RECENT = 5;
 /** One card: the card itself, the decision about paying, and what explains it after. */
 export function CardScreen() {
   const { t } = useTranslation();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // Compare, in Cards, leads to what happens without paying.
+  const { id, compare } = useLocalSearchParams<{ id: string; compare?: string }>();
+  const scroll = useRef<ScrollView>(null);
   const query = useCreditCards();
   const card = query.data?.find((item) => item.id === id);
-  const title = card ? `${card.name} · ${card.lastFour}` : t('cards.card');
+  const title = card ? `${card.name} · ${card.lastFour}` : t('nav.card');
 
   return (
-    <Screen title={title} parent="/cards">
+    <Screen title={title} parent="/cards" scrollRef={scroll}>
       {card ? (
         // Another card is another page: no choice or message carries over.
-        <CardPage key={card.id} card={card} />
+        <CardPage key={card.id} card={card} onCompare={compare ? (y) => scroll.current?.scrollTo({ y, animated: false }) : undefined} />
       ) : query.data ? (
         <EmptyState
           title={t('cards.goneTitle')}
@@ -56,7 +60,13 @@ export function CardScreen() {
   );
 }
 
-function CardPage({ card }: { card: CreditCard }) {
+interface CardPageProps {
+  card: CreditCard;
+  /** Moves the page to the comparison, which is at `y`. */
+  onCompare?: (y: number) => void;
+}
+
+function CardPage({ card, onCompare }: CardPageProps) {
   const { t } = useTranslation();
   const canEdit = useWalletContext().activeWallet?.role === 'owner';
   const remove = useDeleteCreditCard();
@@ -68,7 +78,7 @@ function CardPage({ card }: { card: CreditCard }) {
       <AmountDue card={card} onUpdate={canEdit ? () => setForm({ mode: 'balance', card }) : undefined} />
       <PaymentPlanner card={card} canRecord={canEdit} />
       <Owed card={card} />
-      <ExpectedCharges card={card} />
+      <Comparison card={card} onPlace={onCompare} />
       <LoansCard card={card} canEdit={canEdit} />
       <CardTransactions card={card} />
       {canEdit && (
@@ -197,37 +207,27 @@ function Owed({ card }: { card: CreditCard }) {
   );
 }
 
-/** What the next statement adds by itself if nothing more is paid. */
-function ExpectedCharges({ card }: { card: CreditCard }) {
-  const { t } = useTranslation();
-  const money = useMoney();
-  const { interest, loanInterest, lateFee, overLimitFee, total } = card.status.expectedCharges;
-  if (total <= 0) return null;
-  const parts = [
-    [t('cards.charges.interest'), interest],
-    [t('cards.charges.loanInterest'), loanInterest],
-    [t('cards.charges.lateFee'), lateFee],
-    [t('cards.charges.overLimitFee'), overLimitFee],
-  ] as const;
-  const charged = parts.filter(([, value]) => value > 0);
+/** The page moves to it once when asked to, and again when its content has arrived and it has its height. */
+function Comparison({ card, onPlace }: { card: CreditCard; onPlace?: (y: number) => void }) {
+  const isLoading = useCardsProjection(onPlace !== undefined).isPending;
+  const isPlaced = useRef(false);
   return (
-    <Card title={t('cards.charges.title')}>
-      <View>
-        <Text size="figure" weight="bold" figures>
-          {money(total)}
-        </Text>
-        <Text size="label" tone="dim">
-          {t('cards.charges.help')}
-        </Text>
-      </View>
-      {charged.length > 1 && (
-        <View style={styles.facts}>
-          {charged.map(([label, value]) => (
-            <Fact key={label} label={label} value={money(value)} />
-          ))}
-        </View>
+    <View
+      onLayout={({ nativeEvent }) => {
+        if (isPlaced.current) return;
+        onPlace?.(nativeEvent.layout.y);
+        isPlaced.current = !isLoading;
+      }}
+    >
+      {/* On the way to it there is nothing to wait for. */}
+      {onPlace ? (
+        <IfUnpaidCard card={card} />
+      ) : (
+        <WhenNear>
+          <IfUnpaidCard card={card} />
+        </WhenNear>
       )}
-    </Card>
+    </View>
   );
 }
 

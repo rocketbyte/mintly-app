@@ -49,6 +49,9 @@ export function formatMoney(amount: number, currency: string, language: Language
   return `${sign}${currencySymbol(currency, language)}${digits}`;
 }
 
+/** A large number in little space and without its currency, as in `96.5K`. Only for charts. */
+export const formatShort = (amount: number, language: Language): string => formatter(language, 'short').format(amount);
+
 /**
  * The number in a typed amount, or null when it is not one. Accepts `1,250.50`
  * and `1.250,50`. A single mark followed by three digits separates thousands,

@@ -1,5 +1,5 @@
 import { apiClient, type RequestOptions } from '@/lib/api-client';
-import type { CreditCard, CreditCardDraft, CreditCardUpdate, PaymentPreview } from '@/types';
+import type { CardsProjection, CreditCard, CreditCardDraft, CreditCardUpdate, PaymentPreview } from '@/types';
 
 export async function getCreditCards(options?: RequestOptions): Promise<CreditCard[]> {
   const { creditCards } = await apiClient.get<{ creditCards: CreditCard[] }>('/credit-cards', options);
@@ -19,6 +19,10 @@ export async function updateCreditCard(id: string, updates: CreditCardUpdate): P
 export async function deleteCreditCard(id: string): Promise<void> {
   await apiClient.del(`/credit-cards/${id}`);
 }
+
+/** What paying everything, the minimum or nothing does over the next 12 months. */
+export const getCardsProjection = (options?: RequestOptions): Promise<CardsProjection> =>
+  apiClient.get<CardsProjection>('/credit-cards/projection?months=12', options);
 
 /** What paying `amount` today would do. Changes nothing, so members can use it too. */
 export async function previewCardPayment(

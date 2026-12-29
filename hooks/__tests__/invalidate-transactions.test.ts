@@ -13,9 +13,11 @@ test('a transaction write marks every derived figure stale, pace, insights and c
     txKeys.list({ category: ['food'] }),
     txKeys.detail('t1'),
     insightsKeys.period(MAY),
+    insightsKeys.month('2026-05'),
     budgetKeys.current(),
     spendingPaceKeys.range(MAY),
     creditCardKeys.list(),
+    creditCardKeys.projection(),
     creditCardKeys.preview('c1', 100),
   ];
   for (const key of keys) qc.setQueryData(key, {});

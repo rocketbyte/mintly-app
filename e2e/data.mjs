@@ -62,6 +62,7 @@ export function history(count, perDay = 3, currency = 'DOP') {
 
 export function creditCard(over = {}) {
   const { status = {}, ...card } = over;
+  // `projection` can say what 12 months bring; without it the fake API invents something alike.
   return {
     id: ids(), name: 'Visa Gold', network: 'visa', lastFour: '4821', issuer: 'Banco Popular', cardholderName: 'A. PEREZ',
     expiry: '2029-08', color: '#0B6E4F', creditLimit: 50000, annualInterestRate: 60, statementDay: 20, paymentDueDay: 12,
@@ -83,6 +84,36 @@ export function creditCard(over = {}) {
     },
   };
 }
+
+const projected = (interest, fees, loanInterest, paid, owedAtEnd) => ({ interest, fees, loanInterest, paid, owedAtEnd });
+const CLOSED = creditCard().status;
+
+/** The three cards that the design of mywallet works out for 12 months. */
+export const cardA = (over = {}) => creditCard({
+  projection: { full: projected(0, 0, 0, 18420, 0), minimum: projected(6825.6, 0, 0, 18572.73, 6672.87), none: projected(10800, 0, 0, 0, 29220) },
+  status: { balance: { total: 18420, interestAndFees: 420, principal: 18000 }, availableCredit: 31580 },
+  ...over,
+});
+export const cardB = (over = {}) => creditCard({
+  name: 'Visa Platinum', lastFour: '7310', lateFee: { type: 'fixed', value: 500 },
+  loans: [{ name: 'Fridge', amount: 12000, annualRate: 24, payments: 12, paymentsBilled: 3 }],
+  projection: { full: projected(0, 0, 950.63, 35212.43, 0), minimum: projected(9203.03, 0, 950.63, 35426.61, 8988.85), none: projected(17599.54, 6000, 950.63, 0, 58811.97) },
+  status: {
+    expectedCharges: { interest: 900, lateFee: 500, overLimitFee: 0, loanInterest: 185.24, total: 1585.24 },
+    loans: [{ paymentsBilled: 3, outstanding: 9262, nextInstalment: { principal: 949.48, interest: 185.24 } }],
+  },
+  ...over,
+});
+export const cardC = (over = {}) => creditCard({
+  name: 'Mastercard Late', network: 'mastercard', lastFour: '5512',
+  projection: { full: projected(466.67, 0, 0, 10466.67, 0), minimum: projected(3647.9, 0, 0, 9950.92, 3696.98), none: projected(6000, 0, 0, 0, 16000) },
+  status: {
+    statement: { ...CLOSED.statement, closingDate: '2026-11-28', dueDate: '2026-11-30', nextClosingDate: '2026-12-28', fullAmount: 10000, minimumPayment: 833.33, remaining: { total: 10000, interestAndFees: 0, principal: 10000 }, remainingMinimum: 833.33, isOverdue: true },
+    balance: { total: 10000, interestAndFees: 0, principal: 10000 }, availableCredit: 40000,
+    expectedCharges: { interest: 500, lateFee: 0, overLimitFee: 0, loanInterest: 0, total: 500 },
+  },
+  ...over,
+});
 
 const analysis = {
   id: ids(), userId: 'owner', analysisDate: '2026-12-26', currency: 'DOP',
@@ -114,7 +145,7 @@ export function scenario(state = 'normal') {
     language: 'en', theme: 'light', role: 'owner', currency: 'DOP', timezone: TIMEZONE, timezoneIsDefault: false,
     budget: BUDGET, budgetHidden: false, transactions: history(240), cards: [
       creditCard({ status: { loans: [{ paymentsBilled: 3, outstanding: 9000, nextInstalment: { principal: 1000, interest: 45 } }] }, loans: [{ name: 'Laptop', amount: 12000, annualRate: 18, payments: 12, paymentsBilled: 3 }] }),
-      creditCard({ name: 'Mastercard Blue', network: 'mastercard', lastFour: '0077', color: '#F4E9C8', issuer: 'BHD', creditLimit: 30000, status: { balance: { total: 4100, interestAndFees: 0, principal: 4100 }, availableCredit: 25900, statement: { closingDate: '2026-12-05', dueDate: '2026-12-30', nextClosingDate: '2027-01-05', isEstimated: false, overduePrincipal: 0, fullAmount: 3100, minimumPayment: 300, paid: 0, remaining: { total: 3100, interestAndFees: 0, principal: 3100 }, remainingMinimum: 300, isOverdue: false } } }),
+      creditCard({ name: 'Mastercard Blue', network: 'mastercard', lastFour: '0077', color: '#F4E9C8', issuer: 'BHD', creditLimit: 30000, statementDay: 31, paymentDueDay: 30, status: { balance: { total: 4100, interestAndFees: 0, principal: 4100 }, availableCredit: 25900, statement: { closingDate: '2026-11-30', dueDate: '2026-12-30', nextClosingDate: '2026-12-31', isEstimated: false, overduePrincipal: 0, fullAmount: 3100, minimumPayment: 300, paid: 0, remaining: { total: 3100, interestAndFees: 0, principal: 3100 }, remainingMinimum: 300, isOverdue: false } } }),
     ],
     alerts: [
       alert('over', 'Food & Dining is over its limit', 'You spent RD$19,200 of RD$18,000 this month.'),
@@ -126,11 +157,16 @@ export function scenario(state = 'normal') {
     gmail: { userId: 'owner', email: 'bank-mail@example.test', isActive: true, workflowId: 'w', workflowStatus: 'running', lastSyncAt: '2026-12-27T14:00:00Z', totalEmailsSynced: 214, errorCount: 0 },
     senders: [{ id: ids(), value: 'alerts@bank.example', kind: 'address', source: 'backfill', createdAt: NOW.toISOString() }],
     members: [{ id: 'owner', email: 'owner@example.test', displayName: 'Test Owner', role: 'owner' }, { id: 'm2', email: 'member@example.test', role: 'member', joinedAt: '2026-10-01T00:00:00Z' }],
+    // Interest charged by month. A month that is not here is one before the cards were added.
+    interest: { '2026-12': 420, '2026-11': 380 }, partialInterest: ['2026-11'], ifUnpaid: 155, bankCharges: 0,
     insights: true, upcoming: null, forecast: null, delay: 0, fail: [], chat: 'answer', insightsPatch: {},
   };
   base.transactions[1].needsReview = true;
-  base.transactions[2].creditCardId = base.cards[0].id;
-  base.transactions[2].cardRole = 'purchase';
+  for (const tx of base.transactions) if (tx === base.transactions[2] || tx.category === 'shopping') Object.assign(tx, { creditCardId: base.cards[0].id, cardRole: 'purchase' });
+  base.transactions.push(
+    transaction({ transactionDate: `2026-12-12T10:00:00${OFFSET}`, merchant: 'Pago a Visa Gold', category: 'transfer', amount: -15000, creditCardId: base.cards[0].id, cardRole: 'payment' }),
+    transaction({ transactionDate: `2026-11-28T10:00:00${OFFSET}`, merchant: 'Gimnasio', category: 'health', amount: -2850, isFixedExpense: true }),
+  );
   if (state === 'empty') {
     return { ...base, transactions: [], cards: [], alerts: [], analysis: null, monthly: null, gmail: null, senders: [], members: base.members.slice(0, 1), budget: null };
   }
@@ -154,6 +190,10 @@ export function scenario(state = 'normal') {
       members: [...base.members, { id: 'm3', email: 'a-very-long-email-address-for-a-member@subdomain.example.test', role: 'member' }],
     };
   }
+  if (state === 'noCards') return { ...base, transactions: base.transactions.filter((tx) => !tx.cardRole), cards: [] };
+  if (state === 'oneCard') return { ...base, cards: [cardA()], ifUnpaid: 0 };
+  if (state === 'cards') return { ...base, cards: [cardA(), cardB(), cardC()] };
+  if (state === 'overdue') return { ...base, cards: [cardC()], ifUnpaid: 500 };
   if (state === 'over') {
     return { ...base, budget: { limit: 25000, categories: { food: 25000 } }, transactions: [transaction({ amount: -26000 }), transaction({ amount: 2000, category: 'income', merchant: 'Pago' })], cards: [] };
   }

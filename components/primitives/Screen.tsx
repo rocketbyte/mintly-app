@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import type { Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -50,13 +50,15 @@ interface ScreenProps {
   wide?: boolean;
   /** Nothing in it can take the focus, so the page itself does: the keyboard can then scroll it. */
   readOnly?: boolean;
+  /** To move to a block of the page. */
+  scrollRef?: Ref<ScrollView>;
   /** Always in view under the content. */
   footer?: ReactNode;
   children: ReactNode;
 }
 
 /** The frame of every page: safe areas, header, width and scrolling. */
-export function Screen({ header, title = '', parent, actions, fixed, adds, wide, readOnly, footer, children }: ScreenProps) {
+export function Screen({ header, title = '', parent, actions, fixed, adds, wide, readOnly, scrollRef, footer, children }: ScreenProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const refreshControl = useRefreshControl();
@@ -74,6 +76,7 @@ export function Screen({ header, title = '', parent, actions, fixed, adds, wide,
           <View style={[width, styles.fixed]}>{children}</View>
         ) : (
           <ScrollView
+            ref={scrollRef}
             refreshControl={refreshControl}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.scroll}

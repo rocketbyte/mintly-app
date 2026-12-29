@@ -83,7 +83,13 @@ export const createUiSlice: StateCreator<RootState, [], [], UiSlice> = (set, get
     // Selected dashboard window. Pure UI state: it drives the query keys for the
     // balance/dashboard-transactions queries, so changing it auto-refetches.
     dashboardPeriodKey: DEFAULT_PERIOD_KEY,
-    setDashboardPeriodKey: (key) => set({ dashboardPeriodKey: key }),
+    // Another period starts from its own month again.
+    setDashboardPeriodKey: (key) => set({ dashboardPeriodKey: key, spendingMonth: null }),
+
+    spendingReading: 'all',
+    setSpendingReading: (reading) => set({ spendingReading: reading }),
+    spendingMonth: null,
+    setSpendingMonth: (month) => set({ spendingMonth: month }),
 
     transactionFilters: DEFAULT_TRANSACTION_FILTERS,
     setTransactionFilters: (change) =>
@@ -110,6 +116,8 @@ export const createUiSlice: StateCreator<RootState, [], [], UiSlice> = (set, get
     resetViewChoices: () =>
       set({
         dashboardPeriodKey: DEFAULT_PERIOD_KEY,
+        spendingReading: 'all',
+        spendingMonth: null,
         transactionFilters: DEFAULT_TRANSACTION_FILTERS,
         transactionSheet: null,
         isAdding: false,
