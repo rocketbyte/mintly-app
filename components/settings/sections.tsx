@@ -13,6 +13,7 @@ import { errorMessage } from '@/lib/api-error';
 import { confirmDestructive } from '@/lib/confirm';
 import { LANGUAGE_LABELS, SUPPORTED_LANGUAGES, useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
+import { askToSignOut } from '@/lib/unsaved';
 import { useAppStore } from '@/store';
 import { SenderForm } from './SenderForm';
 
@@ -209,7 +210,7 @@ export function AccountSection() {
         kind="secondary"
         icon="signOut"
         label={t('nav.signOut')}
-        onPress={() => confirmDestructive(t('settings.signOutConfirm'), t('nav.signOut'), t('common.cancel'), () => void signOut())}
+        onPress={() => askToSignOut(t, signOut)}
       />
     </Card>
   );

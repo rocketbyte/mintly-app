@@ -8,9 +8,9 @@ import { useUnreadAlerts } from '@/hooks/use-insights';
 import { useMe } from '@/hooks/use-me';
 import { useUpdateTheme } from '@/hooks/use-theme';
 import { errorMessage } from '@/lib/api-error';
-import { confirmDestructive } from '@/lib/confirm';
 import { useTheme } from '@/lib/theme';
 import { useTranslation } from '@/lib/i18n';
+import { askToSignOut } from '@/lib/unsaved';
 import { useAppStore } from '@/store';
 import { DESTINATIONS } from './destinations';
 
@@ -57,7 +57,7 @@ export function Menu({ visible, onClose }: { visible: boolean; onClose: () => vo
         <ListRow
           title={t('nav.signOut')}
           start={<Icon name="signOut" tone="accent" />}
-          onPress={() => confirmDestructive(t('settings.signOutConfirm'), t('nav.signOut'), t('common.cancel'), () => void signOut())}
+          onPress={() => askToSignOut(t, signOut)}
           divided
         />
       </View>

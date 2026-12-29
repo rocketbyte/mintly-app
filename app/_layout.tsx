@@ -13,6 +13,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { BootstrapOverlay } from '@/components/BootstrapOverlay';
 import { LaunchError } from '@/components/LaunchError';
 import { Sidebar } from '@/components/navigation/Sidebar';
+import { PlanChangesProvider } from '@/components/plan/PlanChanges';
 import { ReadOnlyBanner } from '@/components/WalletSwitcher';
 import { useBootstrapStatus } from '@/hooks/use-bootstrap-status';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
@@ -141,7 +142,9 @@ export default function RootLayout() {
         <ThemeProvider>
           <AccountSync />
           {/* A browser shows text in its own font until these arrive; the phone waits for them. */}
-          <RootNavigator fontsLoaded={Platform.OS === 'web' || fontsLoaded || fontError !== null} />
+          <PlanChangesProvider>
+            <RootNavigator fontsLoaded={Platform.OS === 'web' || fontsLoaded || fontError !== null} />
+          </PlanChangesProvider>
         </ThemeProvider>
       </QueryClientProvider>
     </GestureHandlerRootView>

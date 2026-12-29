@@ -461,6 +461,97 @@ const FLOWS = {
     assert.ok(!data.budget.categories.transport);
   },
 
+  'plan: the browser’s Back asks too, and keeps the changes until it is answered': async (start) => {
+    const { page, data } = await start({ to: '/settings', width: 1280, height: 900 });
+    const food = page.getByRole('slider', { name: 'Limit for Food & Dining' }).filter({ visible: true });
+    const leave = async () => {
+      await tab(page, 'Plan');
+      await food.focus();
+      await page.keyboard.press('Home');
+      await button(page, 'Undo').waitFor();
+      await page.goBack();
+      await at(page, '/settings');
+      await sees(sheet(page), 'Save your changes in Plan?');
+    };
+    const isAnswered = async () => {
+      await page.getByRole('dialog').waitFor({ state: 'hidden' });
+      await page.waitForTimeout(300);
+      assert.equal(new URL(page.url()).pathname, '/settings');
+    };
+    await leave();
+    await button(sheet(page), 'Close').click();
+    await isAnswered();
+    await tab(page, 'Plan');
+    await button(page, 'Undo').waitFor();
+    assert.equal(await food.getAttribute('aria-valuenow'), '0');
+    await page.goBack();
+    await button(sheet(page), 'Discard changes').click();
+    await isAnswered();
+    await tab(page, 'Plan');
+    assert.equal(await food.getAttribute('aria-valuenow'), '18000');
+    assert.equal(await button(page, 'Undo').count(), 0);
+    await page.goBack();
+    await at(page, '/settings');
+
+    await leave();
+    data.fail = [/^\/budgets/];
+    await button(sheet(page), 'Save').click();
+    await sees(sheet(page), 'The changes were not saved. They are still here.');
+    data.fail = [];
+    await button(sheet(page), 'Try again').click();
+    await isAnswered();
+    assert.ok(!data.budget.categories.food);
+  },
+
+  'plan: on a phone, Back after a visit to Settings asks, and what is not an amount can be put right': async (start) => {
+    const { page } = await start();
+    await button(page, /^Menu/).click();
+    await sheet(page).getByRole('link', { name: 'Settings' }).click();
+    await at(page, '/settings');
+    await settled(page);
+    await button(page, 'Back').click();
+    await at(page, '/');
+    await tab(page, 'Plan');
+    await button(page, /^Limit for Food/).click();
+    await page.getByRole('textbox', { name: 'Limit for Food & Dining' }).fill('12,x');
+    await button(page, 'Undo').waitFor();
+    await page.goBack();
+    await sees(sheet(page), 'Save your changes in Plan?');
+    await button(sheet(page), 'Back to Plan').click();
+    await at(page, '/budget');
+    await page.getByRole('dialog').waitFor({ state: 'hidden' });
+    await page.getByRole('textbox', { name: 'Limit for Food & Dining' }).filter({ visible: true }).fill('12,000');
+    await sees(page, 'RD$32,000.00 left to share out');
+  },
+
+  'plan: signing out anywhere says that the changes go with it': async (start) => {
+    const { page, api } = await start({ to: '/budget' });
+    const asked = [];
+    let accept = false;
+    page.on('dialog', (dialog) => {
+      asked.push(dialog.message());
+      return accept ? dialog.accept() : dialog.dismiss();
+    });
+    await page.getByRole('slider', { name: 'Limit for Transport' }).focus();
+    await page.keyboard.press('Home');
+    await button(page, 'Undo').waitFor();
+    await tab(page, 'Home');
+    await button(sheet(page), 'Close').click();
+    await page.getByRole('dialog').waitFor({ state: 'hidden' });
+    await button(page, /^Menu/).click();
+    await button(sheet(page), 'Sign out').click();
+    await sheet(page).getByRole('link', { name: 'Settings' }).click();
+    await at(page, '/settings');
+    await settled(page);
+    accept = true;
+    await button(page, 'Sign out').click();
+    await page.getByLabel('Email').waitFor();
+    assert.deepEqual(asked, Array(2).fill('Your changes in Plan are not saved. Discard them?'));
+    assert.deepEqual(api.calls.filter(({ method, path }) => method !== 'GET' && path.startsWith('/budgets')), []);
+    await page.waitForTimeout(400);
+    assert.equal(await page.getByRole('dialog').count(), 0);
+  },
+
   'plan: a locked budget says so and does not move': async (start) => {
     const { page } = await start({ to: '/budget', patch: { budget: { limit: 120000, locked: true, categories: { food: 18000 } } } });
     const food = page.getByRole('slider', { name: 'Limit for Food & Dining' });

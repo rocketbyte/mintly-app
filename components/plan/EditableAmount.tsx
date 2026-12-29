@@ -26,8 +26,8 @@ const CLOSE_AFTER = 300;
 /** An amount that turns into a field when it is tapped. */
 export function EditableAmount({ label, value, onChange, placeholder, help, error, isMain, disabled }: EditableAmountProps) {
   const money = useMoney();
-  // The value at that moment; null while it is only read.
-  const [typing, setTyping] = useState<{ initial: number | null } | null>(isMain && !value ? { initial: null } : null);
+  // The value at that moment; null while it is only read. What is not an amount yet can only be put right in the field.
+  const [typing, setTyping] = useState<{ initial: number | null } | null>(value === undefined || (isMain && !value) ? { initial: null } : null);
 
   const closing = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(closing.current), []);

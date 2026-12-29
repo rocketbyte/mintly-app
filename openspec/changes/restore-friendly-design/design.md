@@ -187,7 +187,8 @@ daily average when the server gives it. Never black bars.
    - Categories without a limit are folded under "Add a limit".
 3. A bar at the bottom appears with the first change: how much is still free, Undo and Save. One save
    sends everything, and a failure keeps the changes. Leaving with changes asks what to do
-   with them, also when changing wallet, signing out or closing the browser tab.
+   with them, also with the browser's Back, when changing wallet, signing out anywhere or closing
+   the browser tab. The changes are kept outside the page, so they last until that is answered.
 4. Alerts and people with access, as now.
 
 The slider is one primitive: touch, mouse, arrow keys, Home and End; 44 px to touch; it says its value in

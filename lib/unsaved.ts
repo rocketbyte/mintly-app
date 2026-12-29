@@ -20,3 +20,10 @@ export function leaveUnsaved(t: (key: TranslationKey) => string, go: () => void)
   if (isUnsaved) confirmDestructive(t('plan.loseChanges'), t('plan.discard'), t('common.cancel'), go);
   else go();
 }
+
+/** Signing out always asks, and says so when changes would go with it. */
+export function askToSignOut(t: (key: TranslationKey) => string, signOut: () => Promise<void>): void {
+  const go = () => void signOut();
+  if (isUnsaved) leaveUnsaved(t, go);
+  else confirmDestructive(t('settings.signOutConfirm'), t('nav.signOut'), t('common.cancel'), go);
+}

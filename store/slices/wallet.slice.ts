@@ -66,8 +66,8 @@ export const createWalletSlice: StateCreator<RootState, [], [], WalletSlice> = (
     setActiveWallet: (walletId: string | null) => {
       if (walletId === get().activeWalletId) return;
       apiClient.setWalletId(walletId);
-      // A card of the previous wallet would match nothing in this one.
-      set({ activeWalletId: walletId, transactionFilters: DEFAULT_TRANSACTION_FILTERS });
+      // A card of the previous wallet would match nothing in this one, and its plan is another.
+      set({ activeWalletId: walletId, transactionFilters: DEFAULT_TRANSACTION_FILTERS, planChanges: null });
       get().clearChat();
       if (canUseStorage) {
         if (walletId) void AsyncStorage.setItem(STORAGE_KEY, walletId);

@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { router, usePathname } from 'expo-router';
 import { BudgetBar, BudgetUsed } from '@/components/BudgetBar';
 import {
   Button,
@@ -12,7 +11,6 @@ import {
   Loading,
   Notice,
   Screen,
-  Sheet,
   Skeleton,
   SwitchRow,
   Text,
@@ -27,17 +25,17 @@ import { useToday } from '@/hooks/use-today';
 import { useWalletContext } from '@/hooks/use-wallets';
 import { useCurrentBudget, useSaveBudget } from '@/hooks/useBudget';
 import { errorMessage } from '@/lib/api-error';
-import { budgetDraft, budgetForm, budgetProblem, isSameBudget, unshared, type BudgetForm } from '@/lib/budget-form';
+import { budgetDraft, budgetForm, budgetProblem, isSameBudget, type BudgetForm } from '@/lib/budget-form';
 import { leftOf } from '@/lib/dashboard-figures';
 import { useTranslation } from '@/lib/i18n';
 import { daysInMonth, formatMonth } from '@/lib/period';
 import { spendingSlices } from '@/lib/spending-slices';
 import { useTheme } from '@/lib/theme';
-import { setUnsaved } from '@/lib/unsaved';
 import type { Budget } from '@/types';
 import { EditableAmount } from './EditableAmount';
 import { LimitsCard, LimitsView } from './LimitsCard';
 import { MembersCard } from './MembersCard';
+import { SharedOut, usePlanChanges } from './PlanChanges';
 
 /** The month's budget: what it is, how it goes, and who else sees it. */
 export function PlanScreen() {
@@ -90,37 +88,18 @@ function PlanEditor({ budget }: { budget: Budget | null }) {
   const today = useToday();
   const money = useMoney();
   const { language } = useWalletSettings();
-  const save = useSaveBudget();
+  const { changed, round, save, setChanged } = usePlanChanges();
   const lock = useSaveBudget();
-  // What was changed and not saved. A failed save leaves it here.
-  const [changed, setChanged] = useState<BudgetForm | null>(null);
-  // Raised when the changes go, so that open fields go with them.
-  const [round, setRound] = useState(0);
   const [isStarting, setStarting] = useState(false);
   const saved = budgetForm(budget);
   const form = changed ?? saved;
   const isLocked = budget?.locked ?? false;
   const spending = useSpending(budget);
-  const problem = budgetProblem(form);
-
-  useEffect(() => {
-    setUnsaved(changed !== null);
-    return () => setUnsaved(false);
-  }, [changed]);
 
   const change = (next: BudgetForm) => {
     if (save.isPending) return;
     save.reset();
     setChanged(isSameBudget(next, saved) ? null : next);
-  };
-  const discard = () => {
-    save.reset();
-    setChanged(null);
-    setRound(round + 1);
-  };
-  const submit = () => {
-    if (!changed || problem || save.isPending) return;
-    save.mutate(budgetDraft(changed, today, isLocked), { onSuccess: discard });
   };
 
   if (!budget?.totalBudget && !changed && !isStarting) {
@@ -141,9 +120,8 @@ function PlanEditor({ budget }: { budget: Budget | null }) {
   const days = daysInMonth(today);
   const perDay = (total: BudgetForm['total']) =>
     total ? t('plan.perDay', { amount: money(total / days, { whole: true }), days, month }) : t('plan.totalHelp');
-  const actions = { problem, form, save, onSave: submit, onDiscard: discard };
   return (
-    <Screen title={t('plan.title')} footer={changed && <SaveBar {...actions} />}>
+    <Screen title={t('plan.title')} footer={changed && <SaveBar form={changed} />}>
       <Card>
         <View>
           <View style={styles.head}>
@@ -200,7 +178,6 @@ function PlanEditor({ budget }: { budget: Budget | null }) {
       )}
       <AlertsCard />
       <MembersCard />
-      <LeaveQuestion isUnsaved={changed !== null} {...actions} />
     </Screen>
   );
 }
@@ -225,97 +202,19 @@ function Progress({ total, spent, slices }: { total: number; spent: number; slic
   );
 }
 
-interface ChangeProps {
-  form: BudgetForm;
-  problem: ReturnType<typeof budgetProblem>;
-  save: ReturnType<typeof useSaveBudget>;
-  onSave: () => void;
-  onDiscard: () => void;
-}
-
-/** What stands in the way of saving, or how much there is still to share out. */
-function SharedOut({ form, problem, save }: Pick<ChangeProps, 'form' | 'problem' | 'save'>) {
-  const { t } = useTranslation();
-  const money = useMoney();
-  const free = unshared(form);
-  if (save.isError) {
-    return (
-      <View role="alert">
-        <Text size="label" weight="semibold">
-          {t('plan.saveError')}
-        </Text>
-        <Text size="label" tone="dim">
-          {errorMessage(save.error, t)}
-        </Text>
-      </View>
-    );
-  }
-  const text =
-    problem === 'allocated'
-      ? t('plan.problems.allocated', { amount: money(-free) })
-      : problem
-        ? t(`plan.problems.${problem}`)
-        : free > 0
-          ? t('plan.free', { amount: money(free) })
-          : t('plan.nothingFree');
-  return (
-    <Text size="label" weight="semibold" tone={problem ? 'neg' : 'ink'} role="status">
-      {text}
-    </Text>
-  );
-}
-
 /** Appears with the first change: one save for everything, or back to how it was. */
-function SaveBar({ onSave, onDiscard, ...change }: ChangeProps) {
+function SaveBar({ form }: { form: BudgetForm }) {
   const theme = useTheme();
   const { t } = useTranslation();
-  const { problem, save } = change;
+  const { save, submit, discard } = usePlanChanges();
   return (
     <View style={[styles.bar, { backgroundColor: theme.card, borderColor: theme.hair }]}>
       <View style={styles.barText}>
-        <SharedOut {...change} />
+        <SharedOut form={form} />
       </View>
-      <Button kind="quiet" label={t('plan.undo')} disabled={save.isPending} onPress={onDiscard} />
-      <Button label={t(save.isError ? 'common.retry' : 'common.save')} busy={save.isPending} disabled={problem !== null} onPress={onSave} />
+      <Button kind="quiet" label={t('plan.undo')} disabled={save.isPending} onPress={discard} />
+      <Button label={t(save.isError ? 'common.retry' : 'common.save')} busy={save.isPending} disabled={budgetProblem(form) !== null} onPress={submit} />
     </View>
-  );
-}
-
-/** The next page starts to open before this one asks, or its place in the browser's history would be taken. */
-const ASK_AFTER = 150;
-
-/** Another page was opened with changes not saved: what should happen to them. */
-function LeaveQuestion({ isUnsaved, onSave, onDiscard, ...change }: ChangeProps & { isUnsaved: boolean }) {
-  const { t } = useTranslation();
-  const isAway = usePathname() !== '/budget' && isUnsaved;
-  const [isAsking, setAsking] = useState(false);
-  if (!isAway && isAsking) setAsking(false);
-
-  useEffect(() => {
-    if (!isAway) return;
-    const timer = setTimeout(() => setAsking(true), ASK_AFTER);
-    return () => clearTimeout(timer);
-  }, [isAway]);
-
-  return (
-    <Sheet
-      visible={isAsking}
-      onClose={() => setAsking(false)}
-      title={t('plan.leaveTitle')}
-      footer={
-        <>
-          {change.problem ? (
-            <Button label={t('plan.goBack')} onPress={() => router.navigate('/budget')} />
-          ) : (
-            <Button label={t(change.save.isError ? 'common.retry' : 'common.save')} busy={change.save.isPending} onPress={onSave} />
-          )}
-          <Button kind="secondary" label={t('plan.discard')} disabled={change.save.isPending} onPress={onDiscard} />
-        </>
-      }
-    >
-      <Text>{t('plan.leaveBody')}</Text>
-      {(change.problem || change.save.isError) && <SharedOut {...change} />}
-    </Sheet>
   );
 }
 
