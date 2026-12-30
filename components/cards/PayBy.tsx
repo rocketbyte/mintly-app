@@ -13,7 +13,7 @@ export function PayBy({ card }: { card: CreditCard }) {
   const { statement } = card.status;
   const since = overdueSince(statement, today);
   return (
-    <Text size="label" weight="medium" tone={statement.isOverdue ? 'neg' : 'dim'} heading={2}>
+    <Text size="label" weight="semibold" tone={statement.isOverdue ? 'neg' : 'dim'} heading={2}>
       {since
         ? t('cards.overdueSince', { date: dayLabel(since) })
         : statement.isOverdue

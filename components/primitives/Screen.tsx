@@ -25,9 +25,9 @@ interface PageHeaderProps {
 export function PageHeader({ title, parent, actions, adds }: PageHeaderProps) {
   const { t } = useTranslation();
   return (
-    <View style={[styles.header, !parent && styles.withoutBack]}>
-      {parent && <IconButton icon="back" label={t('common.back')} onPress={() => goBack(parent)} />}
-      <Text size="figure" weight="bold" heading={1} style={styles.title}>
+    <View style={styles.header}>
+      {parent && <IconButton icon="back" fill="card" label={t('common.back')} onPress={() => goBack(parent)} />}
+      <Text size="page" weight="bold" heading={1} style={styles.title}>
         {title}
       </Text>
       {actions}
@@ -82,7 +82,7 @@ export function Screen({ header, title = '', parent, actions, fixed, adds, wide,
             contentContainerStyle={styles.scroll}
             {...(readOnly && { tabIndex: 0 })}
           >
-            <View style={[width, styles.content, { paddingBottom: (adds ? ADD_SPACE : space.xxl) + (parent ? insets.bottom : 0) }]}>{children}</View>
+            <View style={[width, styles.content, isRoomy && styles.roomy, { paddingBottom: (adds ? ADD_SPACE : space.xxl) + (parent ? insets.bottom : 0) }]}>{children}</View>
           </ScrollView>
         )}
         {adds && <AddButton />}
@@ -122,14 +122,16 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.xs,
+    gap: space.md,
     minHeight: 56,
-    paddingHorizontal: space.xs,
+    paddingRight: space.xs,
+    paddingLeft: space.lg,
     paddingVertical: space.xs,
   },
-  withoutBack: { paddingLeft: space.lg },
   title: { flex: 1, minWidth: 0 },
   fixed: { flex: 1 },
   scroll: { flexGrow: 1 },
-  content: { gap: space.lg, paddingHorizontal: space.lg, paddingTop: space.xs },
+  // Room for the shadows and the focus of what is at the edges.
+  roomy: { gap: space.lg },
+  content: { gap: 14, paddingHorizontal: space.lg, paddingTop: space.xs },
 });

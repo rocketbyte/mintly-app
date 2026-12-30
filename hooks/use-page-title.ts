@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { useSegments } from 'expo-router';
+import { APP_NAME } from '@/constants/brand';
 import { useTranslation, type TranslationKey } from '@/lib/i18n';
 
 const TITLES: Record<string, TranslationKey> = {
@@ -14,6 +15,7 @@ const TITLES: Record<string, TranslationKey> = {
   alerts: 'nav.alerts',
   'cards/[id]': 'nav.card',
   settings: 'nav.settings',
+  'settings/agents': 'nav.agents',
   onboarding: 'onboarding.title',
   '+not-found': 'notFound.title',
 };
@@ -22,7 +24,7 @@ const TITLES: Record<string, TranslationKey> = {
 export function usePageTitle(): void {
   const { t } = useTranslation();
   const title = TITLES[useSegments().join('/')];
-  const text = title ? `${t(title)} · Kualtico` : 'Kualtico';
+  const text = title ? `${t(title)} · ${APP_NAME}` : APP_NAME;
   useEffect(() => {
     if (Platform.OS === 'web') document.title = text;
   }, [text]);

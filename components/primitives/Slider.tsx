@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import { radius, TOUCH } from '@/constants/theme';
+import { gradient } from '@/lib/gradient';
 import { amountAt, amountByKey, sliderStep } from '@/lib/slider';
 import { useTheme } from '@/lib/theme';
 
@@ -20,15 +21,19 @@ interface SliderProps {
   color: string;
   /** An amount marked on the track, such as what is already spent. */
   mark?: number;
+  /** The colours along its track, for one that chooses a colour. */
+  track?: string;
+  /** How far an arrow key moves; about one part in a hundred without it. */
+  step?: number;
   disabled?: boolean;
 }
 
 /** Chooses an amount with a finger, the mouse, the arrows, Home and End, or a screen reader. */
-export function Slider({ label, value, end, onChange, format, color, mark = 0, disabled = false }: SliderProps) {
+export function Slider({ label, value, end, onChange, format, color, mark = 0, track, step: ownStep, disabled = false }: SliderProps) {
   const theme = useTheme();
   const width = useRef(0);
   const start = useRef({ x: 0, pageX: 0, isDragging: false });
-  const step = sliderStep(end);
+  const step = ownStep ?? sliderStep(end);
   const partOf = (amount: number) => (end > 0 ? Math.min(1, Math.max(0, amount / end)) : 0);
 
   // The thumb stays inside, so its middle runs from half a thumb to the end minus half a thumb.
@@ -84,8 +89,8 @@ export function Slider({ label, value, end, onChange, format, color, mark = 0, d
       }}
       style={[styles.slider, !disabled && styles.live]}
     >
-      <View pointerEvents="none" style={[styles.track, { backgroundColor: theme.track }]}>
-        <View style={[styles.fill, { width: `${partOf(value) * 100}%`, backgroundColor: color }]} />
+      <View pointerEvents="none" style={[styles.track, track ? [styles.tall, gradient(track)] : { backgroundColor: theme.track }]}>
+        {!track && <View style={[styles.fill, { width: `${partOf(value) * 100}%`, backgroundColor: color }]} />}
       </View>
       {mark > 0 && (
         <View pointerEvents="none" style={[styles.place, place(mark)]}>
@@ -93,17 +98,18 @@ export function Slider({ label, value, end, onChange, format, color, mark = 0, d
         </View>
       )}
       <View pointerEvents="none" style={[styles.place, place(value)]}>
-        <View style={[disabled ? styles.still : styles.thumb, { backgroundColor: color, borderColor: theme.card, shadowColor: theme.shadow }]} />
+        <View style={[disabled ? styles.still : styles.thumb, { backgroundColor: color, borderColor: theme.card, boxShadow: disabled ? undefined : '0 1px 4px rgba(0,0,0,0.25)' }]} />
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  slider: { height: TOUCH, justifyContent: 'center' },
+  slider: { height: TOUCH, justifyContent: 'center', borderRadius: radius.tile },
   // Moving sideways chooses; up and down still scrolls the page.
   live: { touchAction: 'pan-y', cursor: 'pointer', userSelect: 'none' } as object,
   track: { height: 8, borderRadius: radius.full, overflow: 'hidden' },
+  tall: { height: THUMB },
   fill: { height: 8, borderRadius: radius.full },
   place: { position: 'absolute', width: THUMB, height: THUMB, alignItems: 'center', justifyContent: 'center' },
   mark: { width: 5, height: 18, borderRadius: 3, borderWidth: 1 },
@@ -112,10 +118,6 @@ const styles = StyleSheet.create({
     height: THUMB,
     borderRadius: radius.full,
     borderWidth: 3,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.2,
-    shadowRadius: 2,
-    elevation: 2,
   },
   still: { width: 14, height: 14, borderRadius: radius.full, borderWidth: 2 },
 });

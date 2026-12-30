@@ -2,15 +2,15 @@ import { Fragment } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Field, Text } from '@/components/primitives';
 import { Segmented } from '@/components/primitives/Choice';
-import { CARD_COLORS } from '@/constants/card-colors';
 import { space } from '@/constants/theme';
 import { useDayLabel } from '@/hooks/use-day-label';
 import { useDecimalInput } from '@/hooks/use-decimal-input';
-import { withClosingDate, withStatementDay, type CardFormValues } from '@/lib/card-form';
+import { expiryOf, withClosingDate, withStatementDay, type CardFormValues } from '@/lib/card-form';
 import { useTranslation } from '@/lib/i18n';
 import type { Day } from '@/lib/period';
 import { CARD_NETWORKS, type CreditCard } from '@/types';
 import { NETWORK_NAMES } from './CardVisual';
+import { ColorField } from './ColorField';
 import { ChoiceField, MoneyText } from './fields';
 
 const FEE_TYPES = ['none', 'rate', 'fixed'] as const;
@@ -55,6 +55,10 @@ export function Terms({ values, update, field, card, today }: PartProps & { card
         autoComplete="off"
         maxLength={4}
         {...field('lastFour', (text) => digits(text, 4))}
+      />
+      <ColorField
+        card={{ ...values, name: values.name || t('cards.form.namePlaceholder'), expiry: expiryOf(values.expiry) }}
+        onChange={(color) => update({ ...values, color })}
       />
       <MoneyText label={t('cards.form.creditLimit')} {...field('creditLimit')} />
       <Field
@@ -126,7 +130,7 @@ export function Statement({ values, update, field, closingDates, card }: PartPro
   return (
     <>
       <View>
-        <Text weight="semibold" heading={3}>
+        <Text weight="bold" heading={3}>
           {t('cards.form.statement')}
         </Text>
         <Text size="label" tone="dim">
@@ -168,12 +172,6 @@ export function Details({ values, update, field, closingDates }: PartProps) {
       <Field label={t('cards.form.issuer')} maxLength={60} autoComplete="off" {...field('issuer')} />
       <Field label={t('cards.form.cardholderName')} maxLength={60} autoCapitalize="words" autoComplete="off" {...field('cardholderName')} />
       <Field label={t('cards.form.expiry')} placeholder="08/29" keyboardType="number-pad" autoComplete="off" {...field('expiry', expiryInput)} />
-      <ChoiceField
-        label={t('cards.form.color')}
-        options={CARD_COLORS.map(({ key, value }) => ({ value, label: t(`cards.colors.${key}`) }))}
-        value={values.color}
-        onChange={(color) => update({ ...values, color })}
-      />
       {closingDates.length > 0 && values.statementBalance !== '' && (
         <MoneyText key={values.closingDate} label={t('cards.form.overduePrincipal')} {...field('overduePrincipal')} />
       )}

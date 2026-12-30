@@ -1,10 +1,11 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Link, usePathname, type Href } from 'expo-router';
 import { IconButton, PageHeader, Text } from '@/components/primitives';
+import { Marker, usePlaces } from '@/components/primitives/Choice';
 import { radius, space } from '@/constants/theme';
 import { useWalletContext } from '@/hooks/use-wallets';
-import { useCurrentBudget } from '@/hooks/useBudget';
+import { useInsights, usePeriod } from '@/hooks/use-insights';
 import { useTheme } from '@/lib/theme';
 import { useTranslation, type TranslationKey } from '@/lib/i18n';
 import { useAppStore } from '@/store';
@@ -24,21 +25,28 @@ interface SpendingHeaderProps {
 export function SpendingHeader({ tab, actions }: SpendingHeaderProps) {
   const theme = useTheme();
   const { t } = useTranslation();
+  const pathname = usePathname();
+  const { places, measure } = usePlaces<string>();
+  // Both pages stay, each with these tabs: the marker slides to the other while one page gives way to the other.
+  const at = TABS.some(({ path }) => path === pathname) ? pathname : tab;
+  const place = places[at];
   return (
     <View>
       <PageHeader title={t('nav.spending')} actions={actions} adds />
-      <View role="navigation" aria-label={t('nav.spending')} style={[styles.tabs, { borderBottomColor: theme.hair }]}>
+      <View role="navigation" aria-label={t('nav.spending')} style={[styles.tabs, { backgroundColor: theme.sel }]}>
+        {place && <Marker place={place} />}
         {TABS.map(({ href, path, label }) => {
-          const isOn = path === tab;
+          const isOn = path === at;
           return (
-            <Link key={path} href={href} asChild style={[styles.tab, { borderBottomColor: isOn ? theme.accentFill : 'transparent' }]}>
+            <Link key={path} href={href} asChild style={[styles.tab, isOn && !place && { backgroundColor: theme.raised }]}>
               <Pressable
-                aria-current={isOn ? 'page' : undefined}
+                onLayout={measure(path)}
+                aria-current={path === tab ? 'page' : undefined}
                 onPress={(event) => {
-                  if (isOn) event.preventDefault();
+                  if (path === tab) event.preventDefault();
                 }}
               >
-                <Text weight={isOn ? 'semibold' : 'medium'} tone={isOn ? 'accent' : 'dim'}>
+                <Text size="label" weight={isOn ? 'bold' : 'semibold'} tone={isOn ? 'onRaised' : 'dim'}>
                   {t(label)}
                 </Text>
               </Pressable>
@@ -65,16 +73,19 @@ function PlanMoved() {
   const setState = useAppStore((s) => s.setPlanMove);
   const pathname = usePathname();
   const isHere = TABS.some(({ path }) => path === pathname);
-  const budget = useCurrentBudget(isHydrated && isOwner && state === 'new').data;
+  const summary = useInsights(usePeriod('thisMonth')).data;
+  // It would push down a page that is already open: then it waits for the next visit.
+  const isKnownBefore = useRef(summary !== undefined);
 
   useEffect(() => {
-    if (state === 'new' && isHydrated && isOwner && isHere && budget !== undefined) setState(budget?.totalBudget ? 'shown' : 'seen');
+    if (!isHere) isKnownBefore.current = summary !== undefined;
+    else if (state === 'new' && isHydrated && isOwner && isKnownBefore.current) setState(summary?.budget?.total ? 'shown' : 'seen');
     if (state === 'shown' && !isHere) setState('seen');
-  }, [state, isHydrated, isOwner, isHere, budget, setState]);
+  }, [state, isHydrated, isOwner, isHere, summary, setState]);
 
   if (state !== 'shown') return null;
   return (
-    <View role="status" style={[styles.moved, { backgroundColor: theme.mint }]}>
+    <View role="status" style={[styles.moved, { backgroundColor: theme.sel }]}>
       <Text size="label" style={styles.words}>
         {t('spending.planMoved')}
       </Text>
@@ -84,8 +95,8 @@ function PlanMoved() {
 }
 
 const styles = StyleSheet.create({
-  tabs: { flexDirection: 'row', gap: space.xl, marginHorizontal: space.lg, marginBottom: space.md, borderBottomWidth: 1 },
-  tab: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 2, marginBottom: -1 },
+  tabs: { flexDirection: 'row', marginHorizontal: space.lg, marginBottom: 14, padding: 4, borderRadius: radius.control },
+  tab: { flex: 1, minWidth: 0, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
   moved: {
     flexDirection: 'row',
     alignItems: 'center',

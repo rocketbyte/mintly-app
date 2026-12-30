@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, queryOptions, useQuery } from '@tanstack/react-query';
 import { useTenant, useSessionReady, useWalletSettings } from '@/hooks/use-me';
 import { useToday } from '@/hooks/use-today';
 import { buildPeriod, type DatePeriod, type PeriodKey } from '@/lib/period';
@@ -12,6 +12,12 @@ export function usePeriod(key: PeriodKey): DatePeriod {
   return useMemo(() => buildPeriod(key, today), [key, today]);
 }
 
+export const insightsQuery = (period: DatePeriod, wallet: Parameters<typeof getInsights>[1]) =>
+  queryOptions({
+    queryKey: insightsKeys.period(period),
+    queryFn: ({ signal }) => getInsights(period, wallet, { signal }),
+  });
+
 /** Every figure of a period, calculated by the server. */
 export function useInsights(period: DatePeriod, enabled = true) {
   const ready = useSessionReady();
@@ -19,18 +25,22 @@ export function useInsights(period: DatePeriod, enabled = true) {
   const { timezone, currency } = useWalletSettings();
   const isWalletKnown = !useTenant().isPending;
   return useQuery({
-    queryKey: insightsKeys.period(period),
-    queryFn: ({ signal }) => getInsights(period, { today, timezone, currency }, { signal }),
+    ...insightsQuery(period, { today, timezone, currency }),
     enabled: ready && isWalletKnown && enabled,
   });
 }
+
+export const monthlyExpensesQuery = (month: string) =>
+  queryOptions({
+    queryKey: insightsKeys.month(month),
+    queryFn: ({ signal }) => getMonthlyExpenses(month, { signal }),
+  });
 
 /** One month (`YYYY-MM`) with and without cards. The month before stays, marked as such, while another loads. */
 export function useMonthlyExpenses(month: string) {
   const ready = useSessionReady();
   return useQuery({
-    queryKey: insightsKeys.month(month),
-    queryFn: ({ signal }) => getMonthlyExpenses(month, { signal }),
+    ...monthlyExpensesQuery(month),
     enabled: ready,
     placeholderData: keepPreviousData,
   });

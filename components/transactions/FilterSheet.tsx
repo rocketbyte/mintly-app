@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState, } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { Tile } from '@/components/CategoryBadge';
+import { MiniCard } from '@/components/cards/MiniCard';
 import { DayField } from '@/components/DayPicker';
 import { Icon } from '@/components/icons';
 import { AmountField, Button, IconButton, ListRow, Loading, Sheet, Skeleton } from '@/components/primitives';
 import { ChoiceRow } from '@/components/primitives/Choice';
 import { CATEGORY_LIST, categoryColor } from '@/constants/categories';
-import { space } from '@/constants/theme';
+import { CARD_PADDING, space } from '@/constants/theme';
 import { useCreditCards } from '@/hooks/use-credit-cards';
 import { useInsights } from '@/hooks/use-insights';
 import { useWalletSettings } from '@/hooks/use-me';
@@ -290,7 +291,7 @@ function CategoryAnswers({ draft, onMark }: AnswerProps) {
         key={key}
         several
         title={categoryLabel(key)}
-        start={<Tile icon={icon} color={categoryColor(key, theme)} size={32} />}
+        start={<Tile icon={icon} color={categoryColor(key, theme)} size={34} />}
         end={spent > 0 ? money(spent) : undefined}
         checked={isMarked}
         onPress={() => onMark({ categories: isMarked ? draft.categories.filter((marked) => marked !== key) : [...draft.categories, key] })}
@@ -317,8 +318,8 @@ function CardAnswers({ draft, onChoose }: AnswerProps) {
           <Skeleton height={48} />
         </Loading>
       )}
-      {cards.map(({ id, name, lastFour }) => (
-        <ChoiceRow key={id} title={name} detail={`•••• ${lastFour}`} checked={draft.creditCardId === id} onPress={() => onChoose({ creditCardId: id, paidWith: null })} />
+      {cards.map(({ id, name, lastFour, color }) => (
+        <ChoiceRow key={id} start={<MiniCard card={{ color }} />} title={name} detail={`•••• ${lastFour}`} checked={draft.creditCardId === id} onPress={() => onChoose({ creditCardId: id, paidWith: null })} />
       ))}
     </>
   );
@@ -356,7 +357,7 @@ function AmountAnswers({ draft, onMark, onRight }: AnswerProps & { onRight: (isR
 const styles = StyleSheet.create({
   // The focus only passes through it, on the way to its first choice.
   body: { gap: 2, outlineStyle: 'none' } as object,
-  rows: { marginHorizontal: -space.lg },
+  rows: { marginHorizontal: -CARD_PADDING },
   fields: { gap: space.md, paddingTop: space.sm },
   clear: { minHeight: 48 },
   show: { flexGrow: 1 },

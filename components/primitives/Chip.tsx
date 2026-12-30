@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { radius, space, TOUCH } from '@/constants/theme';
 import { Icon } from '@/components/icons';
 import { useTheme } from '@/lib/theme';
+import { pressStyle } from './press';
 import { Text } from './Text';
 
 interface ChipProps {
@@ -22,19 +23,20 @@ export function Chip({ label, onPress, selected = false, removable = false, icon
   const isOn = selected || removable;
   return (
     <Pressable role="button" aria-label={description} aria-pressed={removable ? undefined : selected} onPress={onPress} style={styles.chipArea}>
-      {({ pressed }) => (
+      {(state) => (
         <View
           style={[
             styles.chip,
-            { backgroundColor: isOn ? theme.accentTint : theme.card, borderColor: isOn ? theme.accentTint : theme.hair },
-            pressed && styles.pressed,
+            { backgroundColor: isOn ? theme.ink : theme.field },
+            pressStyle(state, isOn ? undefined : theme.sel),
           ]}
         >
-          {selected ? <Icon name="check" size={16} tone="accent" /> : icon}
-          <Text size="label" weight="medium" tone={isOn ? 'accent' : 'ink'} style={styles.chipText}>
+          {selected && <Icon name="check" size={16} color={theme.bg} />}
+          {icon}
+          <Text size="label" weight="semibold" style={[styles.chipText, isOn && { color: theme.bg }]}>
             {label}
           </Text>
-          {removable && <Icon name="close" size={16} tone="accent" />}
+          {removable && <Icon name="close" size={16} color={theme.bg} />}
         </View>
       )}
     </Pressable>
@@ -61,13 +63,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     minHeight: 36,
-    paddingHorizontal: space.md,
+    paddingHorizontal: 14,
     paddingVertical: space.xs,
     borderRadius: radius.full,
-    borderWidth: 1,
   },
   chipText: { flexShrink: 1 },
-  pressed: { opacity: 0.6 },
   row: { flexGrow: 0 },
   rowContent: { gap: space.sm, paddingRight: space.lg },
   group: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.sm },

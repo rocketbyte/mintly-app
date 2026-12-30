@@ -1,7 +1,7 @@
 # Design — modernize-app-as-billete (app)
 
 ## Where to look
-`pictures/mockups.html` has the main screens, in light and dark, and in green and indigo. Open it in a browser. The PNG files beside it are the same screens.
+`pictures/mockups.html` has the main screens, in light and dark, and in green and indigo. Open it in a browser. The PNG files beside it are the same screens, and `pictures/result/` has those of what was built, with the invented data of the tests.
 They show the intended look with invented data; where they and this text differ, this text wins. Screens without a picture follow the same tokens and components.
 
 ## 1. Which UI kit
@@ -58,6 +58,8 @@ Measured contrast is in brackets; text needs 4.5, and icons, controls and edges 
 | `neg` / `pos` / `warn` | `#C2323B` / `#14784B` / `#8F5A00` | `#F08A8F` / `#4FCB8E` / `#E9AE4A` | states (all 4.7 or more) |
 | `chart1`, `chart2`, `chart3` | `#0B7A57`, `#5B8DEF`, `#E79A18` | `#3CC494`, `#7AA2F2`, `#E0A02E` | without cards, on cards, interest |
 
+- On the main block every token has another value (`lightMain`, `darkMain`), so a component inside it needs nothing of its own. The filled button is white there.
+- `raised` is the chosen part of a track, and `rest` the small categories together. `posBg` and `warnBg` stay for the notices. The kind of notice for information is neutral.
 - `accentTint` and `mint` go away. Links are `ink` in bold with an arrow, not green.
 - `chart3` has 2.3 on white, so its name and amount are always beside it, as today.
 - **Categories** keep their colours. On the main block they use their dark values, all 3.8 or more there.
@@ -67,9 +69,9 @@ Measured contrast is in brackets; text needs 4.5, and icons, controls and edges 
 
 ## 3. Type
 **Manrope** (open licence) replaces Figtree: soft curves, more serious figures, and equal widths for amounts. Its letters are a little narrower, so the five menu names still fit at 320 px.
-Weights 400, 500, 600 and 700. Text is 500, names 600, titles and amounts 700.
+Three weights: text is 500, names 600, titles and amounts 700. Nothing uses 400, so it is not shipped.
 
-As published it weighs 98 kB per weight, against 40 today. Ship it cut to the Latin letters, figures and signs in use: 33 kB per weight, 132 in all against 161 today. Keep `tnum` and `kern`, and the licence beside the files.
+As published it weighs 98 kB per weight, against 40 today. It ships cut to the Latin letters, figures and signs in use: 31 kB per weight, 92 in all against 161 today. Keep `tnum` and `kern`, and the licence beside the files.
 Sizes stay, except the main figure, 38/46 with tighter letters, and the title of a page, 26/32. Measure again the function that fits long amounts.
 
 ## 4. Shape and depth
@@ -82,7 +84,7 @@ Sizes stay, except the main figure, 38/46 with tighter letters, and the title of
 ## 5. Menu, panels and tabs
 - **Computer:** the sidebar sits on the page, without a line. The current place is a white, raised entry with its icon in green.
 - **Side panel:** from 1024 px, the detail of a transaction, its form, a card's form, a payment and Add open at the right, 440 wide, 12 from the edges. The page stays behind, where it was.
-  Filters stay as small menus under their button. Confirming a deletion is a dialog in the middle.
+  Filters stay as small menus under their button. Confirming a deletion, and leaving something typed, is a dialog in the middle, also on the web, where it was the browser's own window.
 - **Phone:** the same content in a sheet from the bottom, which closes by dragging it down.
 - Only how it opens changes. Its address, Back, Escape, focus and unsaved changes work as today.
 
@@ -106,6 +108,7 @@ Most screens already have placeholders. What is missing is the same rule everywh
    because the flash is annoying; 200 ms is our middle point, so that nobody looks at an empty page either.
 3. **What is known stays.** The title, the menu and the period are never placeholders. When changing the period or refreshing, the former figures stay, dimmed, until the new ones arrive.
 4. **Each block on its own.** One that fails shows its message and Try again, and the rest works.
+   Something above the list, such as the notice of what waits for a look, comes with the list or not at all until the next visit.
 5. **Long waits talk.** After 10 seconds, a line says that it is taking longer than usual.
 
 | Place | Today | After |
@@ -129,7 +132,7 @@ A gentle light crosses the placeholders, all at the same time. With reduced moti
 | First download | 680,000 bytes, as today | `yarn size` |
 | Requests when opening Home | five, as today | existing test |
 
-- **Prepare what comes next.** When Home is still, the code of the other four places loads. The data of a place is asked for when the finger or the pointer reaches its button, not before, so opening Home costs the same.
+- **Prepare what comes next.** When Home has been still for a second, the code of the other four places loads. The data of a place is asked for when the finger or the pointer reaches its button, not before, so opening Home costs the same.
 - **Not done: saving figures on the device** to show them at the next start. It would be faster, but it leaves financial data on a shared computer, and `raise-production-quality` forbids it.
 
 ## 8. Colour of a card
@@ -138,6 +141,8 @@ One component on phone and web, opened from the card's form:
 1. **The card, live**, with its name and digits.
 2. **24 colours** in a grid, each with a name for screen readers. They include light ones, for cards that are really white, gold or pink.
 3. **Another colour:** a slider of hue and one of tone, and a field for the code (`#6D3FC0`). The sliders are the ones the app has: finger, mouse and arrow keys.
+
+Each choice goes to the form at once, which shows it too; the button only closes. As every other field, it reaches the server with Save, and closing the form with changes asks first.
 
 ```
 #1F2937 #475569 #2B4C9B #1D6FD1 #0E7490 #0F766E    #9F1239 #BE185D #A21CAF #6D3FC0 #4338CA #7C5A3C
@@ -155,6 +160,7 @@ All figures come from `cardInterest` of the server. The app adds nothing.
 **Spending, Month, With interest:** a block, "Interest on your cards":
 - Two figures side by side. **Calculated**: certain in this month. **Projected**: if what was spent is not paid.
 - One row per card, the nearest payment first: its drawing, what is owed, by when to pay, and each charge with its date and amount.
+  What it charged already this month is a line of the same row, with the solid mark.
 - A line that says what paying on time avoids: `total − evenIfPaid`, which the server gives. When something can no longer be avoided, it says how much.
 - Below, in small letters: the date of the estimate, that it assumes no new purchases, and that what is charged in January is not added to December.
 
@@ -166,7 +172,8 @@ All figures come from `cardInterest` of the server. The app adds nothing.
 | `projected` is `null` (older month) | only Calculated |
 | `projected.total` is 0 | "Nothing to pay in interest if you keep it like this" |
 | `charged` is `null` | "Not known", as today |
-| Overdue | the row in red, "Overdue since Dec 20", and what is charged in any case |
+| Overdue | a line in red, "Overdue since Dec 20", and what is charged in any case |
+| A card added later, so that a month is not whole | in Cards and on the card, "Not known" for a card without an amount, as the server does not say which one it is |
 | Purchases after the closing | "RD$3,000 more goes to the bill of January 20" |
 | **A server without `projected`** | the block shows only Calculated, without an error |
 
@@ -176,10 +183,24 @@ The last row is a lesson: the monthly expenses went live before their server and
 "Access for agents": the address to copy, the keys with their last use and expiry, Create key and Remove. A new key is shown once, with Copy and the steps for Claude Code. It says that an agent can only read,
 and that whoever has the key can read this wallet. The key is not kept in the app's memory after closing, nor on the device.
 
+The design of the server names the addresses but not their JSON. The app expects this, and **the server part must be built to match**, with `Authorization: Bearer <key>` at `<API>/api/mcp`:
+
+| Request | Body | Answer |
+|---|---|---|
+| `GET /api/agent-keys` | | `{ "agentKeys": [{ "id", "name", "lastFour", "createdAt", "lastUsedAt", "expiresAt" }] }`; `lastUsedAt` is `null` until it is used |
+| `POST /api/agent-keys` | `{ "name", "expiresInDays" }`, 30, 90 or 365 | `{ "agentKey": { … }, "key" }`; `key` only here |
+| `DELETE /api/agent-keys/:id` | | any 2xx |
+
+- With five keys that still work, Create key is off and says why.
+- A 404 means that the server does not have it yet: Settings leaves the section out, and its address says "Not available yet".
+- On the web Copy uses the clipboard; on phones it opens the system's own sheet, which offers to copy, so that no package is added.
+
 ## Risks
 - **Contrast between the strong block and the rest** may be too much for some. It is one token, and the mockups let the owner judge it before building.
 - **A second change of look in a few days.** Places, names and order do not move, so nobody has to learn again.
 - **The first download has about 6 kB left.** The colour component, the interest block and the page for agents load when they are opened. Measure with an empty cache.
+  A module that two later pages import by name also ends up in the first download. So the pages take the forms of a card and the payment planner from the code of the sheets (`components/Sheets`),
+  and "If you don't pay" and the assistant's notes load on their own. Result: 678.5 kB.
 
 ## Sources
 [HeroUI Native](https://heroui.com/en/docs/native/getting-started/quick-start), [rn-primitives](https://rnprimitives.com), [Nielsen Norman Group on skeleton screens](https://www.nngroup.com/articles/skeleton-screens/),

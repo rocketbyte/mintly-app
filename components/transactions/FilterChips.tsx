@@ -2,6 +2,7 @@ import { memo, useRef, type RefObject } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { Icon } from '@/components/icons';
 import { Button, Chip, Text } from '@/components/primitives';
+import { pressStyle } from '@/components/primitives/press';
 import { radius, space, TOUCH } from '@/constants/theme';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { useTranslation } from '@/lib/i18n';
@@ -102,7 +103,6 @@ function FilterChip({ name, choice, isOn, isOpen, onPress, onLayout }: FilterChi
   const theme = useTheme();
   const { t } = useTranslation();
   const ref = useRef<View>(null);
-  const tone = isOn ? 'accent' : 'ink';
   return (
     <Pressable
       ref={ref}
@@ -113,18 +113,18 @@ function FilterChip({ name, choice, isOn, isOpen, onPress, onLayout }: FilterChi
       onLayout={onLayout}
       style={styles.area}
     >
-      {({ pressed }) => (
+      {(state) => (
         <View
           style={[
             styles.chip,
-            isOn ? { backgroundColor: theme.accentTint, borderColor: theme.accentTint } : { backgroundColor: theme.card, borderColor: theme.hair },
-            pressed && styles.pressed,
+            isOn ? { backgroundColor: theme.ink, borderColor: theme.ink } : { backgroundColor: theme.card, borderColor: theme.hair },
+            pressStyle(state, isOn ? undefined : theme.field),
           ]}
         >
-          <Text size="label" weight="medium" tone={tone}>
+          <Text size="label" weight="semibold" style={isOn && { color: theme.bg }}>
             {choice ?? name}
           </Text>
-          <Icon name="down" size={16} tone={isOn ? 'accent' : 'dim'} />
+          <Icon name="down" size={16} color={isOn ? theme.bg : theme.dim} />
         </View>
       )}
     </Pressable>
@@ -142,11 +142,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space.xs,
     minHeight: 36,
-    paddingLeft: space.md,
-    paddingRight: space.sm,
+    paddingLeft: 14,
+    paddingRight: 10,
     paddingVertical: space.xs,
     borderRadius: radius.full,
     borderWidth: 1,
   },
-  pressed: { opacity: 0.6 },
 });

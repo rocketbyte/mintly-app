@@ -1,5 +1,5 @@
 import { lazy, memo, Suspense, useCallback, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Platform, Pressable, StyleSheet, View, type ListRenderItem } from 'react-native';
+import { FlatList, Platform, Pressable, StyleSheet, View, type ListRenderItem } from 'react-native';
 import { useRefreshControl } from '@/components/AppRefreshControl';
 import {
   Button,
@@ -9,12 +9,15 @@ import {
   IconButton,
   Loading,
   Notice,
+  Old,
   PageHeader,
   Screen,
   Skeleton,
+  SkeletonRows,
   Text,
 } from '@/components/primitives';
 import { Icon } from '@/components/icons';
+import { pressStyle } from '@/components/primitives/press';
 import { ADD_SPACE } from '@/components/navigation/AddButton';
 import { space, TOUCH } from '@/constants/theme';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
@@ -90,8 +93,16 @@ export function TransactionsScreen() {
   );
 
   const clear = useCallback(() => setFilters({ ...DEFAULT_TRANSACTION_FILTERS, search: filters.search }), [setFilters, filters.search]);
-  const isLoading = query.isPending || (isPlaceholderData && transactions.length === 0);
-  const more = isFetchingNextPage && <ActivityIndicator style={styles.more} aria-label={t('common.loading')} />;
+  // The notice of what waits for a look is above the list, and would push it down if it came after.
+  const summary = useInsights(usePeriod('thisMonth'));
+  const isLoading = query.isPending || (isPlaceholderData && transactions.length === 0) || (summary.isPending && summary.failureCount === 0);
+  const more = isFetchingNextPage && (
+    <View style={styles.message}>
+      <Loading>
+        <SkeletonRows />
+      </Loading>
+    </View>
+  );
   const searchField = (
     <View style={isWide ? styles.wideSearch : styles.search}>
       <Field
@@ -125,12 +136,12 @@ export function TransactionsScreen() {
             aria-label={t('filters.choice', { filter: t('filters.sort'), choice: t(SORT_NAMES[filters.sort]) })}
             aria-expanded={isAsking && asked?.question === 'sort'}
             onPress={() => ask('sort', order)}
-            style={styles.order}
+            style={(state) => [styles.order, pressStyle(state)]}
           >
-            <Text size="label" weight="medium" tone="accent">
+            <Text size="label" weight="bold">
               {t(SORT_NAMES[filters.sort])}
             </Text>
-            <Icon name="sort" size={16} tone="accent" />
+            <Icon name="sort" size={16} tone="dim" />
           </Pressable>
         </View>
       )}
@@ -142,7 +153,6 @@ export function TransactionsScreen() {
       renderItem={renderItem}
       keyExtractor={keyOf}
       refreshControl={refreshControl}
-      style={isPlaceholderData && styles.old}
       contentContainerStyle={styles.list}
       initialNumToRender={14}
       maxToRenderPerBatch={12}
@@ -195,7 +205,7 @@ export function TransactionsScreen() {
           <>
             <View style={styles.bar}>
               {searchField}
-              <IconButton icon="filter" label={t('filters.all')} onPress={() => ask('all')} />
+              <IconButton icon="filter" fill="card" label={t('filters.all')} onPress={() => ask('all')} />
             </View>
             {chips}
           </>
@@ -211,14 +221,18 @@ export function TransactionsScreen() {
       ) : isTable ? (
         <>
           {head}
-          <View role="table" aria-label={t('nav.activity')} style={styles.table}>
-            <TableHeadings sort={filters.sort} onSort={(sort) => setFilters({ sort })} />
-            {list}
-          </View>
+          <Old isOld={isPlaceholderData} fills>
+            <View role="table" aria-label={t('nav.activity')} style={styles.table}>
+              <TableHeadings sort={filters.sort} onSort={(sort) => setFilters({ sort })} />
+              {list}
+            </View>
+          </Old>
           {more}
         </>
       ) : (
-        list
+        <Old isOld={isPlaceholderData} fills>
+          {list}
+        </Old>
       )}
 
       {asked && (
@@ -259,7 +273,7 @@ const DayHeading = memo(function DayHeading({ day }: { day: Day }) {
   const date = formatLongDay(day, language, today);
   return (
     <View style={[styles.day, { backgroundColor: theme.bg }]}>
-      <Text size="label" weight="semibold" tone="dim" heading={2}>
+      <Text size="label" weight="bold" tone="dim" heading={2}>
         {name ? `${name} · ${date}` : date}
       </Text>
     </View>
@@ -307,16 +321,15 @@ function ListSkeleton() {
   return (
     <View style={styles.skeleton}>
       <Loading>
-        {[0, 1, 2, 3, 4, 5, 6].map((row) => (
-          <Skeleton key={row} height={52} />
-        ))}
+        <Skeleton width="40%" text="label" />
+        <SkeletonRows count={8} />
       </Loading>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  tools: { gap: space.xs, paddingHorizontal: space.lg, paddingBottom: space.sm },
+  tools: { gap: space.sm, paddingHorizontal: space.lg, paddingBottom: space.sm },
   bar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm },
   search: { flex: 1 },
   wideSearch: { flexGrow: 1, flexBasis: 220, maxWidth: 360 },
@@ -326,9 +339,8 @@ const styles = StyleSheet.create({
   table: { flexShrink: 1, minHeight: 0 },
   list: { paddingBottom: ADD_SPACE },
   message: { paddingHorizontal: space.lg },
-  old: { opacity: 0.5 },
   head: { gap: space.md, paddingHorizontal: space.lg },
   day: { paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.xs },
-  more: { padding: space.lg },
-  skeleton: { paddingHorizontal: space.lg },
+  // Where the totals and the first rows come.
+  skeleton: { paddingHorizontal: space.lg, paddingTop: space.md },
 });

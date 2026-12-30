@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Icon } from '@/components/icons';
 import { AmountField, Figure, Text } from '@/components/primitives';
+import { pressStyle } from '@/components/primitives/press';
 import { space, TOUCH } from '@/constants/theme';
 import { useMoney } from '@/hooks/use-money';
 import type { TypedAmount } from '@/lib/budget-form';
@@ -59,7 +60,7 @@ export function EditableAmount({ label, value, onChange, placeholder, help, erro
   const words = isMain ? (
     <Figure>{text}</Figure>
   ) : (
-    <Text weight="semibold" figures>
+    <Text weight="bold" figures>
       {text}
     </Text>
   );
@@ -69,10 +70,10 @@ export function EditableAmount({ label, value, onChange, placeholder, help, erro
       role="button"
       aria-label={`${label}: ${text}`}
       onPress={() => setTyping({ initial: value || null })}
-      style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+      style={(state) => [styles.button, pressStyle(state)]}
     >
       {words}
-      <Icon name="edit" size={isMain ? 18 : 14} tone="accent" />
+      <Icon name="edit" size={isMain ? 18 : 14} tone="dim" />
     </Pressable>
   );
 }
@@ -80,5 +81,4 @@ export function EditableAmount({ label, value, onChange, placeholder, help, erro
 const styles = StyleSheet.create({
   field: { flexGrow: 1, flexBasis: 130, maxWidth: 220 },
   button: { flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', gap: space.xs, minHeight: TOUCH, maxWidth: '100%' },
-  pressed: { opacity: 0.6 },
 });

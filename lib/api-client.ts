@@ -1,6 +1,7 @@
 import { ApiError, isWalletGone } from '@/lib/api-error';
 
-const BASE_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000') + '/api';
+/** Where the server answers. */
+export const BASE_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000') + '/api';
 const TIMEOUT_MS = 20_000;
 /** The server writes to the stream every few seconds, even while it thinks. */
 const STREAM_SILENCE_MS = 40_000;

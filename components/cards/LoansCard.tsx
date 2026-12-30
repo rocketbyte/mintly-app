@@ -8,7 +8,8 @@ import { errorMessage } from '@/lib/api-error';
 import { confirmDestructive } from '@/lib/confirm';
 import { useTranslation } from '@/lib/i18n';
 import type { CreditCard } from '@/types';
-import { LoanFormSheet, type LoanFormTarget } from './LoanFormSheet';
+import { LoanForm } from './CardForm';
+import type { LoanFormTarget } from './LoanFormSheet';
 
 /** Purchases paid in instalments and other loans on the card. */
 export function LoansCard({ card, canEdit }: { card: CreditCard; canEdit: boolean }) {
@@ -63,7 +64,7 @@ export function LoansCard({ card, canEdit }: { card: CreditCard; canEdit: boolea
       {canEdit && (
         <>
           <Button kind="secondary" icon="plus" label={t('cards.addLoan')} onPress={() => setForm({ card, index: null })} />
-          <LoanFormSheet target={form} onClose={() => setForm(null)} />
+          <LoanForm target={form} onClose={() => setForm(null)} />
         </>
       )}
     </Card>

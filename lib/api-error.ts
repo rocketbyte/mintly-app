@@ -40,6 +40,10 @@ export class ApiError extends Error {
 export const isWalletGone = (error: unknown): boolean =>
   error instanceof ApiError && error.status === 404 && error.code === 'WALLET_NOT_FOUND';
 
+/** The server does not have this yet. Only for an address that is not of one thing, which could have been deleted. */
+export const isNotOffered = (error: unknown): boolean =>
+  error instanceof ApiError && error.status === 404 && !isWalletGone(error);
+
 /** Whether asking again can help: not when the server understood and refused. */
 export const isTemporary = (error: unknown): boolean =>
   !(error instanceof ApiError) || error.status === 0 || error.status >= 500;

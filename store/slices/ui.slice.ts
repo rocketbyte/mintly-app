@@ -99,6 +99,9 @@ export const createUiSlice: StateCreator<RootState, [], [], UiSlice> = (set, get
     openTransactionSheet: (sheet) => set({ transactionSheet: sheet }),
     closeTransactionSheet: () => set({ transactionSheet: null }),
 
+    confirmation: null,
+    setConfirmation: (confirmation) => set({ confirmation }),
+
     isAdding: false,
     setAdding: (isAdding) => set({ isAdding }),
     payingCardId: null,
@@ -120,6 +123,7 @@ export const createUiSlice: StateCreator<RootState, [], [], UiSlice> = (set, get
         spendingMonth: null,
         transactionFilters: DEFAULT_TRANSACTION_FILTERS,
         transactionSheet: null,
+        confirmation: null,
         isAdding: false,
         payingCardId: null,
         planChanges: null,

@@ -119,8 +119,11 @@ export function createFakeApi(data) {
     };
     const isCurrentMonth = month === today.slice(0, 7);
     const { withoutCards, onCards, charged } = parts(month);
-    const ifUnpaid = isCurrentMonth && data.cards.length ? data.ifUnpaid : 0;
-    const [first, last] = [data.cards[0], data.cards.at(-1)];
+    const projected = isCurrentMonth ? projectedInterest() : null;
+    const ifUnpaid = sum((projected?.cards ?? []).flatMap((c) => c.charges).filter((c) => c.closingDate.startsWith(month)), (c) => c.interest + c.fees);
+    // Of each card that says it; without any, all of it is of the first.
+    const known = isCurrentMonth ? data.cards.filter((c) => c.charged) : [];
+    const chargedItems = known.length ? known.map((c) => [c, c.charged]) : charged ? [[data.cards[0], charged]] : [];
     const fixed = (which) => [...Map.groupBy(own(inMonth(which)).filter((t) => isExpense(t) && t.isFixedExpense), (t) => t.merchant)]
       .map(([merchant, list]) => ({ merchant, category: list[0].category, amount: spent(list), day: Number(dayOf(list[0].transactionDate).slice(8)), isPosted: true }));
     const posted = fixed(month);
@@ -135,9 +138,12 @@ export function createFakeApi(data) {
       cardInterest: {
         charged, ifUnpaid, isPartial: data.cards.length > 0 && data.partialInterest.includes(month),
         items: [
-          ...(charged ? [{ cardId: first.id, name: first.name, kind: 'charged', amount: charged, closingDate: `${month}-20`, dueDate: null }] : []),
-          ...(ifUnpaid ? [{ cardId: last.id, name: last.name, kind: 'ifUnpaid', amount: ifUnpaid, closingDate: last.status.statement.nextClosingDate, dueDate: last.status.statement.dueDate }] : []),
+          ...chargedItems.map(([card, amount]) => ({ cardId: card.id, name: card.name, kind: 'charged', amount, closingDate: `${month}-${String(card.statementDay).padStart(2, '0')}`, dueDate: null })),
+          ...(projected?.cards ?? []).flatMap((card) => card.charges.filter((c) => c.closingDate.startsWith(month))
+            .map((c) => ({ cardId: card.cardId, name: card.name, kind: 'ifUnpaid', amount: round(c.interest + c.fees), closingDate: c.closingDate, dueDate: card.toPayNow.dueDate }))),
         ],
+        // A server from before it says nothing of it.
+        ...(data.projected && { projected }),
       },
       withInterest: round(expenses + (charged ?? 0) + ifUnpaid),
       cardPayments: { total: sum(payments, (t) => Math.abs(t.amount)), count: payments.length },
@@ -145,6 +151,25 @@ export function createFakeApi(data) {
       trend: [5, 4, 3, 2, 1, 0].map((n) => parts(monthsBack(month, n))),
       otherCurrencies: totals(all).filter((t) => t.currency !== data.currency).map(({ net, ...t }) => t),
     };
+  }
+
+  /** What the design of mywallet calls projected. A card can say its own `charges`; otherwise its next statement has one. */
+  function projectedInterest() {
+    const month = today.slice(0, 7);
+    const cards = data.cards.map((card) => {
+      const { statement, balance, expectedCharges } = card.status;
+      const isClosed = statement.closingDate.startsWith(month);
+      const charges = (card.charges ?? [{ closingDate: statement.nextClosingDate, interest: expectedCharges.interest, fees: expectedCharges.lateFee + expectedCharges.overLimitFee }]).filter((c) => c.interest + c.fees > 0);
+      return {
+        cardId: card.id, name: card.name, balance: balance.total,
+        unbilled: round(Math.max(0, balance.total - statement.remaining.total - card.status.loans.reduce((total, loan) => total + loan.outstanding, 0))),
+        toPayNow: { amount: statement.remaining.total, dueDate: statement.dueDate, isOverdue: statement.isOverdue },
+        bill: isClosed ? { closingDate: statement.closingDate, dueDate: statement.dueDate, isClosed } : { closingDate: statement.nextClosingDate, dueDate: `2027-01-${String(card.paymentDueDay).padStart(2, '0')}`, isClosed },
+        charges, loanInterest: expectedCharges.loanInterest, total: sum(charges, (c) => c.interest + c.fees), evenIfPaid: card.evenIfPaid ?? 0,
+      };
+    }).filter((card) => card.total > 0);
+    const all = cards.flatMap((card) => card.charges);
+    return { asOf: today, total: sum(cards, (c) => c.total), interest: sum(all, (c) => c.interest), fees: sum(all, (c) => c.fees), evenIfPaid: sum(cards, (c) => c.evenIfPaid), cards };
   }
 
   /** The ends are those of the card; the months between them only have to look alike. */
@@ -221,7 +246,7 @@ export function createFakeApi(data) {
     const route = `${method} ${path}`;
     const [, resource, id, action] = path.split('/');
     if (data.fail.some((pattern) => pattern.test(path))) return problem(500, 'InternalServerError', 'Something went wrong on our side. Try again.');
-    if (data.role === 'member' && method !== 'GET' && resource !== 'me') return problem(403, 'READ_ONLY_MEMBER', 'You can only view this wallet.');
+    if (data.role === 'member' && method !== 'GET' && resource !== 'me' && resource !== 'agent-keys') return problem(403, 'READ_ONLY_MEMBER', 'You can only view this wallet.');
 
     if (route === 'GET /me') return { status: 200, body: { user: me() } };
     if (route === 'PATCH /me') { Object.assign(data, body.language && { language: body.language }, body.theme && { theme: body.theme }); data.alertPreferences = { ...data.alertPreferences, ...body.alertPreferences }; return { status: 200, body: { user: me() } }; }
@@ -266,7 +291,7 @@ export function createFakeApi(data) {
     }
 
     if (resource === 'credit-cards') {
-      if (method === 'GET' && !id) return { status: 200, body: { creditCards: data.cards.map(({ projection, ...card }) => card) } };
+      if (method === 'GET' && !id) return { status: 200, body: { creditCards: data.cards.map(({ projection, charges, charged, evenIfPaid, ...card }) => card) } };
       if (method === 'GET' && id === 'projection') return { status: 200, body: projection() };
       const card = data.cards.find((c) => c.id === id);
       if (method === 'POST') { const created = { ...structuredClone(data.cards[0] ?? {}), ...body, id: ids() }; data.cards.push(created); return { status: 201, body: { creditCard: created } }; }
@@ -303,6 +328,17 @@ export function createFakeApi(data) {
       if (method === 'GET') return { status: 200, body: { senders: data.senders } };
       if (method === 'DELETE') { data.senders = data.senders.filter((s) => s.id !== id); return { status: 200, body: { message: '' } }; }
       const sender = { id: ids(), value: body.value, kind: 'address', source: 'manual', createdAt: NOW.toISOString() }; data.senders.push(sender); return { status: 201, body: { sender } };
+    }
+
+    if (resource === 'agent-keys' && data.agentKeys) {
+      if (method === 'GET') return { status: 200, body: { agentKeys: data.agentKeys } };
+      if (method === 'DELETE') {
+        if (!data.agentKeys.some((k) => k.id === id)) return problem(404, 'NotFound', 'Key not found');
+        data.agentKeys = data.agentKeys.filter((k) => k.id !== id); return { status: 200, body: { status: 'removed' } };
+      }
+      const key = `blt_${'invented'.repeat(5)}wxyz`;
+      const agentKey = { id: ids(), name: body.name, lastFour: key.slice(-4), createdAt: NOW.toISOString(), lastUsedAt: null, expiresAt: new Date(NOW.getTime() + body.expiresInDays * 86_400_000).toISOString() };
+      data.agentKeys.push(agentKey); return { status: 201, body: { agentKey, key } };
     }
 
     if (route === 'POST /chat') {

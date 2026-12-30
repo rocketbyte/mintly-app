@@ -10,8 +10,8 @@ export function useRefreshControl() {
     <RefreshControl
       refreshing={refreshing}
       onRefresh={onRefresh}
-      tintColor={theme.accent}
-      colors={[theme.accent]}
+      tintColor={theme.accentFill}
+      colors={[theme.accentFill]}
       progressBackgroundColor={theme.card}
     />
   );

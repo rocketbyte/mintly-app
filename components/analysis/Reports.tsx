@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import { router } from 'expo-router';
-import { Logo } from '@/components/icons';
+import { Icon } from '@/components/icons';
 import { Button, Card, Loading, Skeleton, Text } from '@/components/primitives';
 import { RichText } from '@/components/RichText';
+import { useAmountText } from '@/hooks/use-amount-text';
 import { useLatestMonthlyNote, useLatestReport, useRewriteNote, useRewriteReport } from '@/hooks/use-reports';
 import { useToday } from '@/hooks/use-today';
 import { errorMessage } from '@/lib/api-error';
@@ -17,11 +18,11 @@ interface ReportCardProps {
   problem: TranslationKey | null;
 }
 
-/** On the surface of what Kualtico writes. */
+/** On the surface of what the assistant writes. */
 function ReportCard({ title, query, children, action, problem }: ReportCardProps) {
   const { t } = useTranslation();
   return (
-    <Card mint title={title} start={<Logo size={24} />}>
+    <Card kind="ai" title={title} start={<Icon name="assistant" tone="ai" />}>
       {query.isError ? (
         <>
           <Text tone="dim" role="alert">
@@ -88,6 +89,7 @@ export function MonthlyNote() {
 /** The assistant's report about the last day it looked at. */
 export function DailyReport() {
   const { t, language } = useTranslation();
+  const write = useAmountText();
   const query = useLatestReport();
   const today = useToday();
   const report = query.data;
@@ -115,9 +117,10 @@ export function DailyReport() {
           <Text size="label" tone="dim">
             {formatLongDay(report.analysisDate, language, today)}
           </Text>
-          <Text>{report.status === 'failed' ? t('analysis.didNotComplete') : report.summary}</Text>
+          <Text>{report.status === 'failed' ? t('analysis.didNotComplete') : write(report.summary)}</Text>
           <Button
             kind="quiet"
+            leads
             label={t('analysis.openReport')}
             onPress={() => router.push({ pathname: '/analysis/[id]', params: { id: report.id } })}
           />

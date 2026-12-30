@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { Avatar } from '@/components/Avatar';
 import { Icon } from '@/components/icons';
 import { ListRow, Sheet, Text } from '@/components/primitives';
-import { radius, space, TOUCH } from '@/constants/theme';
+import { pressStyle } from '@/components/primitives/press';
+import { CARD_PADDING, radius, space, TOUCH } from '@/constants/theme';
 import { useWalletContext } from '@/hooks/use-wallets';
 import { useTheme } from '@/lib/theme';
 import { leaveUnsaved } from '@/lib/unsaved';
@@ -19,35 +21,59 @@ export function useWalletName(): (wallet: Wallet | null) => string {
   };
 }
 
+interface WalletSwitcherProps {
+  /** Only its name, over other words. */
+  plain?: boolean;
+  /** As wide as the menu beside the pages. */
+  inMenu?: boolean;
+}
+
 /** Whose wallet is on screen; with more than one, a tap changes it. */
-export function WalletSwitcher({ plain }: { /** Only its name, over other words. */ plain?: boolean }) {
+export function WalletSwitcher({ plain, inMenu }: WalletSwitcherProps) {
   const theme = useTheme();
   const { t } = useTranslation();
   const { wallets, activeWallet, canSwitch, switchWallet } = useWalletContext();
   const walletName = useWalletName();
   const [isOpen, setOpen] = useState(false);
+  const anchor = useRef<View>(null);
   const name = walletName(activeWallet);
 
   const label = (
-    <Text size={plain ? 'body' : 'label'} weight="semibold" numberOfLines={2} style={styles.name}>
+    <Text size={plain ? 'body' : 'label'} weight="bold" numberOfLines={2} style={[styles.name, inMenu && styles.wide]}>
       {name}
     </Text>
   );
-  if (!canSwitch) return <View style={plain ? styles.plain : styles.pill}>{label}</View>;
+  // Over the button and not in it, as its letters are no part of the button's name.
+  const avatar = inMenu && (
+    <View pointerEvents="none" style={styles.avatar}>
+      <Avatar size={AVATAR} />
+    </View>
+  );
+  const look = [styles.pill, !plain && [styles.button, { backgroundColor: theme.sel }], inMenu && styles.menu];
+  if (!canSwitch) {
+    return (
+      <View style={plain ? styles.plain : look}>
+        {label}
+        {avatar}
+      </View>
+    );
+  }
 
   return (
-    <>
+    <View style={styles.around}>
       <Pressable
+        ref={anchor}
         role="button"
         aria-label={`${t('wallet.switchWallet')}: ${name}`}
         onPress={() => setOpen(true)}
-        style={({ pressed }) => [styles.pill, !plain && [styles.button, { backgroundColor: theme.accentTint }], pressed && styles.pressed]}
+        style={(state) => [look, pressStyle(state)]}
       >
         {label}
         <Icon name="down" size={16} tone="dim" />
       </Pressable>
-      <Sheet visible={isOpen} onClose={() => setOpen(false)} title={t('wallet.switchWallet')}>
-        <View style={{ marginHorizontal: -space.lg }}>
+      {avatar}
+      <Sheet anchor={anchor} visible={isOpen} onClose={() => setOpen(false)} title={t('wallet.switchWallet')}>
+        <View style={{ marginHorizontal: -CARD_PADDING }}>
           {wallets.map((wallet, index) => (
             <ListRow
               key={wallet.id}
@@ -69,7 +95,7 @@ export function WalletSwitcher({ plain }: { /** Only its name, over other words.
           ))}
         </View>
       </Sheet>
-    </>
+    </View>
   );
 }
 
@@ -81,20 +107,25 @@ export function ReadOnlyBanner() {
   const walletName = useWalletName();
   if (!isReadOnly) return null;
   return (
-    <View style={[styles.banner, { backgroundColor: theme.accentTint }]}>
-      <Icon name="lock" size={16} tone="accent" />
-      <Text size="label" weight="medium" style={styles.name}>
+    <View style={[styles.banner, { backgroundColor: theme.sel }]}>
+      <Icon name="lock" size={16} tone="dim" />
+      <Text size="label" weight="semibold" style={styles.name}>
         {t('wallet.viewingReadOnly', { name: walletName(activeWallet) })}
       </Text>
     </View>
   );
 }
 
+const AVATAR = 30;
+
 const styles = StyleSheet.create({
   pill: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: TOUCH, flexShrink: 1 },
   button: { paddingHorizontal: space.md, borderRadius: radius.full },
+  menu: { minHeight: 50, borderRadius: radius.control, paddingLeft: space.md + AVATAR + space.sm },
+  avatar: { position: 'absolute', left: space.md, top: 0, bottom: 0, justifyContent: 'center' },
+  around: { flexShrink: 1 },
+  wide: { flexGrow: 1 },
   plain: { flexShrink: 1 },
-  pressed: { opacity: 0.6 },
   name: { flexShrink: 1 },
   banner: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.sm },
 });

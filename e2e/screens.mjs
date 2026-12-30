@@ -14,9 +14,9 @@ import { launch, open, serve, settled } from './app.mjs';
 import { scenario } from './data.mjs';
 
 const WIDTHS = (process.env.WIDTHS ?? '320,360,390,430').split(',').map(Number);
-const STATES = ['normal', 'empty', 'loading', 'error', 'extreme', 'over', 'member', 'otherCurrency', 'noCards', 'cards', 'overdue'];
+const STATES = ['normal', 'empty', 'loading', 'error', 'extreme', 'over', 'member', 'otherCurrency', 'noCards', 'cards', 'overdue', 'fiveCards'];
 /** Without the states that only differ in the cards. */
-const EVERYWHERE = STATES.slice(0, -3);
+const EVERYWHERE = STATES.slice(0, -4);
 /** Languages and themes are combined for these; the other states are drawn once. */
 const COMBINED = ['normal', 'empty', 'loading', 'error', 'extreme'];
 const PAGES = 8;
@@ -31,6 +31,12 @@ async function changeBudget(page) {
   if (!(await slider.count())) return press(/^(Set a budget|Definir un presupuesto)$/)(page);
   await slider.focus();
   await page.keyboard.press('ArrowLeft');
+}
+const editCard = press(/^(Edit card|Editar tarjeta)$/);
+async function createKey(page) {
+  await press(/^(Create key|Crear clave)$/)(page);
+  await page.getByRole('dialog').getByRole('textbox').fill('Claude Code');
+  await page.getByRole('dialog').getByRole('button', { name: /^(Create key|Crear clave)$/ }).click();
 }
 const SCREENS = {
   home: { to: () => '/' },
@@ -49,14 +55,19 @@ const SCREENS = {
   budget: { to: () => '/budget', act: changeBudget, states: ['normal', 'empty', 'extreme'] },
   menu: { to: () => '/', act: press(/^(Menu|Menú)/), states: ['normal', 'member'] },
   assistant: { to: () => '/chat' },
-  cards: { to: () => '/cards' },
+  cards: { to: () => '/cards', states: [...EVERYWHERE, 'overdue', 'fiveCards'] },
   card: { to: openCard, states: [...EVERYWHERE, 'overdue'] },
+  cardForm: { to: openCard, act: editCard, states: ['normal', 'extreme'] },
+  color: { to: openCard, act: async (page) => { await editCard(page); await press(/^(Change color|Cambiar color)$/)(page); }, states: ['normal'] },
+  removeCard: { to: openCard, act: press(/^(Delete card|Eliminar tarjeta)$/), states: ['normal', 'extreme'] },
   month: { to: () => '/analysis', states: [...EVERYWHERE, 'noCards', 'cards'] },
-  interest: { to: () => '/analysis', act: press(/^(With interest|Con intereses)$/, 'radio'), states: ['normal', 'extreme', 'member', 'cards', 'overdue'] },
+  interest: { to: () => '/analysis', act: press(/^(With interest|Con intereses)$/, 'radio'), states: ['normal', 'extreme', 'member', 'cards', 'overdue', 'fiveCards'] },
   unknown: { to: () => '/analysis', act: async (page) => { await press(/^(With interest|Con intereses)$/, 'radio')(page); await press(/^[Oo]ct/, 'radio')(page); }, states: ['normal'] },
   report: { to: (data) => `/analysis/${data.analysis?.id ?? 'none'}` },
   alerts: { to: () => '/alerts' },
   settings: { to: () => '/settings' },
+  agents: { to: () => '/settings/agents', states: ['normal', 'empty', 'loading', 'error', 'extreme'] },
+  newKey: { to: () => '/settings/agents', act: createKey, states: ['normal'] },
   onboarding: { to: () => '/onboarding', states: ['normal', 'empty'] },
   signin: { to: () => '/', signedIn: false, states: ['normal'] },
   missing: { to: () => '/nothing-here', states: ['normal'] },
@@ -133,7 +144,7 @@ async function draw({ label, state, language, theme, to, act, signedIn }) {
       await view.page.setViewportSize({ width, height: 844 });
       await view.page.waitForTimeout(120);
       for (const problem of await view.page.evaluate(inspect)) report(problem, `${label}.${width}`);
-      if (pictures && [320, 390, 1280].includes(width)) await view.page.screenshot({ path: `${pictures}/${label}.${width}.png` });
+      if (pictures && [320, 390, 768, 1280].includes(width)) await view.page.screenshot({ path: `${pictures}/${label}.${width}.png` });
     }
     await view.page.evaluate(axe);
     const { violations } = await view.page.evaluate(() => globalThis.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] }));

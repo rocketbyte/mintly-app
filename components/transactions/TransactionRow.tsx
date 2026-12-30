@@ -2,7 +2,8 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import { Icon, type IconName } from '@/components/icons';
-import { Badge, RowLine, Text } from '@/components/primitives';
+import { Badge, INSIDE, RowLine, Text } from '@/components/primitives';
+import { pressStyle } from '@/components/primitives/press';
 import { CARD_PADDING, space } from '@/constants/theme';
 import { useDayLabel } from '@/hooks/use-day-label';
 import { useWalletSettings } from '@/hooks/use-me';
@@ -45,16 +46,13 @@ export const TransactionRow = memo(function TransactionRow({ transaction: tx, pa
     <Pressable
       role="button"
       onPress={() => open({ mode: 'view', id: tx.id })}
-      style={({ pressed }) => [
-        styles.row,
-        flat && styles.flat,
-        pressed && { backgroundColor: theme.field },
-      ]}
+      {...INSIDE}
+      style={(state) => [styles.row, flat && styles.flat, pressStyle(state, flat ? theme.card : theme.field)]}
     >
       {divided && <RowLine hasStart inset={flat ? space.lg : undefined} />}
       <CategoryBadge category={tx.category} />
       <View style={styles.text}>
-        <Text weight="medium" numberOfLines={2} style={styles.wrap}>
+        <Text weight="semibold" numberOfLines={2} style={styles.wrap}>
           {tx.merchant}
         </Text>
         <View style={styles.detail}>
@@ -65,7 +63,7 @@ export const TransactionRow = memo(function TransactionRow({ transaction: tx, pa
         </View>
         {tx.needsReview && <Badge kind="warning" icon="warning" label={t('transactions.needsReview')} />}
       </View>
-      <Text weight="semibold" figures tone={tx.amount > 0 && !isPayment ? 'pos' : 'ink'} style={styles.amount}>
+      <Text weight="bold" figures tone={tx.amount > 0 && !isPayment ? 'pos' : 'ink'} style={styles.amount}>
         {amount}
       </Text>
     </Pressable>

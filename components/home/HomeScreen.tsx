@@ -1,22 +1,22 @@
 import { lazy, Suspense } from 'react';
 import { PeriodSelect } from '@/components/PeriodSelect';
-import { Card, ErrorState, Loading, Screen, Skeleton } from '@/components/primitives';
+import { ErrorState, Loading, Screen } from '@/components/primitives';
 import { WhenNear } from '@/components/WhenNear';
 import { useDashboardData } from '@/hooks/use-dashboard-data';
 import { useTranslation } from '@/lib/i18n';
 import { useAppStore } from '@/store';
-import { BalanceCard } from './BalanceCard';
-import { RecentCard, ToPayCard } from './blocks';
+import { BalanceCard, BalanceSkeleton } from './BalanceCard';
+import { ListSkeleton, RecentCard, ToPayCard } from './blocks';
 import { HomeHeader } from './HomeHeader';
-import { SpentCard, type Loaded } from './SpentCard';
+import { NoteCard, SuggestionsCard } from './notes';
+import { WhereSkeleton } from './skeletons';
+import { SpentCard, SpentSkeleton, type Loaded } from './SpentCard';
 
 // Not on the first screen of most visits, so their code is not in the entry.
 const WhereCard = lazy(async () => ({ default: (await import('./later')).WhereCard }));
 const OtherCurrenciesCard = lazy(async () => ({ default: (await import('./later')).OtherCurrenciesCard }));
 const LinkGmailCard = lazy(async () => ({ default: (await import('./later')).LinkGmailCard }));
 const Welcome = lazy(async () => ({ default: (await import('./later')).Welcome }));
-const NoteCard = lazy(async () => ({ default: (await import('./mintly')).NoteCard }));
-const SuggestionsCard = lazy(async () => ({ default: (await import('./mintly')).SuggestionsCard }));
 
 /** "How am I doing?" on a phone: one block after another, the most important first. */
 export function HomeScreen() {
@@ -70,35 +70,13 @@ function Blocks({ summary, figures }: Loaded) {
   );
 }
 
-/** About as tall as the card, so what is below does not come near before its time. */
-function WhereSkeleton() {
-  return (
-    <Card>
-      <Skeleton width="45%" />
-      <Skeleton height={360} />
-    </Card>
-  );
-}
-
 function HomeSkeleton() {
   return (
     <Loading>
-      <Card>
-        <Skeleton width="40%" />
-        <Skeleton width="70%" height={36} />
-        <Skeleton height={8} />
-        <Skeleton width="60%" />
-      </Card>
-      <Card>
-        <Skeleton width="30%" />
-        <Skeleton width="55%" height={28} />
-      </Card>
-      <Card>
-        <Skeleton width="35%" />
-        <Skeleton height={40} />
-        <Skeleton height={40} />
-        <Skeleton height={40} />
-      </Card>
+      <SpentSkeleton />
+      <BalanceSkeleton />
+      <ListSkeleton rows={2} />
+      <WhereSkeleton />
     </Loading>
   );
 }

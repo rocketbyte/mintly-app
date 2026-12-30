@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { usePathname } from 'expo-router';
 import { Icon } from '@/components/icons';
 import { ListRow, Sheet, Text } from '@/components/primitives';
-import { space } from '@/constants/theme';
+import { CARD_PADDING } from '@/constants/theme';
 import { useUnreadAlerts } from '@/hooks/use-insights';
 import { useMe } from '@/hooks/use-me';
 import { useUpdateTheme } from '@/hooks/use-theme';
@@ -37,12 +37,12 @@ export function Menu({ visible, onClose }: { visible: boolean; onClose: () => vo
         </Text>
       )}
       {/* The rows bring their own space at the sides. */}
-      <View style={{ marginHorizontal: -space.lg }}>
+      <View style={{ marginHorizontal: -CARD_PADDING }}>
         {OTHER_PLACES.map(({ href, icon, label }, index) => (
           <ListRow
             key={label}
             title={label === 'nav.alerts' && unread > 0 ? t('nav.alertsUnread', { count: unread }) : t(label)}
-            start={<Icon name={icon} tone="accent" />}
+            start={<Icon name={icon} tone="dim" />}
             href={href}
             divided={index > 0}
           />
@@ -50,13 +50,13 @@ export function Menu({ visible, onClose }: { visible: boolean; onClose: () => vo
         <ListRow
           title={t(theme.dark ? 'nav.lightMode' : 'nav.darkMode')}
           detail={updateTheme.isError ? errorMessage(updateTheme.error, t) : undefined}
-          start={<Icon name={theme.dark ? 'sun' : 'moon'} tone="accent" />}
+          start={<Icon name={theme.dark ? 'sun' : 'moon'} tone="dim" />}
           onPress={() => updateTheme.mutate(theme.dark ? 'light' : 'dark')}
           divided
         />
         <ListRow
           title={t('nav.signOut')}
-          start={<Icon name="signOut" tone="accent" />}
+          start={<Icon name="signOut" tone="dim" />}
           onPress={() => askToSignOut(t, signOut)}
           divided
         />

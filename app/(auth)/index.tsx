@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { BrandPanel } from '@/components/auth/BrandPanel';
 import { GoogleIcon, Logo } from '@/components/icons';
 import { Button, Field, Notice, Screen, Text } from '@/components/primitives';
+import { APP_NAME } from '@/constants/brand';
 import { space } from '@/constants/theme';
 import { useAuthForm } from '@/hooks/use-auth-form';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
@@ -26,7 +27,7 @@ function Brand() {
     <View style={styles.brand}>
       <Logo />
       <Text size="figure" weight="bold">
-        Kualtico
+        {APP_NAME}
       </Text>
     </View>
   );

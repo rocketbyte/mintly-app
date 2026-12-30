@@ -1,9 +1,9 @@
 import { Fragment, type ReactNode } from 'react';
-import { IfUnpaidCard } from '@/components/cards/IfUnpaidCard';
+import { IfUnpaid, IfUnpaidSkeleton } from '@/components/cards/IfUnpaid';
 import { OtherCurrenciesCard } from '@/components/home/later';
 import { SpendingHeader } from '@/components/navigation/SpendingHeader';
 import { PeriodSelect } from '@/components/PeriodSelect';
-import { Button, Card, Columns, EmptyState, ErrorState, Loading, Screen, Skeleton } from '@/components/primitives';
+import { Button, Card, Columns, EmptyState, ErrorState, Screen } from '@/components/primitives';
 import { WhenNear } from '@/components/WhenNear';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { useCreditCards } from '@/hooks/use-credit-cards';
@@ -14,7 +14,7 @@ import { addMonths, monthOf, monthPeriod, type PeriodKey } from '@/lib/period';
 import type { TransactionFilters } from '@/lib/transaction-filters';
 import { useAppStore } from '@/store';
 import type { MonthlyExpenses } from '@/types';
-import { CardCostsCard, CashFlowCard, CategoriesCard, FixedCard, MerchantsCard, RecurringCard } from './blocks';
+import { CardCostsCard, CashFlowCard, CashFlowSkeleton, CategoriesCard, CategoriesSkeleton, FixedCard, MerchantsCard, RecurringCard } from './blocks';
 import { DailyChart } from './DailyChart';
 import { EveryMonthCard } from './EveryMonthCard';
 import { MonthByMonthCard } from './MonthByMonthCard';
@@ -60,7 +60,8 @@ export function AnalysisScreen() {
   const pageMonth = isMonth(periodKey) ? lastMonth : null;
   const monthsQuery = useMonthlyExpenses(lastMonth);
   const months = monthsQuery.data;
-  const hasCards = useCreditCards().data?.length !== 0;
+  // Until the cards are known, it keeps the place of what most of them bring.
+  const owes = useCreditCards().data?.some(({ status, loans }) => status.balance.total > 0 || loans.length > 0) !== false;
 
   const base: Partial<TransactionFilters> = {
     period: periodKey,
@@ -71,9 +72,9 @@ export function AnalysisScreen() {
   const hasMonths = !(isEmpty && months && isBlank(months));
 
   const readings = hasMonths && <ReadingsCard key="readings" month={month} homeMonth={pageMonth} datesOf={datesOf} />;
-  const ifUnpaid = hasCards && (
-    <WhenNear key="ifUnpaid">
-      <IfUnpaidCard />
+  const ifUnpaid = owes && (
+    <WhenNear key="ifUnpaid" place={<IfUnpaidSkeleton />}>
+      <IfUnpaid />
     </WhenNear>
   );
   const monthByMonth = hasMonths && <MonthByMonthCard key="months" lastMonth={lastMonth} chosen={month} onChoose={chooseMonth} />;
@@ -144,22 +145,9 @@ export function AnalysisScreen() {
 
 function AnalysisSkeleton() {
   return (
-    <Loading>
-      <Card>
-        <Skeleton width="40%" />
-        <Skeleton width="65%" height={36} />
-        <Skeleton height={44} />
-        <Skeleton height={44} />
-      </Card>
-      <Card>
-        <Skeleton width="40%" />
-        <Skeleton height={140} />
-      </Card>
-      <Card>
-        <Skeleton height={44} />
-        <Skeleton height={44} />
-        <Skeleton height={44} />
-      </Card>
-    </Loading>
+    <>
+      <CategoriesSkeleton />
+      <CashFlowSkeleton />
+    </>
   );
 }

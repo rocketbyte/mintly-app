@@ -1,10 +1,10 @@
-import Svg, { Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { useTheme } from '@/lib/theme';
 import { lightTheme, type Tone } from '@/constants/theme';
 
 /**
  * Every icon of the app, on a 24-unit grid: its main shape, which can be filled softly, then `|` and its other strokes.
- * All but the leaf come from Lucide (lucide.dev), under the licence in `LUCIDE-LICENSE.txt`.
+ * They come from Lucide (lucide.dev), under the licence in `LUCIDE-LICENSE.txt`.
  */
 const PATHS = {
   home: 'M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z|M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8',
@@ -12,8 +12,6 @@ const PATHS = {
   spending: 'M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z|M21.21 15.89A10 10 0 1 1 8 2.83',
   card: 'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-16a2 2 0 0 1-2-2v-10a2 2 0 0 1 2-2z|M2 10L22 10M6 14h2',
   assistant: 'M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719|',
-  /** Kualtico's mint leaf. */
-  leaf: 'M6 17.5C3.5 9.5 9.5 4 20.5 4 20.5 15 14 20.5 6 17.5z|M3.5 20.5L14.5 9.5',
   bell: 'M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326|M10.268 21a2 2 0 0 0 3.464 0',
   settings: 'M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915|M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
   signOut: '|M16 17l5-5-5-5M21 12H9M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4',
@@ -50,6 +48,8 @@ const PATHS = {
   people: 'M5 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0|M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M16 3.128a4 4 0 0 1 0 7.744M22 21v-2a4 4 0 0 0-3-3.87',
   lock: 'M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-14a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z|M7 11V7a5 5 0 0 1 10 0v4',
   unlock: 'M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-14a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z|M7 11V7a5 5 0 0 1 9.9-1',
+  key: 'M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z|M16.5 7.5h.01',
+  copy: 'M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-10a2 2 0 0 1-2-2v-10a2 2 0 0 1 2-2z|M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2',
   bank: 'M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z|M10 18v-7M14 18v-7M18 18v-7M3 22h18M6 18v-7',
   info: 'M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0|M12 16v-4M12 8h.01',
   warning: 'M21.73 18l-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3|M12 9v4M12 17h.01',
@@ -105,15 +105,16 @@ export const GoogleIcon = ({ size = 18 }: { size?: number }) => (
   </Svg>
 );
 
-/** The app's own mark: a mint leaf with its vein. It looks the same in both themes. */
-export function Logo({ size = 28 }: { size?: number }) {
+/** The app's own mark: a banknote. It looks the same in both themes. */
+export function Logo({ size = 32 }: { size?: number }) {
   const { accentFill, onAccent } = lightTheme;
+  const line = { stroke: onAccent, strokeWidth: 2, strokeLinecap: 'round' } as const;
   return (
-    <Svg width={size} height={size} viewBox="0 0 28 28" aria-hidden>
-      <Rect width={28} height={28} rx={9} fill={accentFill} />
-      <Path d="M7.2 18.8C5 11 10.5 6.5 21.5 6.5 21.5 17.5 16 22 7.2 18.8z" fill={onAccent} />
-      <Path d="M5.8 22.2L17 11" stroke={onAccent} strokeWidth={1.8} strokeLinecap="round" />
-      <Path d="M8.8 19.2L17 11" stroke={accentFill} strokeWidth={1.6} strokeLinecap="round" />
+    <Svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden>
+      <Rect width={36} height={36} rx={12} fill={accentFill} />
+      <Rect x={8} y={12} width={20} height={12} rx={2.5} {...line} />
+      <Circle cx={18} cy={18} r={2.4} {...line} />
+      <Path d="M12 18h.01M24 18h.01" {...line} strokeWidth={2.4} />
     </Svg>
   );
 }

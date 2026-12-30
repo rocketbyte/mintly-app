@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Link, router } from 'expo-router';
 import { LimitUse } from '@/components/LimitUse';
 import { Button, Card, EmptyState, ErrorState, Figure, Loading, Screen, Skeleton, Text } from '@/components/primitives';
-import { space } from '@/constants/theme';
+import { radius, space } from '@/constants/theme';
 import { useCreditCards } from '@/hooks/use-credit-cards';
 import { useInsights, usePeriod } from '@/hooks/use-insights';
 import { useMoney } from '@/hooks/use-money';
@@ -13,8 +13,10 @@ import { byUrgency, nextCardPayment, usedPercent } from '@/lib/card-figures';
 import { useTranslation } from '@/lib/i18n';
 import { useAppStore } from '@/store';
 import type { CreditCard } from '@/types';
-import { CardFormSheet, type CardFormTarget } from './CardFormSheet';
-import { CARD_WIDTH, CardVisual } from './CardVisual';
+import { CardForm } from './CardForm';
+import type { CardFormTarget } from './CardFormSheet';
+import { CARD_WIDTH, CardVisual, CardVisualSkeleton } from './CardVisual';
+import { CardInterest, InterestFiguresSkeleton } from './interest';
 import { PayBy } from './PayBy';
 
 /** Every card, the most urgent first. */
@@ -54,7 +56,7 @@ export function CardsScreen() {
         </>
       )}
       {canEdit && (
-        <CardFormSheet
+        <CardForm
           target={form}
           onClose={() => setForm(null)}
           onSaved={() => setForm(null)}
@@ -91,7 +93,6 @@ function CardSummary({ card, isFirst, canPay }: CardSummaryProps) {
   const money = useMoney();
   const setPayingCard = useAppStore((s) => s.setPayingCard);
   const { remaining } = card.status.statement;
-  const { interest } = card.status.expectedCharges;
   const isDue = remaining.total > 0;
   const used = usedPercent(card);
   const open = () => router.push({ pathname: '/cards/[id]', params: { id: card.id, ...(isDue && { compare: '1' }) } });
@@ -107,25 +108,23 @@ function CardSummary({ card, isFirst, canPay }: CardSummaryProps) {
           <CardVisual card={card} />
         </Pressable>
       </Link>
-      <Card mint={isFirst}>
+      <Card kind={isFirst ? 'main' : undefined}>
         {isDue ? (
-          <>
-            <View>
-              <PayBy card={card} />
-              <Figure size={isFirst ? 'hero' : 'figure'}>{money(remaining.total)}</Figure>
-            </View>
-            {interest > 0 && <Text>{t('cards.interestIfUnpaid', { amount: money(interest) })}</Text>}
-          </>
+          <View>
+            <PayBy card={card} />
+            <Figure size={isFirst ? 'hero' : 'figure'}>{money(remaining.total)}</Figure>
+          </View>
         ) : (
-          <Text weight="medium">{t('cards.nothingDue')}</Text>
+          <Text weight="semibold">{t('cards.nothingDue')}</Text>
         )}
         <View style={styles.actions}>
           {isDue && canPay && (
-            <Button kind={isFirst ? 'primary' : 'secondary'} label={t('cards.iPaid')} onPress={() => setPayingCard(card.id)} style={styles.action} />
+            <Button kind={isFirst ? 'primary' : 'secondary'} isPaired label={t('cards.iPaid')} onPress={() => setPayingCard(card.id)} style={styles.action} />
           )}
           <Button kind="secondary" label={t(isDue ? 'cards.compare' : 'cards.see')} onPress={open} style={styles.action} />
         </View>
       </Card>
+      <CardInterest card={card} saysError={isFirst} />
       {used !== null && (
         <Card>
           <LimitUse percent={used} />
@@ -146,16 +145,26 @@ function CardSummary({ card, isFirst, canPay }: CardSummaryProps) {
 function CardsSkeleton() {
   return (
     <Loading>
-      <Skeleton height={210} />
-      <Card>
-        <Skeleton width="50%" height={28} />
-        <Skeleton height={8} />
-      </Card>
-      <Skeleton height={210} />
-      <Card>
-        <Skeleton width="50%" height={28} />
-        <Skeleton height={8} />
-      </Card>
+      <View style={styles.cards}>
+        {(['main', undefined] as const).map((kind, index) => (
+          <View key={index} style={styles.card}>
+            <CardVisualSkeleton />
+            <Card kind={kind}>
+              <View>
+                <Skeleton width="45%" text="label" />
+                <Skeleton width="75%" text={kind ? 'hero' : 'figure'} />
+              </View>
+              <Skeleton height={48} round={radius.control} />
+            </Card>
+            <InterestFiguresSkeleton apart />
+            <Card>
+              <Skeleton width="50%" text="body" />
+              <Skeleton height={8} />
+              <Skeleton width="80%" text="label" />
+            </Card>
+          </View>
+        ))}
+      </View>
     </Loading>
   );
 }

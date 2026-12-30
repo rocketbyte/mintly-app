@@ -13,12 +13,13 @@ import {
   Notice,
   Screen,
   Skeleton,
+  SkeletonRows,
   Text,
 } from '@/components/primitives';
 import { SwitchRow } from '@/components/primitives/Choice';
 import { SpendingHeader } from '@/components/navigation/SpendingHeader';
 import type { CategoryKey } from '@/constants/categories';
-import { space } from '@/constants/theme';
+import { CARD_PADDING, space } from '@/constants/theme';
 import { useUpdateAlertPreference, useWantsBudgetAlerts } from '@/hooks/use-alert-preferences';
 import { useInsights, usePeriod } from '@/hooks/use-insights';
 import { useWalletSettings } from '@/hooks/use-me';
@@ -132,16 +133,16 @@ function PlanEditor({ budget }: { budget: Budget | null }) {
       <Columns
         wide={
           <>
-            <Card mint>
+            <Card kind="main">
               <View>
                 <View style={styles.head}>
-                  <Text size="label" weight="medium" tone="dim" heading={2} style={styles.month}>
+                  <Text size="label" weight="semibold" tone="dim" heading={2} style={styles.month}>
                     {t('plan.budgetOf', { month })}
                   </Text>
                   {!!budget?.totalBudget && (
                     <IconButton
                       icon={isLocked ? 'lock' : 'unlock'}
-                      tone={isLocked ? 'accent' : 'dim'}
+                      tone={isLocked ? 'ink' : 'dim'}
                       label={t(isLocked ? 'plan.unlock' : 'plan.lock')}
                       // The lock is saved at once, so it waits for the other changes.
                       disabled={changed !== null || lock.isPending}
@@ -216,7 +217,7 @@ function Progress({ total, spent, slices }: { total: number; spent: number; slic
         <Text size="label" tone="dim" figures>
           {t('plan.spentOnly', { spent: money(spent) })}
         </Text>
-        <Text size="label" weight="semibold" tone={left < 0 ? 'neg' : 'ink'} figures>
+        <Text size="label" weight="bold" tone={left < 0 ? 'neg' : 'ink'} figures>
           {left < 0 ? t('dashboard.overBy', { amount: money(-left) }) : t('plan.left', { amount: money(left) })}
         </Text>
       </View>
@@ -230,7 +231,7 @@ function SaveBar({ form }: { form: BudgetForm }) {
   const { t } = useTranslation();
   const { save, submit, discard } = usePlanChanges();
   return (
-    <View style={[styles.bar, { backgroundColor: theme.bg, borderColor: theme.hair }]}>
+    <View style={[styles.bar, { backgroundColor: theme.card, borderColor: theme.hair, boxShadow: theme.shadow }]}>
       <View style={styles.barText}>
         <SharedOut form={form} />
       </View>
@@ -251,9 +252,9 @@ function BudgetView({ budget }: { budget: Budget }) {
   const percent = budget.progressPercent ?? 0;
   return (
     <>
-      <Card mint>
+      <Card kind="main">
         <View>
-          <Text size="label" weight="medium" tone="dim" heading={2}>
+          <Text size="label" weight="semibold" tone="dim" heading={2}>
             {t('plan.budgetOf', { month: formatMonth(today, language) })}
           </Text>
           {limit ? (
@@ -303,15 +304,21 @@ function AlertsCard() {
 function PlanSkeleton() {
   return (
     <Loading>
-      <Card mint>
-        <Skeleton width="40%" />
-        <Skeleton width="65%" height={36} />
+      <Card kind="main">
+        <View>
+          <Skeleton width="40%" text="label" />
+          <Skeleton width="70%" text="hero" />
+        </View>
         <Skeleton height={10} />
+        <Skeleton width="80%" text="label" />
       </Card>
-      <Card>
-        <Skeleton height={72} />
-        <Skeleton height={72} />
-        <Skeleton height={72} />
+      <Card flush>
+        {[0, 1, 2, 3].map((row) => (
+          <View key={row} style={styles.limit}>
+            <SkeletonRows count={1} />
+            <Skeleton height={8} />
+          </View>
+        ))}
       </Card>
     </Loading>
   );
@@ -322,6 +329,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginVertical: -space.sm, marginRight: -space.md },
   month: { flex: 1 },
   progress: { gap: space.sm },
+  limit: { paddingHorizontal: CARD_PADDING, paddingVertical: space.md, gap: space.md },
   words: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: space.md },
   bar: {
     flexDirection: 'row',

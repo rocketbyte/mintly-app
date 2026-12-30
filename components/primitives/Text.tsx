@@ -12,7 +12,7 @@ export interface TextProps extends NativeTextProps {
   heading?: 1 | 2 | 3;
 }
 
-export function Text({ size = 'body', weight = 'regular', tone = 'ink', figures, heading, style, ...props }: TextProps) {
+export function Text({ size = 'body', weight = 'medium', tone = 'ink', figures, heading, style, ...props }: TextProps) {
   const theme = useTheme();
   return (
     <NativeText
@@ -32,12 +32,12 @@ export function Text({ size = 'body', weight = 'regular', tone = 'ink', figures,
 const SIDES = 2 * (space.lg + CARD_PADDING);
 
 /**
- * The largest size at which an amount fits one line of the screen. Its width is
- * counted from its characters: 0.66 of the size each, 0.3 for points, commas and spaces.
+ * The largest size at which an amount fits one line of the screen. Its width is counted from
+ * its characters in Manrope bold: 0.66 of the size each, 0.31 for points, commas and spaces.
  */
 function fitted(amount: string, fontSize: unknown): TextProps['style'] {
   const narrow = amount.match(/[.,\s]/g)?.length ?? 0;
-  const width = ((amount.length - narrow) * 0.66 + narrow * 0.3).toFixed(1);
+  const width = ((amount.length - narrow) * 0.66 + narrow * 0.31).toFixed(1);
   return { fontSize: `min(${fontSize}, calc((100vw - ${SIDES}px) / ${width}))` as unknown as number };
 }
 

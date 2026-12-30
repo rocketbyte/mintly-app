@@ -35,7 +35,7 @@ export function BudgetBar({ percent, slices }: { percent: number; slices: Slice[
 export function BudgetUsed({ percent }: { percent: number }) {
   const { t } = useTranslation();
   return (
-    <Text size="label" weight="medium">
+    <Text size="label" weight="semibold">
       {percent >= 100 ? t('dashboard.budgetAllUsed') : t('dashboard.budgetUsed', { percent: Math.round(percent) })}
     </Text>
   );

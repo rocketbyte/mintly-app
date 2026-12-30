@@ -1,8 +1,10 @@
 import { StyleSheet, View } from 'react-native';
-import { Button, Card, Figure, Notice, Sheet, Text } from '@/components/primitives';
+import { Icon, type IconName } from '@/components/icons';
+import { Button, Figure, ListRow, Notice, Sheet, Text } from '@/components/primitives';
 import { SwitchRow } from '@/components/primitives/Choice';
+import { MiniCard } from '@/components/cards/MiniCard';
 import { CategoryBadge } from '@/components/CategoryBadge';
-import { space } from '@/constants/theme';
+import { CARD_PADDING, space } from '@/constants/theme';
 import { useCreditCards } from '@/hooks/use-credit-cards';
 import { useWalletSettings } from '@/hooks/use-me';
 import { useMoney } from '@/hooks/use-money';
@@ -41,24 +43,30 @@ export function TransactionDetail({ transaction: tx, visible, onClose }: Transac
   const change = (patch: TransactionUpdate) => update.mutate({ id: tx.id, patch });
   const edit = () => openSheet({ mode: 'edit', id: tx.id });
 
-  const facts = [
-    [t('transactions.day'), `${formatLongDay(dayIn(timezone, tx.transactionDate), language, today)}, ${timeIn(timezone, tx.transactionDate)}`],
-    [t('filters.category'), isPayment ? t('transactions.cardPayment') : categoryLabel(tx.category)],
-    [t('transactions.card'), card && `${card.name} · ${card.lastFour}`],
-    [t('transactions.account'), tx.account],
-    [t('transactions.source'), t(`transactions.sources.${tx.source}`)],
-    [t('transactions.note'), tx.note],
-  ].filter(([, value]) => !!value);
+  const isEditable = !isReadOnly;
+  const facts: { icon: IconName; name: string; value: string | false | null | undefined; isEditable?: boolean }[] = [
+    { icon: 'category', name: t('filters.category'), value: isPayment ? t('transactions.cardPayment') : categoryLabel(tx.category), isEditable },
+    { icon: 'card', name: t('transactions.card'), value: card && `${card.name} · ${card.lastFour}`, isEditable },
+    { icon: 'bank', name: t('transactions.account'), value: tx.account },
+    { icon: 'receipt', name: t('transactions.source'), value: t(`transactions.sources.${tx.source}`) },
+    { icon: 'edit', name: t('transactions.note'), value: tx.note, isEditable },
+  ];
 
   return (
     <Sheet
       visible={visible}
       onClose={onClose}
-      title={t('transactions.one')}
+      title={tx.merchant}
       footer={
-        !isReadOnly && (
+        isEditable && (
           <>
-            <Button kind="danger" icon="trash" label={t('common.delete')} busy={remove.isPending} style={styles.action}
+            <Button label={t('common.edit')} onPress={edit} style={styles.edit} />
+            <Button
+              kind="danger"
+              icon="trash"
+              label={t('common.delete')}
+              busy={remove.isPending}
+              style={styles.remove}
               onPress={() =>
                 confirmDestructive(
                   t('transactions.deleteMessage', { merchant: tx.merchant }),
@@ -68,18 +76,21 @@ export function TransactionDetail({ transaction: tx, visible, onClose }: Transac
                 )
               }
             />
-            <Button icon="edit" label={t('common.edit')} onPress={edit} style={styles.action} />
           </>
         )
       }
     >
       <View style={styles.head}>
         <CategoryBadge category={tx.category} size={48} />
-        <Text weight="semibold" style={styles.merchant}>
-          {tx.merchant}
-        </Text>
+        <View style={styles.amount}>
+          <Figure size="figure" tone={tx.amount > 0 && !isPayment ? 'pos' : 'ink'}>
+            {money(tx.amount, { currency: tx.currency, sign: true })}
+          </Figure>
+          <Text size="label" tone="dim">
+            {`${formatLongDay(dayIn(timezone, tx.transactionDate), language, today)}, ${timeIn(timezone, tx.transactionDate)}`}
+          </Text>
+        </View>
       </View>
-      <Figure tone={tx.amount > 0 && !isPayment ? 'pos' : 'ink'}>{money(tx.amount, { currency: tx.currency, sign: true })}</Figure>
 
       {failure && <Notice kind="bad" live>{errorMessage(failure, t)}</Notice>}
       {tx.needsReview && (
@@ -87,7 +98,7 @@ export function TransactionDetail({ transaction: tx, visible, onClose }: Transac
           kind="warning"
           title={t('transactions.needsReview')}
           actions={
-            !isReadOnly && (
+            isEditable && (
               <>
                 <Button icon="check" label={t('transactions.confirm')} busy={update.isPending} onPress={() => change({ needsReview: false })} />
                 <Button kind="secondary" label={t('common.edit')} onPress={edit} />
@@ -100,19 +111,24 @@ export function TransactionDetail({ transaction: tx, visible, onClose }: Transac
       )}
       {isPayment && <Notice kind="neutral">{t('cards.payingIsNotSpending')}</Notice>}
 
-      <Card>
-        {facts.map(([name, value]) => (
-          <View key={name}>
-            <Text size="label" tone="dim">
-              {name}
-            </Text>
-            <Text style={styles.wrap}>{value}</Text>
-          </View>
-        ))}
-      </Card>
+      <View style={styles.facts}>
+        {facts
+          .filter(({ value }) => !!value)
+          .map((fact, index) => (
+            <ListRow
+              key={fact.name}
+              title={fact.name}
+              start={fact.icon === 'card' ? <MiniCard card={card} /> : <Icon name={fact.icon} tone="dim" />}
+              value={fact.value || undefined}
+              divided={index > 0}
+              // Each opens the form where it is changed.
+              onPress={fact.isEditable ? edit : undefined}
+            />
+          ))}
+      </View>
 
-      {!isReadOnly && (
-        <Card>
+      {isEditable && (
+        <View>
           {tx.amount < 0 && !isPayment && (
             <SwitchRow
               title={t('transactions.fixed')}
@@ -127,7 +143,7 @@ export function TransactionDetail({ transaction: tx, visible, onClose }: Transac
             value={tx.isRecurrent}
             onChange={(isRecurrent) => change({ isRecurrent })}
           />
-        </Card>
+        </View>
       )}
     </Sheet>
   );
@@ -135,7 +151,9 @@ export function TransactionDetail({ transaction: tx, visible, onClose }: Transac
 
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', gap: space.md, alignItems: 'center' },
-  merchant: { flex: 1, minWidth: 0, overflowWrap: 'anywhere' } as object,
-  wrap: { overflowWrap: 'anywhere' } as object,
-  action: { flexGrow: 1 },
+  amount: { flex: 1, minWidth: 0 },
+  // The rows bring their own space at the sides.
+  facts: { marginHorizontal: -CARD_PADDING },
+  edit: { flexGrow: 1 },
+  remove: { minHeight: 50 },
 });

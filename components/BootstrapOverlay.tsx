@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
 import { Logo } from '@/components/icons';
 import { Text } from '@/components/primitives';
 import { motion, space } from '@/constants/theme';
@@ -32,9 +32,8 @@ export function BootstrapOverlay({ phase, active }: { phase: BootstrapPhase; act
   return (
     <Animated.View pointerEvents={active ? 'auto' : 'none'} style={[styles.fill, { backgroundColor: theme.bg, opacity }]}>
       {active && (
-        <View role="status" style={styles.content}>
+        <View role="status" testID="launch" style={styles.content}>
           <Logo size={56} />
-          <ActivityIndicator size="large" color={theme.accent} />
           {phase !== 'ready' && <Text tone="dim">{t(PHASE_TEXT[phase])}</Text>}
           {isSlow && <Text style={styles.slow}>{t('bootstrap.slow')}</Text>}
         </View>

@@ -21,7 +21,7 @@ export function CurrencyField({ value, main, onChange, error }: CurrencyFieldPro
   const [text, setText] = useState(offered.includes(value) ? '' : value);
   return (
     <View>
-      <Text size="label" weight="medium" tone="dim">
+      <Text size="label" weight="semibold" tone="dim">
         {t('filters.currency')}
       </Text>
       <ChipGroup>

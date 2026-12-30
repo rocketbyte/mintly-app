@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { CategoryBadge } from '@/components/CategoryBadge';
-import { ProgressBar, Text } from '@/components/primitives';
+import { INSIDE, ProgressBar, Text } from '@/components/primitives';
+import { pressStyle } from '@/components/primitives/press';
 import { categoryColor } from '@/constants/categories';
 import { CARD_PADDING, space } from '@/constants/theme';
 import { useCategoryLabel } from '@/lib/i18n';
@@ -23,15 +24,16 @@ export function CategoryBar({ category, amount, percent, detail, onPress }: Cate
     <Pressable
       role="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && { backgroundColor: theme.field }]}
+      {...INSIDE}
+      style={(state) => [styles.row, pressStyle(state, theme.field)]}
     >
       <CategoryBadge category={category} />
       <View style={styles.text}>
         <View style={styles.head}>
-          <Text weight="medium" style={styles.name}>
+          <Text weight="semibold" style={styles.name}>
             {name}
           </Text>
-          <Text weight="semibold" figures>
+          <Text weight="bold" figures>
             {amount}
           </Text>
         </View>

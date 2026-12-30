@@ -8,7 +8,7 @@ export function Stat({ label, value, tone }: { label: string; value: string; ton
       <Text size="label" tone="dim">
         {label}
       </Text>
-      <Text weight="semibold" figures tone={tone}>
+      <Text weight="bold" figures tone={tone}>
         {value}
       </Text>
     </View>

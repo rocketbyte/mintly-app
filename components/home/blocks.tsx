@@ -1,9 +1,10 @@
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { Tile } from '@/components/CategoryBadge';
-import { Button, Card, ListRow, Text } from '@/components/primitives';
+import { MiniCard } from '@/components/cards/MiniCard';
+import { Button, Card, ListRow, Skeleton, SkeletonRows, Text } from '@/components/primitives';
 import { TransactionRow } from '@/components/transactions/TransactionRow';
-import { space } from '@/constants/theme';
+import { CARD_PADDING, space } from '@/constants/theme';
 import { useCreditCards } from '@/hooks/use-credit-cards';
 import { useDayLabel } from '@/hooks/use-day-label';
 import { useMoney } from '@/hooks/use-money';
@@ -69,6 +70,7 @@ export function ToPayCard({ summary }: BlockProps) {
   const { t } = useTranslation();
   const money = useMoney();
   const payments = usePayments(summary).slice(0, MAX_PAYMENTS);
+  const cards = useCreditCards(payments.some(({ cardId }) => cardId)).data;
   if (payments.length === 0) return null;
   return (
     <Card
@@ -76,7 +78,7 @@ export function ToPayCard({ summary }: BlockProps) {
       flush
       action={
         payments.some(({ cardId }) => cardId) && (
-          <Button kind="quiet" label={t('home.seeCards')} onPress={() => router.navigate('/cards')} style={styles.action} />
+          <Button kind="quiet" leads label={t('nav.cards')} onPress={() => router.navigate('/cards')} style={styles.action} />
         )
       }
     >
@@ -85,9 +87,9 @@ export function ToPayCard({ summary }: BlockProps) {
           key={`${payment.cardId ?? ''}${payment.name}${payment.dueDate}`}
           title={payment.name}
           detail={<DueText payment={payment} />}
-          start={<Tile icon={payment.cardId ? 'card' : 'repeat'} color={theme.accentFill} />}
+          start={payment.cardId ? <MiniCard card={cards?.find(({ id }) => id === payment.cardId)} /> : <Tile icon="repeat" color={theme.dim} />}
           end={
-            <Text weight="semibold" figures>
+            <Text weight="bold" figures>
               {money(payment.amount)}
             </Text>
           }
@@ -105,7 +107,7 @@ function DueText({ payment: { dueDate, isLate, since } }: { payment: Payment }) 
   const today = useToday();
   if (isLate) {
     return (
-      <Text size="label" weight="semibold" tone="neg">
+      <Text size="label" weight="bold" tone="neg">
         {since ? t('home.lateSince', { date: dayLabel(since) }) : t('home.late')}
       </Text>
     );
@@ -119,7 +121,7 @@ function DueText({ payment: { dueDate, isLate, since } }: { payment: Payment }) 
     );
   }
   return (
-    <Text size="label" weight="semibold" tone="warn">
+    <Text size="label" weight="bold" tone="warn">
       {days === 0 ? t('home.dueToday') : days === 1 ? t('home.dueTomorrow') : t('home.dueIn', { count: days })}
     </Text>
   );
@@ -132,7 +134,7 @@ export function RecentCard({ summary: { recent } }: BlockProps) {
     <Card
       title={t('home.recent')}
       flush
-      action={<Button kind="quiet" label={t('home.seeAll')} onPress={() => router.navigate('/transactions')} style={styles.action} />}
+      action={<Button kind="quiet" leads label={t('nav.activity')} onPress={() => router.navigate('/transactions')} style={styles.action} />}
     >
       {recent.slice(0, MAX_RECENT).map((tx, index) => (
         <TransactionRow key={tx.id} transaction={tx} showDay divided={index > 0} />
@@ -141,7 +143,21 @@ export function RecentCard({ summary: { recent } }: BlockProps) {
   );
 }
 
+/** A titled list, as the payments and the recent transactions are. */
+export function ListSkeleton({ rows }: { rows: number }) {
+  return (
+    <Card flush>
+      <View style={styles.head}>
+        <Skeleton width="45%" text="title" />
+      </View>
+      <SkeletonRows count={rows} flush />
+    </Card>
+  );
+}
+
 const styles = StyleSheet.create({
+  // As tall as a title with its control.
+  head: { paddingHorizontal: CARD_PADDING, paddingTop: CARD_PADDING, paddingBottom: 10 },
   // Its words end where the text of the card does.
   action: { marginRight: -space.sm },
 });

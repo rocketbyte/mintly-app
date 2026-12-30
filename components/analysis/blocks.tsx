@@ -2,7 +2,8 @@ import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { SpendingDonut } from '@/components/charts/SpendingDonut';
 import { Icon } from '@/components/icons';
-import { Button, Card, Figure, ListRow, Stat, Text } from '@/components/primitives';
+import { DonutSkeleton } from '@/components/home/skeletons';
+import { Button, Card, Figure, ListRow, Loading, Skeleton, SkeletonRows, Stat, Text } from '@/components/primitives';
 import { CARD_PADDING, radius, space } from '@/constants/theme';
 import { useDayLabel } from '@/hooks/use-day-label';
 import { useMoney } from '@/hooks/use-money';
@@ -48,7 +49,7 @@ export function CashFlowCard({ summary, base }: AnalysisBlockProps) {
         label={t('dashboard.income')}
         amount={money(income)}
         share={income / max}
-        color="accentFill"
+        color="chart1"
         onPress={() => openActivity({ ...base, type: 'income' })}
       />
       <FlowRow
@@ -67,7 +68,7 @@ interface FlowRowProps {
   label: string;
   amount: string;
   share: number;
-  color: 'accentFill' | 'rest';
+  color: 'chart1' | 'rest';
   onPress: () => void;
 }
 
@@ -81,7 +82,7 @@ function FlowRow({ label, amount, share, color, onPress }: FlowRowProps) {
           <View aria-hidden style={{ width: `${Math.max(share * 100, 1)}%`, height: 8, borderRadius: radius.full, backgroundColor: theme[color] }} />
         }
         end={
-          <Text weight="semibold" figures>
+          <Text weight="bold" figures>
             {amount}
           </Text>
         }
@@ -136,6 +137,39 @@ export function CategoriesCard({ summary, base }: AnalysisBlockProps) {
   );
 }
 
+/** The places of the two blocks above. */
+export function CategoriesSkeleton() {
+  const { t } = useTranslation();
+  return (
+    <Card title={t('dashboard.whereItWent')} flush>
+      <Loading>
+        <View style={styles.donut}>
+          <DonutSkeleton />
+        </View>
+        <SkeletonRows count={6} flush />
+      </Loading>
+    </Card>
+  );
+}
+
+export function CashFlowSkeleton() {
+  const { t } = useTranslation();
+  return (
+    <Card title={t('analysis.cashFlow')}>
+      <Loading>
+        <View>
+          <Skeleton width="45%" text="label" />
+          <Skeleton width="60%" text="figure" />
+          <Skeleton width="55%" text="label" />
+        </View>
+        {[0, 1].map((row) => (
+          <Skeleton key={row} height={56} />
+        ))}
+      </Loading>
+    </Card>
+  );
+}
+
 /** What comes every month against what was decided. */
 export function FixedCard({ summary: { cashFlow }, base }: AnalysisBlockProps) {
   const theme = useTheme();
@@ -148,11 +182,11 @@ export function FixedCard({ summary: { cashFlow }, base }: AnalysisBlockProps) {
   return (
     <Card title={t('analysis.fixedVariable')}>
       <View aria-hidden style={styles.split}>
-        {fixed > 0 && <View style={[styles.part, { flex: fixed, backgroundColor: theme.accentFill }]} />}
+        {fixed > 0 && <View style={[styles.part, { flex: fixed, backgroundColor: theme.chart1 }]} />}
         {variable > 0 && <View style={[styles.part, { flex: variable, backgroundColor: theme.rest }]} />}
       </View>
       <View style={styles.stats}>
-        <Legend color={theme.accentFill} label={t('analysis.fixed')} value={money(fixed)} />
+        <Legend color={theme.chart1} label={t('analysis.fixed')} value={money(fixed)} />
         <Legend color={theme.rest} label={t('analysis.variable')} value={money(variable)} />
       </View>
       <Text size="label" tone="dim">
@@ -191,7 +225,7 @@ export function MerchantsCard({ summary: { topMerchants }, base }: AnalysisBlock
           title={merchant}
           detail={t(count === 1 ? 'transactions.countOne' : 'transactions.count', { count })}
           end={
-            <Text weight="semibold" figures>
+            <Text weight="bold" figures>
               {money(spent)}
             </Text>
           }
@@ -226,7 +260,7 @@ export function RecurringCard({ summary: { recurring } }: AnalysisBlockProps) {
           detail={t('analysis.nextExpected', { date: dayLabel(nextExpectedDate) })}
           start={<Icon name="repeat" tone="dim" />}
           end={
-            <Text weight="semibold" figures>
+            <Text weight="bold" figures>
               {money(amount)}
             </Text>
           }

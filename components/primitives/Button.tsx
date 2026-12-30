@@ -3,15 +3,21 @@ import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type Vi
 import { radius, space, TOUCH } from '@/constants/theme';
 import { Icon, type IconName } from '@/components/icons';
 import { useTheme } from '@/lib/theme';
+import { pressStyle, type PressState } from './press';
 import { Text } from './Text';
 
 const KINDS = {
   primary: { fill: 'accentFill', tone: 'onAccent' },
   /** A soft fill, as wide as its words. */
-  secondary: { fill: 'accentTint', tone: 'accent' },
+  secondary: { fill: 'sel', tone: 'ink' },
+  /** Raised over the page, for what a page is about. */
+  raised: { fill: 'card', tone: 'ink' },
   /** Text alone, for what matters less than what is beside it. */
-  quiet: { fill: null, tone: 'accent' },
-  danger: { fill: null, tone: 'neg' },
+  quiet: { fill: null, tone: 'ink' },
+  /** Softly filled, for what takes something away. */
+  danger: { fill: 'sel', tone: 'neg' },
+  /** In the question that comes before it is done. */
+  dangerNow: { fill: 'dangerFill', tone: 'onDanger' },
 } as const;
 
 interface ButtonProps {
@@ -24,13 +30,20 @@ interface ButtonProps {
   /** Working on it: it shows so and ignores further taps. */
   busy?: boolean;
   disabled?: boolean;
+  /** Leads to another page, so it ends in an arrow. */
+  leads?: boolean;
+  /** Beside another that matters less: its words are of the same size. */
+  isPaired?: boolean;
+  /** Opens a list to choose from. */
+  opens?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
-export function Button({ label, onPress, kind = 'primary', icon, start, busy = false, disabled = false, style }: ButtonProps) {
+export function Button({ label, onPress, kind = 'primary', icon, start, busy = false, disabled = false, leads, isPaired, opens, style }: ButtonProps) {
   const theme = useTheme();
   const { fill, tone } = KINDS[kind];
-  const isText = kind === 'quiet' || kind === 'danger';
+  const isText = kind === 'quiet';
+  const isWide = kind === 'primary' || kind === 'dangerNow';
   return (
     <Pressable
       role="button"
@@ -38,19 +51,22 @@ export function Button({ label, onPress, kind = 'primary', icon, start, busy = f
       disabled={disabled}
       aria-busy={busy}
       aria-disabled={disabled || busy}
-      style={({ pressed }) => [
+      style={(state) => [
         styles.button,
-        kind !== 'primary' && styles.narrow,
+        !isWide && styles.narrow,
         isText && styles.quiet,
+        kind === 'raised' && [{ boxShadow: theme.shadow }, theme.dark && { borderWidth: 1, borderColor: theme.hair }],
         { backgroundColor: fill ? theme[fill] : 'transparent' },
-        (pressed || disabled) && styles.dimmed,
+        !disabled && !busy && [pressStyle(state, isText ? theme.sel : undefined), !isText && (state as PressState).hovered && styles.hovered],
+        disabled && styles.dimmed,
         style,
       ]}
     >
       {busy ? <ActivityIndicator size="small" color={theme[tone]} /> : icon ? <Icon name={icon} size={18} tone={tone} /> : start}
-      <Text size={kind === 'primary' ? 'body' : 'label'} weight="semibold" tone={tone} style={styles.label}>
+      <Text size={isWide && !isPaired ? 'body' : 'label'} weight="bold" tone={tone} style={styles.label}>
         {label}
       </Text>
+      {(leads || opens) && <Icon name={opens ? 'down' : 'next'} size={16} tone="dim" />}
     </Pressable>
   );
 }
@@ -63,9 +79,9 @@ interface IconButtonProps {
   /** What it does, for screen readers. */
   label: string;
   onPress: () => void;
-  tone?: 'ink' | 'dim' | 'accent' | 'neg';
-  /** Filled with the accent colour. */
-  filled?: boolean;
+  tone?: 'ink' | 'dim' | 'ai' | 'neg';
+  /** Filled with the brand, with a soft grey, or raised over the page. */
+  fill?: 'accentFill' | 'sel' | 'card';
   /** A number over its corner; it belongs in the label too. */
   badge?: number;
   disabled?: boolean;
@@ -73,7 +89,7 @@ interface IconButtonProps {
   ref?: Ref<View>;
 }
 
-export function IconButton({ icon, label, onPress, tone = 'ink', filled, badge = 0, disabled = false, expanded, ref }: IconButtonProps) {
+export function IconButton({ icon, label, onPress, tone = 'ink', fill, badge = 0, disabled = false, expanded, ref }: IconButtonProps) {
   const theme = useTheme();
   return (
     <Pressable
@@ -84,13 +100,15 @@ export function IconButton({ icon, label, onPress, tone = 'ink', filled, badge =
       aria-disabled={disabled}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [
+      style={(state) => [
         styles.icon,
-        filled && { backgroundColor: theme.accentFill },
-        (pressed || disabled) && styles.dimmed,
+        fill && { backgroundColor: theme[fill] },
+        fill === 'card' && { boxShadow: theme.shadow },
+        !disabled && pressStyle(state, fill ? undefined : theme.sel),
+        disabled && styles.dimmed,
       ]}
     >
-      <Icon name={icon} size={22} tone={filled ? 'onAccent' : tone} />
+      <Icon name={icon} size={22} tone={fill === 'accentFill' ? 'onAccent' : tone} />
       {badge > 0 && (
         <View style={[styles.badge, { backgroundColor: theme.dangerFill, borderColor: theme.bg }]}>
           <Text size="caption" weight="bold" tone="onDanger" figures>
@@ -108,15 +126,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: space.sm,
-    minHeight: 48,
-    paddingHorizontal: space.lg,
+    minHeight: 50,
+    paddingHorizontal: 20,
     paddingVertical: space.sm,
     borderRadius: radius.control,
   },
-  narrow: { alignSelf: 'flex-start', minHeight: TOUCH },
+  narrow: { alignSelf: 'flex-start', minHeight: TOUCH, paddingHorizontal: space.lg },
   // Its words line up with the text above them.
   quiet: { paddingHorizontal: space.sm, marginHorizontal: -space.sm },
   label: { flexShrink: 1, textAlign: 'center' },
+  hovered: { opacity: 0.92 },
   dimmed: { opacity: 0.6 },
   icon: { width: TOUCH, height: TOUCH, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
   badge: {

@@ -8,7 +8,7 @@ import { Platform } from 'react-native';
  */
 const isWeb = Platform.OS === 'web' && typeof window !== 'undefined';
 
-const open: { close: () => void }[] = [];
+const open: { close: () => void; holds: () => boolean }[] = [];
 /** Entries being left because their sheet closed by itself. */
 let leaving = 0;
 /** Entries of closed sheets that a sheet opening in the same moment can take over. */
@@ -25,7 +25,11 @@ if (isWeb) {
         event.stopImmediatePropagation();
       } else if (open.length > 0) {
         event.stopImmediatePropagation();
-        open.pop()?.close();
+        const sheet = open.at(-1)!;
+        // It asks before it closes, so it needs its entry again.
+        if (sheet.holds()) window.history.pushState({ ...window.history.state, isSheet: true }, '');
+        else open.pop();
+        sheet.close();
       }
     },
     // Before the router's own listener.
@@ -38,20 +42,22 @@ if (isWeb) {
   }
 }
 
-/** Goes back over the entry of a closed sheet that no other sheet took over. */
+/** Goes back over the entries of closed sheets that no other sheet took over. */
 function leaveFree() {
   if (free === 0) return;
-  free -= 1;
+  const count = free;
+  free = 0;
   // Another page was opened from it.
   if (!isSheetEntry()) return;
+  // In one step: a second `back` before the first has ended is lost.
   leaving += 1;
-  window.history.back();
+  window.history.go(-count);
 }
 
-/** Registers an open sheet. The returned function is for when it closes. */
-export function enterSheet(close: () => void): () => void {
+/** Registers an open sheet; one that `holds` asks before it closes. The returned function is for when it closes. */
+export function enterSheet(close: () => void, holds: () => boolean): () => void {
   if (!isWeb) return () => {};
-  const sheet = { close };
+  const sheet = { close, holds };
   open.push(sheet);
   // Going back ends only later, so it would remove an entry added now: one sheet replacing another keeps its entry.
   if (free > 0 && isSheetEntry()) {

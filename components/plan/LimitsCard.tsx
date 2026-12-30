@@ -71,7 +71,7 @@ export function LimitsCard({ form, onChange, spentOf, isLocked }: LimitsCardProp
             <View style={styles.head}>
               <CategoryBadge category={key} />
               <View style={styles.name}>
-                <Text weight="medium">{name}</Text>
+                <Text weight="semibold">{name}</Text>
                 <Text size="label" tone="dim" figures>
                   {t('plan.spentOnly', { spent: money(spent, { whole: true }) })}
                 </Text>
@@ -100,7 +100,7 @@ export function LimitsCard({ form, onChange, spentOf, isLocked }: LimitsCardProp
             />
             <View style={styles.notes}>
               {over > 0 && (
-                <Text size="label" weight="semibold">
+                <Text size="label" weight="bold">
                   {t('plan.overLimit', { amount: money(over) })}
                 </Text>
               )}
@@ -154,7 +154,7 @@ export function LimitsView({ budget }: { budget: Budget }) {
             <View style={styles.head}>
               <CategoryBadge category={category} />
               <View style={styles.name}>
-                <Text weight="medium">{name}</Text>
+                <Text weight="semibold">{name}</Text>
                 <Text size="label" tone="dim" figures>
                   {limit ? t('plan.spentOf', { spent: money(spent), limit: money(limit) }) : t('plan.percentUsed', { percent: Math.round(percent) })}
                 </Text>

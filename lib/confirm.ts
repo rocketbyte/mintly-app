@@ -1,9 +1,9 @@
 import { Alert, Platform } from 'react-native';
+import { useAppStore } from '@/store';
 
 /**
- * Confirms a destructive action before running it. Native uses the OS
- * `Alert.alert`; on web (where `Alert` is a no-op) it falls through to
- * `window.confirm`. Centralises the pattern used by sign-out, disconnect, etc.
+ * Asks before something that cannot be undone. Phones have their own question;
+ * on the web the app draws one (`components/ConfirmQuestion`).
  */
 export function confirmDestructive(
   message: string,
@@ -12,7 +12,7 @@ export function confirmDestructive(
   onConfirm: () => void,
 ): void {
   if (Platform.OS === 'web') {
-    if (typeof window !== 'undefined' && window.confirm(message)) onConfirm();
+    useAppStore.getState().setConfirmation({ message, confirmLabel, cancelLabel, onConfirm });
     return;
   }
   Alert.alert(

@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Logo } from '@/components/icons';
 import { Chip, ChipRow, EmptyState, ErrorState, Field, IconButton, Loading, PageHeader, Screen, Skeleton, Text } from '@/components/primitives';
+import { pressStyle } from '@/components/primitives/press';
 import { radius, space, TOUCH } from '@/constants/theme';
 import { useInsights, usePeriod } from '@/hooks/use-insights';
 import { useMe } from '@/hooks/use-me';
@@ -92,7 +93,7 @@ export function ChatScreen() {
   );
 }
 
-/** Kualtico speaks first: hello, and what it can be asked. */
+/** The assistant speaks first: hello, and what it can be asked. */
 function Greeting() {
   const theme = useTheme();
   const { t } = useTranslation();
@@ -111,9 +112,9 @@ function Greeting() {
           key={question}
           role="button"
           onPress={() => sendMessage(question)}
-          style={({ pressed }) => [styles.question, { backgroundColor: pressed ? theme.accentTint : theme.mint }]}
+          style={(state) => [styles.question, { backgroundColor: theme.aiTint }, pressStyle(state)]}
         >
-          <Text weight="medium" tone="accent">
+          <Text weight="semibold">
             {question}
           </Text>
         </Pressable>
@@ -169,9 +170,9 @@ function Composer({ onSend }: { onSend: () => void }) {
           />
         </View>
         {isAnswering ? (
-          <IconButton filled icon="stop" label={t('chat.stop')} onPress={cancelStream} />
+          <IconButton fill="accentFill" icon="stop" label={t('chat.stop')} onPress={cancelStream} />
         ) : (
-          <IconButton filled icon="arrowUp" label={t('chat.send')} disabled={!draft.trim()} onPress={sendDraft} />
+          <IconButton fill="accentFill" icon="arrowUp" label={t('chat.send')} disabled={!draft.trim()} onPress={sendDraft} />
         )}
       </View>
     </View>

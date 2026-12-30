@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import { Icon } from '@/components/icons';
 import { Badge, RowLine, Text } from '@/components/primitives';
+import { pressStyle } from '@/components/primitives/press';
 import { radius, space, TOUCH } from '@/constants/theme';
 import { useDayLabel } from '@/hooks/use-day-label';
 import { useWalletSettings } from '@/hooks/use-me';
@@ -47,7 +48,7 @@ export function TableHeadings({ sort, onSort }: { sort: TransactionSort; onSort:
 }
 
 const Heading = ({ children }: { children: ReactNode }) => (
-  <Text size="label" weight="medium" tone="dim">
+  <Text size="label" weight="semibold" tone="dim">
     {children}
   </Text>
 );
@@ -66,10 +67,10 @@ function SortHeading({ by, label, sort, onSort }: SortHeadingProps) {
   return (
     <View role="columnheader" {...{ 'aria-sort': isDown ? 'descending' : isUp ? 'ascending' : 'none' }} style={COLUMNS[by]}>
       <Pressable role="button" onPress={() => onSort(isDown ? by : `-${by}`)} style={styles.sort}>
-        <Text size="label" weight={isDown || isUp ? 'semibold' : 'medium'} tone={isDown || isUp ? 'accent' : 'dim'}>
+        <Text size="label" weight={isDown || isUp ? 'bold' : 'semibold'} tone={isDown || isUp ? 'ink' : 'dim'}>
           {label}
         </Text>
-        {(isDown || isUp) && <Icon name={isDown ? 'down' : 'up'} size={16} tone="accent" />}
+        {(isDown || isUp) && <Icon name={isDown ? 'down' : 'up'} size={16} />}
       </Pressable>
     </View>
   );
@@ -97,14 +98,14 @@ export const TableRow = memo(function TableRow({ transaction: tx, paidWith, divi
       role="row"
       tabIndex={-1}
       onPress={open}
-      style={(state) => [styles.row, (state.pressed || (state as { hovered?: boolean }).hovered) && { backgroundColor: theme.field }]}
+      style={(state) => [styles.row, pressStyle(state, theme.card)]}
     >
       {divided && <RowLine hasStart inset={space.lg} />}
       <View role="cell" style={[COLUMNS.name, styles.name]}>
         <CategoryBadge category={tx.category} />
         <View style={styles.nameText}>
           <Pressable role="button" onPress={open} style={styles.open}>
-            <Text weight="medium" numberOfLines={2} style={styles.wrap}>
+            <Text weight="semibold" numberOfLines={2} style={styles.wrap}>
               {tx.merchant}
             </Text>
           </Pressable>
@@ -128,7 +129,7 @@ export const TableRow = memo(function TableRow({ transaction: tx, paidWith, divi
         </Text>
       </View>
       <View role="cell" style={COLUMNS.amount}>
-        <Text weight="semibold" figures tone={tx.amount > 0 && !isPayment ? 'pos' : 'ink'} style={styles.amount}>
+        <Text weight="bold" figures tone={tx.amount > 0 && !isPayment ? 'pos' : 'ink'} style={styles.amount}>
           {money(tx.amount, { currency: tx.currency, sign: true })}
         </Text>
       </View>

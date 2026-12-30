@@ -4,6 +4,7 @@ import { Link, type Href } from 'expo-router';
 import { CARD_PADDING, space } from '@/constants/theme';
 import { Icon } from '@/components/icons';
 import { useTheme } from '@/lib/theme';
+import { pressStyle } from './press';
 import { Text } from './Text';
 
 interface ListRowProps {
@@ -29,8 +30,11 @@ interface ListRowProps {
   divided?: boolean;
 }
 
+/** A card cuts what is out of it, so the ring of a row is drawn inside. */
+export const INSIDE = { dataSet: { inside: '' } } as object;
+
 /** Width of a category tile, which everything at the start of a row shares. */
-const START = 40;
+const START = 44;
 
 /** The line above a row. It starts where the text does. */
 export function RowLine({ hasStart, inset = CARD_PADDING }: { hasStart: boolean; /** The padding of its row. */ inset?: number }) {
@@ -47,7 +51,7 @@ export function ListRow({ title, detail, start, mark, end, value, isChosen, href
       {start && <View style={styles.start}>{start}</View>}
       {mark}
       <View style={[styles.text, !!value && styles.shortText, !!mark && styles.longText]}>
-        <Text size="body" weight="medium" tone={tone} style={styles.wrap}>
+        <Text size="body" weight="semibold" tone={tone} style={styles.wrap}>
           {title}
         </Text>
         {typeof detail === 'string' ? (
@@ -62,11 +66,11 @@ export function ListRow({ title, detail, start, mark, end, value, isChosen, href
         <View style={styles.end}>
           {end}
           {value && (
-            <Text size="label" weight={isChosen ? 'medium' : 'regular'} tone={isChosen ? 'accent' : 'dim'} style={[styles.wrap, styles.value]}>
+            <Text size="label" weight={isChosen ? 'semibold' : 'medium'} tone={isChosen ? 'ink' : 'dim'} style={[styles.wrap, styles.value]}>
               {value}
             </Text>
           )}
-          {selected && <Icon name="check" tone="accent" />}
+          {selected && <Icon name="check" tone="accentFill" />}
           {(href || (value && onPress)) && <Icon name="next" size={18} tone="dim" />}
         </View>
       )}
@@ -76,7 +80,7 @@ export function ListRow({ title, detail, start, mark, end, value, isChosen, href
     // The style belongs to the link: an array on the child breaks when `asChild` merges it.
     return (
       <Link href={href} push asChild style={styles.row}>
-        <Pressable>{content}</Pressable>
+        <Pressable {...INSIDE}>{content}</Pressable>
       </Link>
     );
   }
@@ -85,8 +89,9 @@ export function ListRow({ title, detail, start, mark, end, value, isChosen, href
     <Pressable
       role="button"
       aria-pressed={selected}
+      {...INSIDE}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && { backgroundColor: theme.field }]}
+      style={(state) => [styles.row, pressStyle(state, theme.field)]}
     >
       {content}
     </Pressable>
@@ -102,7 +107,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     columnGap: space.md,
     rowGap: space.xs,
-    minHeight: 60,
+    minHeight: 62,
     paddingHorizontal: CARD_PADDING,
     paddingVertical: space.md,
   },

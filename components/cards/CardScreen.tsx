@@ -1,11 +1,11 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ComponentType } from 'react';
 import { StyleSheet, View, type ScrollView } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { LimitUse } from '@/components/LimitUse';
-import { Button, Card, EmptyState, ErrorState, Figure, Loading, Notice, Screen, Skeleton, Stat, Text } from '@/components/primitives';
+import { Button, Card, EmptyState, ErrorState, Figure, Loading, Notice, Screen, Skeleton, SkeletonRows, Stat, Text } from '@/components/primitives';
 import { WhenNear } from '@/components/WhenNear';
 import { TransactionRow } from '@/components/transactions/TransactionRow';
-import { space } from '@/constants/theme';
+import { radius, space } from '@/constants/theme';
 import { useCardsProjection, useCreditCards, useDeleteCreditCard } from '@/hooks/use-credit-cards';
 import { useDayLabel } from '@/hooks/use-day-label';
 import { useMoney } from '@/hooks/use-money';
@@ -21,16 +21,23 @@ import { useTranslation } from '@/lib/i18n';
 import { dayIn } from '@/lib/period';
 import { DEFAULT_TRANSACTION_FILTERS, toTransactionQuery } from '@/lib/transaction-filters';
 import type { CreditCard } from '@/types';
-import { CardFormSheet, type CardFormTarget } from './CardFormSheet';
-import { CardVisual } from './CardVisual';
-import { IfUnpaidCard } from './IfUnpaidCard';
+import { CardForm } from './CardForm';
+import type { CardFormTarget } from './CardFormSheet';
+import { CardVisual, CardVisualSkeleton } from './CardVisual';
+import { IfUnpaid, IfUnpaidSkeleton } from './IfUnpaid';
+import { CardInterest, InterestFiguresSkeleton } from './interest';
 import { LoansCard } from './LoansCard';
-import { PaymentPlanner } from './PaymentPlanner';
+import type { PaymentPlannerProps } from './PaymentPlanner';
 
 const RECENT = 5;
 
+interface CardScreenProps {
+  /** Given by the page, as its code is with that of the sheets: one of them shows it too. */
+  Planner: ComponentType<PaymentPlannerProps>;
+}
+
 /** One card: the card itself, the decision about paying, and what explains it after. */
-export function CardScreen() {
+export function CardScreen({ Planner }: CardScreenProps) {
   const { t } = useTranslation();
   // Compare, in Cards, leads to what happens without paying.
   const { id, compare } = useLocalSearchParams<{ id: string; compare?: string }>();
@@ -40,10 +47,10 @@ export function CardScreen() {
   const title = card ? `${card.name} · ${card.lastFour}` : t('nav.card');
 
   return (
-    <Screen title={title} parent="/cards" scrollRef={scroll}>
+    <Screen title={title} parent="/cards" scrollRef={scroll} readOnly={query.isPending}>
       {card ? (
         // Another card is another page: no choice or message carries over.
-        <CardPage key={card.id} card={card} onCompare={compare ? (y) => scroll.current?.scrollTo({ y, animated: false }) : undefined} />
+        <CardPage key={card.id} card={card} Planner={Planner} onCompare={compare ? (y) => scroll.current?.scrollTo({ y, animated: false }) : undefined} />
       ) : query.data ? (
         <EmptyState
           title={t('cards.goneTitle')}
@@ -60,13 +67,13 @@ export function CardScreen() {
   );
 }
 
-interface CardPageProps {
+interface CardPageProps extends CardScreenProps {
   card: CreditCard;
   /** Moves the page to the comparison, which is at `y`. */
   onCompare?: (y: number) => void;
 }
 
-function CardPage({ card, onCompare }: CardPageProps) {
+function CardPage({ card, Planner, onCompare }: CardPageProps) {
   const { t } = useTranslation();
   const canEdit = useWalletContext().activeWallet?.role === 'owner';
   const remove = useDeleteCreditCard();
@@ -76,7 +83,8 @@ function CardPage({ card, onCompare }: CardPageProps) {
     <>
       <CardVisual card={card} />
       <AmountDue card={card} onUpdate={canEdit ? () => setForm({ mode: 'balance', card }) : undefined} />
-      <PaymentPlanner card={card} canRecord={canEdit} />
+      <CardInterest card={card} />
+      <Planner card={card} canRecord={canEdit} />
       <Owed card={card} />
       <Comparison card={card} onPlace={onCompare} />
       <LoansCard card={card} canEdit={canEdit} />
@@ -102,7 +110,7 @@ function CardPage({ card, onCompare }: CardPageProps) {
               </Text>
             )}
           </Card>
-          <CardFormSheet target={form} onClose={() => setForm(null)} onSaved={() => setForm(null)} />
+          <CardForm target={form} onClose={() => setForm(null)} onSaved={() => setForm(null)} />
         </>
       )}
     </>
@@ -116,18 +124,18 @@ function AmountDue({ card, onUpdate }: { card: CreditCard; onUpdate?: () => void
   const dayLabel = useDayLabel();
   const today = useToday();
   const { timezone } = useWalletSettings();
-  const { statement, expectedCharges, overLimit } = card.status;
+  const { statement, overLimit } = card.status;
   const isDue = statement.remaining.total > 0;
 
   return (
-    <Card mint>
+    <Card kind="main">
       {statement.isOverdue && (
         <Notice kind="bad" title={t('cards.overdue')}>
           {t('cards.overdueBody', { amount: money(statement.remainingMinimum) })}
         </Notice>
       )}
       <View>
-        <Text size="label" weight="medium" tone="dim" heading={2}>
+        <Text size="label" weight="semibold" tone="dim" heading={2}>
           {!isDue
             ? t('cards.nothingDue')
             : statement.isOverdue
@@ -138,12 +146,9 @@ function AmountDue({ card, onUpdate }: { card: CreditCard; onUpdate?: () => void
           <>
             <Figure>{money(statement.remaining.total)}</Figure>
             {statement.isOverdue && (
-              <Text weight="semibold">
+              <Text weight="bold">
                 {t(statement.dueDate < today ? 'cards.wasDue' : 'cards.payBy', { date: dayLabel(statement.dueDate) })}
               </Text>
-            )}
-            {expectedCharges.interest > 0 && (
-              <Text>{t('cards.interestIfUnpaid', { amount: money(expectedCharges.interest) })}</Text>
             )}
           </>
         ) : (
@@ -221,10 +226,10 @@ function Comparison({ card, onPlace }: { card: CreditCard; onPlace?: (y: number)
     >
       {/* On the way to it there is nothing to wait for. */}
       {onPlace ? (
-        <IfUnpaidCard card={card} />
+        <IfUnpaid card={card} />
       ) : (
-        <WhenNear>
-          <IfUnpaidCard card={card} />
+        <WhenNear place={<IfUnpaidSkeleton name={card.name} />}>
+          <IfUnpaid card={card} />
         </WhenNear>
       )}
     </View>
@@ -237,7 +242,7 @@ function Fact({ label, value }: { label: string; value: string }) {
       <Text size="label" tone="dim" style={styles.factLabel}>
         {label}
       </Text>
-      <Text size="label" weight="medium" figures>
+      <Text size="label" weight="semibold" figures>
         {value}
       </Text>
     </View>
@@ -270,8 +275,7 @@ function CardTransactions({ card }: { card: CreditCard }) {
         </Notice>
       ) : query.isPending ? (
         <Loading>
-          <Skeleton height={44} />
-          <Skeleton height={44} />
+          <SkeletonRows count={RECENT} />
         </Loading>
       ) : (
         <Text tone="dim">{t('cards.noTransactions')}</Text>
@@ -283,15 +287,20 @@ function CardTransactions({ card }: { card: CreditCard }) {
 function CardSkeleton() {
   return (
     <Loading>
-      <Card>
-        <Skeleton width="30%" />
-        <Skeleton width="65%" height={36} />
-        <Skeleton width="45%" />
+      <CardVisualSkeleton />
+      <Card kind="main">
+        <View>
+          <Skeleton width="45%" text="label" />
+          <Skeleton width="75%" text="hero" />
+        </View>
+        <Skeleton width={170} height={44} round={radius.control} />
       </Card>
+      <InterestFiguresSkeleton apart />
       <Card>
-        <Skeleton height={48} />
-        <Skeleton height={48} />
-        <Skeleton height={48} />
+        <Skeleton width="55%" text="title" />
+        {[0, 1, 2].map((key) => (
+          <Skeleton key={key} height={48} round={radius.control} />
+        ))}
       </Card>
     </Loading>
   );

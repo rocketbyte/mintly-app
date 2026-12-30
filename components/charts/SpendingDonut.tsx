@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Tile } from '@/components/CategoryBadge';
+import { BESIDE, donutSize, isTight } from '@/components/home/skeletons';
 import { Button, Text } from '@/components/primitives';
+import { pressStyle } from '@/components/primitives/press';
 import { categoryColor, resolveCategory } from '@/constants/categories';
 import { radius, space, TOUCH } from '@/constants/theme';
 import { useMoney } from '@/hooks/use-money';
@@ -9,7 +11,7 @@ import { useCategoryLabel, useTranslation } from '@/lib/i18n';
 import { percentText, spendingSlices, type Slice } from '@/lib/spending-slices';
 import { useTheme } from '@/lib/theme';
 import type { InsightsSummary } from '@/types';
-import { Donut, DONUT_HOLE } from './Donut';
+import { Donut, holeOf } from './Donut';
 
 interface SpendingDonutProps {
   summary: InsightsSummary;
@@ -19,10 +21,6 @@ interface SpendingDonutProps {
   detail?: (slice: Slice) => string | null;
 }
 
-/** The narrowest screen with room for the legend beside the ring. */
-const BESIDE = 390;
-/** From here on the legend beside the ring has the usual text size. */
-const ROOMY = 410;
 /** An amount longer than this is shortened in the middle of the ring; the legend has it whole. */
 const MAX_CHARACTERS = 10;
 
@@ -52,18 +50,20 @@ export function SpendingDonut({ summary, onOpen, detail }: SpendingDonutProps) {
   const toggle = (key: string) => setPicked(selected?.key === key ? null : key);
   const isStacked = width < BESIDE || textScale(fontScale) > 1.3;
 
-  const legendSize = !isStacked && width < ROOMY ? 'caption' : 'label';
+  const legendSize = !isStacked && isTight(width) ? 'caption' : 'label';
+  const size = donutSize(width);
+  const hole = holeOf(size);
 
   const amount = selected?.amount ?? total;
   const whole = money(amount, { whole: true });
 
   return (
     <View style={[styles.chart, !isStacked && styles.beside]}>
-      <Donut parts={slices.map((slice) => ({ key: slice.key, amount: slice.amount, color: colorOf(slice) }))} selected={selected?.key ?? null} onSelect={toggle}>
-        <Text allowFontScaling={false} numberOfLines={2} tone="dim" style={styles.caption}>
+      <Donut size={size} parts={slices.map((slice) => ({ key: slice.key, amount: slice.amount, color: colorOf(slice) }))} selected={selected?.key ?? null} onSelect={toggle}>
+        <Text allowFontScaling={false} numberOfLines={2} tone="dim" style={[styles.caption, { maxWidth: hole - space.lg }]}>
           {selected ? nameOf(selected) : t('dashboard.total')}
         </Text>
-        <Text allowFontScaling={false} numberOfLines={1} weight="bold" figures style={styles.amount}>
+        <Text allowFontScaling={false} numberOfLines={1} weight="bold" figures style={[styles.amount, { maxWidth: hole }, isTight(width) && styles.small]}>
           {whole.length > MAX_CHARACTERS ? money(amount, { short: true }) : whole}
         </Text>
         {selected && (
@@ -84,11 +84,11 @@ export function SpendingDonut({ summary, onOpen, detail }: SpendingDonutProps) {
                 // The amount is read also where only the percent is seen; a detail already has it.
                 aria-label={more ? undefined : `${nameOf(slice)} ${percentText(slice.percent)}, ${money(slice.amount)}`}
                 onPress={() => toggle(slice.key)}
-                style={({ pressed }) => [styles.row, (isOn || pressed) && { backgroundColor: theme.field }]}
+                style={(state) => [styles.row, isOn && { backgroundColor: theme.field }, pressStyle(state, theme.field)]}
               >
-                <Tile icon={slice.key === 'rest' ? 'other' : resolveCategory(slice.key).icon} color={colorOf(slice)} size={28} />
+                <Tile icon={slice.key === 'rest' ? 'other' : resolveCategory(slice.key).icon} color={colorOf(slice)} size={30} />
                 <View style={styles.name}>
-                  <Text size={legendSize} weight="medium">
+                  <Text size={legendSize} weight="semibold">
                     {/* The space keeps it apart from the percent when both are read as one text. */}
                     {`${nameOf(slice)} `}
                   </Text>
@@ -98,11 +98,11 @@ export function SpendingDonut({ summary, onOpen, detail }: SpendingDonutProps) {
                     </Text>
                   )}
                 </View>
-                <Text size={legendSize} weight="semibold" figures>
+                <Text size={legendSize} weight="bold" figures>
                   {percentText(slice.percent)}
                 </Text>
               </Pressable>
-              {isOn && <Button kind="quiet" label={t('analysis.seeTransactions')} onPress={() => onOpen(slice.categories)} style={styles.open} />}
+              {isOn && <Button kind="quiet" leads label={t('analysis.seeTransactions')} onPress={() => onOpen(slice.categories)} style={styles.open} />}
             </View>
           );
         })}
@@ -126,8 +126,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.tile,
   },
   name: { flex: 1, minWidth: 0 },
-  open: { marginLeft: 28 },
+  open: { marginLeft: 30 },
   // A picture of one size, so its words keep theirs.
-  caption: { fontSize: 12, lineHeight: 15, maxWidth: DONUT_HOLE - space.lg, textAlign: 'center' },
-  amount: { fontSize: 16, lineHeight: 22, maxWidth: DONUT_HOLE },
+  caption: { fontSize: 12, lineHeight: 15, textAlign: 'center' },
+  amount: { fontSize: 16, lineHeight: 22 },
+  small: { fontSize: 14, lineHeight: 20 },
 });

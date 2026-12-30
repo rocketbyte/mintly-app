@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ConnectGmail } from '@/components/ConnectGmail';
 import { Icon } from '@/components/icons';
-import { Button, Card, IconButton, ListRow, Loading, Notice, Sheet, Skeleton, Text } from '@/components/primitives';
+import { Button, Card, IconButton, ListRow, Loading, Notice, Sheet, Skeleton, SkeletonRows, Text } from '@/components/primitives';
 import { ChoiceRow } from '@/components/primitives/Choice';
-import { CARD_PADDING, space } from '@/constants/theme';
+import { CARD_PADDING } from '@/constants/theme';
+import { useAgentKeys } from '@/hooks/use-agent-keys';
 import { useDisconnectGmail } from '@/hooks/use-connect-gmail';
 import { isGmailBroken, useGmailStatus } from '@/hooks/use-gmail-status';
 import { useUnreadAlerts } from '@/hooks/use-insights';
@@ -13,7 +14,7 @@ import { useMe, useWalletSettings } from '@/hooks/use-me';
 import { useRemoveSender, useSenders } from '@/hooks/use-senders';
 import { useUpdateTheme } from '@/hooks/use-theme';
 import { useWalletContext } from '@/hooks/use-wallets';
-import { errorMessage } from '@/lib/api-error';
+import { errorMessage, isNotOffered } from '@/lib/api-error';
 import { confirmDestructive } from '@/lib/confirm';
 import { LANGUAGE_LABELS, SUPPORTED_LANGUAGES, useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
@@ -39,10 +40,10 @@ export function AccountSection() {
   const signOut = useAppStore((s) => s.signOut);
   return (
     <Card title={t('settings.account')} flush>
-      <ListRow title={t('settings.signedInAs')} start={<Icon name="person" tone="accent" />} value={me?.email} />
+      <ListRow title={t('settings.signedInAs')} start={<Icon name="person" tone="dim" />} value={me?.email} end={!me && <Skeleton width={110} text="label" />} />
       <ListRow
         title={t('nav.signOut')}
-        start={<Icon name="signOut" tone="accent" />}
+        start={<Icon name="signOut" tone="dim" />}
         onPress={() => askToSignOut(t, signOut)}
         divided
       />
@@ -56,8 +57,8 @@ export function WalletSection() {
   const { currency, timezone } = useWalletSettings();
   return (
     <Card title={t('settings.wallet')} flush>
-      <ListRow title={t('settings.currency')} start={<Icon name="currency" tone="accent" />} value={currency} />
-      <ListRow title={t('settings.timezone')} start={<Icon name="clock" tone="accent" />} value={timezone.replace(/_/g, ' ')} divided />
+      <ListRow title={t('settings.currency')} start={<Icon name="currency" tone="dim" />} value={currency} />
+      <ListRow title={t('settings.timezone')} start={<Icon name="clock" tone="dim" />} value={timezone.replace(/_/g, ' ')} divided />
     </Card>
   );
 }
@@ -66,8 +67,9 @@ export function WalletSection() {
 export function EmailSection() {
   const { t } = useTranslation();
   const { isReadOnly } = useWalletContext();
-  const gmail = useGmailStatus().data;
-  const senders = useSenders().data;
+  const gmailQuery = useGmailStatus();
+  const gmail = gmailQuery.data;
+  const { data: senders, isError: sendersFailed } = useSenders();
   const [open, setOpen] = useState<'email' | 'banks' | null>(null);
   const close = () => setOpen(null);
   return (
@@ -75,21 +77,23 @@ export function EmailSection() {
       {!isReadOnly && (
         <ListRow
           title={t('settings.email')}
-          start={<Icon name="mail" tone="accent" />}
+          start={<Icon name="mail" tone="dim" />}
           value={
             gmail === undefined
-              ? '…'
+              ? undefined
               : gmail?.isActive
                 ? gmail.email
                 : t(isGmailBroken(gmail) ? 'settings.notReading' : 'settings.notLinked')
           }
+          end={gmail === undefined && !gmailQuery.isError && <Skeleton width={110} text="label" />}
           onPress={() => setOpen('email')}
         />
       )}
       <ListRow
         title={t('senders.title')}
-        start={<Icon name="bank" tone="accent" />}
-        value={senders ? String(senders.length) : '…'}
+        start={<Icon name="bank" tone="dim" />}
+        value={senders && String(senders.length)}
+        end={!senders && !sendersFailed && <Skeleton width={24} text="label" />}
         onPress={() => setOpen('banks')}
         divided={!isReadOnly}
       />
@@ -110,7 +114,7 @@ export function AlertsSection() {
     <Card title={t('nav.alerts')} flush>
       <ListRow
         title={t('settings.seeAlerts')}
-        start={<Icon name="bell" tone="accent" />}
+        start={<Icon name="bell" tone="dim" />}
         value={unread > 0 ? t('nav.unread', { count: unread }) : undefined}
         href="/alerts"
       />
@@ -131,13 +135,13 @@ export function LookSection() {
     <Card title={t('settings.look')} flush>
       <ListRow
         title={t('settings.appearance')}
-        start={<Icon name={theme.dark ? 'moon' : 'sun'} tone="accent" />}
+        start={<Icon name={theme.dark ? 'moon' : 'sun'} tone="dim" />}
         value={t(`settings.${current}`)}
         onPress={() => setOpen('theme')}
       />
       <ListRow
         title={t('settings.language')}
-        start={<Icon name="language" tone="accent" />}
+        start={<Icon name="language" tone="dim" />}
         value={LANGUAGE_LABELS[language].nativeLabel}
         onPress={() => setOpen('language')}
         divided
@@ -185,6 +189,18 @@ export function LookSection() {
   );
 }
 
+/** Left out until the server says that it has it. */
+export function AgentsSection() {
+  const { t } = useTranslation();
+  const { data: keys, error } = useAgentKeys();
+  if (!keys && (!error || isNotOffered(error))) return null;
+  return (
+    <Card title={t('agents.section')} flush>
+      <ListRow title={t('nav.agents')} start={<Icon name="key" tone="dim" />} value={keys && String(keys.length)} href="/settings/agents" />
+    </Card>
+  );
+}
+
 /** The introduction also links an email account, which members have no part in. */
 export function HelpSection() {
   const { t } = useTranslation();
@@ -192,7 +208,7 @@ export function HelpSection() {
   if (isReadOnly) return null;
   return (
     <Card title={t('settings.help')} flush>
-      <ListRow title={t('settings.introduction')} start={<Icon name="info" tone="accent" />} href="/onboarding" />
+      <ListRow title={t('settings.introduction')} start={<Icon name="info" tone="dim" />} href="/onboarding" />
     </Card>
   );
 }
@@ -220,7 +236,7 @@ function LinkedEmail() {
             <Text size="label" tone="dim">
               {t('settings.connectedEmail')}
             </Text>
-            <Text weight="medium">{gmail.email}</Text>
+            <Text weight="semibold">{gmail.email}</Text>
           </View>
           <Text size="label" tone="dim">
             {t('settings.emailHelp')}
@@ -268,12 +284,12 @@ function Senders() {
         </>
       ) : !list ? (
         <Loading>
-          <Skeleton height={48} />
+          <SkeletonRows count={2} />
         </Loading>
       ) : list.length === 0 ? (
         <Notice kind="warning">{t('senders.emptyWarning')}</Notice>
       ) : (
-        <View style={{ marginHorizontal: -space.lg }}>
+        <View style={{ marginHorizontal: -CARD_PADDING }}>
           {list.map(({ id, value, kind }, index) => (
             <ListRow
               key={id}

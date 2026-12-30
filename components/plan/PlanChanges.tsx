@@ -90,7 +90,7 @@ export function SharedOut({ form }: { form: BudgetForm }) {
   if (save.isError) {
     return (
       <View role="alert">
-        <Text size="label" weight="semibold">
+        <Text size="label" weight="bold">
           {t('plan.saveError')}
         </Text>
         <Text size="label" tone="dim">
@@ -108,7 +108,7 @@ export function SharedOut({ form }: { form: BudgetForm }) {
           ? t('plan.free', { amount: money(free) })
           : t('plan.nothingFree');
   return (
-    <Text size="label" weight="semibold" tone={problem ? 'neg' : 'ink'} role="status">
+    <Text size="label" weight="bold" tone={problem ? 'neg' : 'ink'} role="status">
       {text}
     </Text>
   );
@@ -134,6 +134,7 @@ function LeaveQuestion() {
 
   return (
     <Sheet
+      isQuestion
       visible={isAsking}
       onClose={() => setAsking(false)}
       title={t('plan.leaveTitle')}
@@ -145,6 +146,7 @@ function LeaveQuestion() {
             <Button label={t(save.isError ? 'common.retry' : 'common.save')} busy={save.isPending} onPress={submit} />
           )}
           <Button kind="secondary" label={t('plan.discard')} disabled={save.isPending} onPress={discard} />
+          <Button kind="quiet" label={t('common.close')} onPress={() => setAsking(false)} />
         </>
       }
     >

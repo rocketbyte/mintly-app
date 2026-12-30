@@ -3,8 +3,10 @@ import { Link, usePathname } from 'expo-router';
 import { Icon, Logo } from '@/components/icons';
 import { Text } from '@/components/primitives';
 import { WalletSwitcher } from '@/components/WalletSwitcher';
+import { APP_NAME } from '@/constants/brand';
 import { radius, space } from '@/constants/theme';
 import { useUnreadAlerts } from '@/hooks/use-insights';
+import { usePreparePlace } from '@/hooks/use-prepare-place';
 import { useTheme } from '@/lib/theme';
 import { useTranslation } from '@/lib/i18n';
 import { isIn, OTHER_PLACES, PLACES, type Destination } from './destinations';
@@ -18,16 +20,16 @@ export function Sidebar() {
     <View
       role="navigation"
       aria-label={t('nav.main')}
-      style={[styles.sidebar, { backgroundColor: theme.bg, borderRightColor: theme.hair }]}
+      style={[styles.sidebar, { backgroundColor: theme.bg }]}
     >
       <View style={styles.brand}>
-        <Logo />
+        <Logo size={36} />
         <Text size="title" weight="bold">
-          Kualtico
+          {APP_NAME}
         </Text>
       </View>
       <View style={styles.wallet}>
-        <WalletSwitcher />
+        <WalletSwitcher inMenu />
       </View>
       <View style={styles.main}>
         {PLACES.map((entry) => (
@@ -48,26 +50,29 @@ function NavLink({ entry, count = 0 }: { entry: Destination; count?: number }) {
   const pathname = usePathname();
   const isHere = pathname === entry.paths[0];
   const isOn = isIn(entry, pathname);
+  const prepare = usePreparePlace();
   return (
     <Link
       href={entry.href}
       push
       asChild
-      style={[styles.item, { backgroundColor: isOn ? theme.accentTint : 'transparent' }]}
+      style={[styles.item, isOn && { backgroundColor: theme.dark ? theme.sel : theme.card, boxShadow: theme.shadow }]}
     >
       <Pressable
         aria-current={isHere ? 'page' : isOn ? 'true' : undefined}
+        onHoverIn={() => prepare(entry)}
+        onPressIn={() => prepare(entry)}
         onPress={(event) => {
           if (isHere) event.preventDefault();
         }}
       >
-        <Icon name={entry.icon} tone={isOn ? 'accent' : 'dim'} soft={isOn} />
-        <Text size="label" weight={isOn ? 'semibold' : 'medium'} tone={isOn ? 'accent' : 'ink'} style={styles.label}>
+        <Icon name={entry.icon} tone={isOn ? 'accentFill' : 'dim'} soft={isOn} />
+        <Text size="label" weight={isOn ? 'bold' : 'semibold'} tone={isOn ? 'ink' : 'dim'} style={styles.label}>
           {t(entry.label)}
         </Text>
         {count > 0 && (
-          <View role="img" aria-label={t('nav.unread', { count })} style={[styles.count, { backgroundColor: theme.dangerFill }]}>
-            <Text size="caption" weight="bold" tone="onDanger">
+          <View role="img" aria-label={t('nav.unread', { count })} style={[styles.count, { backgroundColor: theme.sel }]}>
+            <Text size="caption" weight="bold" figures>
               {count}
             </Text>
           </View>
@@ -78,18 +83,18 @@ function NavLink({ entry, count = 0 }: { entry: Destination; count?: number }) {
 }
 
 const styles = StyleSheet.create({
-  sidebar: { width: 232, padding: space.md, gap: 2, borderRightWidth: 1 },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.sm },
-  wallet: { paddingHorizontal: space.sm, paddingBottom: space.sm },
-  main: { flex: 1, gap: 2 },
+  sidebar: { width: 244, paddingLeft: space.md, paddingVertical: space.lg, gap: space.xs },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.sm },
+  wallet: { paddingVertical: space.sm },
+  main: { flex: 1, gap: space.xs },
   item: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
-    minHeight: 44,
+    minHeight: 46,
     paddingHorizontal: space.md,
     borderRadius: radius.control,
   },
   label: { flex: 1 },
-  count: { minWidth: 20, paddingHorizontal: space.xs, borderRadius: radius.full, alignItems: 'center' },
+  count: { minWidth: 24, paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.full, alignItems: 'center' },
 });

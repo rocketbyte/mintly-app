@@ -32,7 +32,7 @@ export function Field({ label, hideLabel, help, error, icon, prefix, end, isMain
   return (
     <View style={styles.field}>
       {!hideLabel && (
-        <Text size="label" weight="medium" tone="dim">
+        <Text size="label" weight="semibold" tone="dim">
           {label}
         </Text>
       )}
@@ -40,7 +40,7 @@ export function Field({ label, hideLabel, help, error, icon, prefix, end, isMain
         style={[
           styles.box,
           multiline && styles.tall,
-          { backgroundColor: theme.field, borderColor: error ? theme.neg : isFocused ? theme.accent : hideLabel ? theme.field : theme.edge },
+          { backgroundColor: hideLabel ? theme.card : theme.field, borderColor: error ? theme.neg : isFocused ? theme.ink : hideLabel ? theme.card : theme.edge },
           (isFocused || !!error) && styles.strong,
         ]}
       >
@@ -123,20 +123,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.sm,
-    minHeight: 48,
-    paddingHorizontal: space.md,
+    minHeight: 50,
+    paddingHorizontal: 14,
     borderRadius: radius.control,
     borderWidth: 1,
   },
   tall: { alignItems: 'flex-start', paddingVertical: space.sm },
   // The same space inside, so that nothing moves when the edge gets thicker.
-  strong: { borderWidth: 2, paddingHorizontal: space.md - 1 },
+  strong: { borderWidth: 2, paddingHorizontal: 13 },
   input: {
     ...textSize.body,
     flex: 1,
     minWidth: 0,
     minHeight: 44,
-    fontFamily: font.regular,
+    fontFamily: font.semibold,
     fontVariant: ['tabular-nums'],
     // The box around it shows the focus.
     ...({ outlineStyle: 'none' } as object),

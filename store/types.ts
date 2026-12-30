@@ -51,6 +51,13 @@ export type TransactionSheet =
   | { mode: 'add'; kind?: 'expense' | 'income'; draft?: TransactionDraft; proposal?: { messageId: string; proposalId: string } }
   | { mode: 'view' | 'edit'; id: string };
 
+export interface Confirmation {
+  message: string;
+  confirmLabel: string;
+  cancelLabel: string;
+  onConfirm: () => void;
+}
+
 export type SpendingReading = 'all' | 'withoutCards' | 'withInterest';
 
 export interface UiSlice {
@@ -85,6 +92,9 @@ export interface UiSlice {
   transactionSheet: TransactionSheet | null;
   openTransactionSheet: (sheet: TransactionSheet) => void;
   closeTransactionSheet: () => void;
+  /** What is being asked before it is done; null when nothing is. */
+  confirmation: Confirmation | null;
+  setConfirmation: (confirmation: Confirmation | null) => void;
   /** The question of what to add is open. */
   isAdding: boolean;
   setAdding: (isAdding: boolean) => void;

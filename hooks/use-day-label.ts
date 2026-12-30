@@ -9,3 +9,9 @@ export function useDayLabel(): (day: Day) => string {
   const today = useToday();
   return useCallback((day: Day) => formatDay(day, language, today), [language, today]);
 }
+
+/** The same without the year, for days so near that it could only be one. */
+export function useNearDayLabel(): (day: Day) => string {
+  const { language } = useTranslation();
+  return useCallback((day: Day) => formatDay(day, language, day), [language]);
+}
