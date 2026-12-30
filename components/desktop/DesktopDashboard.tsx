@@ -1,10 +1,12 @@
-import { BalanceCard } from '@/components/home/BalanceCard';
-import { RecentCard, ToPayCard } from '@/components/home/blocks';
+import { Suspense } from 'react';
+import { BalanceCard, BalanceSkeleton } from '@/components/home/BalanceCard';
+import { ListSkeleton, RecentCard, ToPayCard } from '@/components/home/blocks';
 import { LinkGmailCard, OtherCurrenciesCard, Welcome, WhereCard } from '@/components/home/later';
-import { NoteCard, SuggestionsCard } from '@/components/home/mintly';
-import { SpentCard, type Loaded } from '@/components/home/SpentCard';
+import { NoteCard, SuggestionsCard } from '@/components/home/notes';
+import { WhereSkeleton } from '@/components/home/skeletons';
+import { SpentCard, SpentSkeleton, type Loaded } from '@/components/home/SpentCard';
 import { PeriodSelect } from '@/components/PeriodSelect';
-import { Columns, ErrorState, Loading, PageHeader, Screen, Skeleton } from '@/components/primitives';
+import { Columns, ErrorState, Loading, PageHeader, Screen } from '@/components/primitives';
 import { useDashboardData } from '@/hooks/use-dashboard-data';
 import { useMoney } from '@/hooks/use-money';
 import { useTranslation } from '@/lib/i18n';
@@ -32,8 +34,20 @@ export function DesktopDashboard() {
         <ErrorState title={t('home.loadError')} error={insights.error} onRetry={() => void insights.refetch()} />
       ) : (
         <Loading>
-          <Skeleton height={112} />
-          <Skeleton height={320} />
+          <Columns
+            wide={
+              <>
+                <SpentSkeleton />
+                <WhereSkeleton />
+              </>
+            }
+            narrow={
+              <>
+                <BalanceSkeleton />
+                <ListSkeleton rows={2} />
+              </>
+            }
+          />
         </Loading>
       )}
     </Screen>
@@ -66,12 +80,14 @@ function Blocks({ summary, figures }: Loaded) {
           <>
             <BalanceCard summary={summary} figures={figures} />
             <ToPayCard summary={summary} />
-            <NoteCard summary={summary} />
-            <SuggestionsCard />
+            <Suspense fallback={null}>
+              <NoteCard summary={summary} />
+              <SuggestionsCard />
+            </Suspense>
+            <RecentCard summary={summary} />
           </>
         }
       />
-      <RecentCard summary={summary} />
       <OtherCurrenciesCard summary={summary} />
       <LinkGmailCard />
     </>

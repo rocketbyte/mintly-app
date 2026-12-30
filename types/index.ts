@@ -10,3 +10,4 @@ export * from './wallet.types';
 export * from './credit-card.types';
 export * from './insights.types';
 export * from './tenant.types';
+export * from './agent-key.types';

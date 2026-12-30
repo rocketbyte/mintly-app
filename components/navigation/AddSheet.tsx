@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { router, usePathname } from 'expo-router';
 import { CardFormSheet } from '@/components/cards/CardFormSheet';
+import { MiniCard } from '@/components/cards/MiniCard';
 import { Tile } from '@/components/CategoryBadge';
 import { Icon, type IconName } from '@/components/icons';
-import { IconButton, ListRow, Loading, Sheet, Skeleton } from '@/components/primitives';
+import { IconButton, ListRow, Loading, Sheet, SkeletonRows } from '@/components/primitives';
 import { categoryColor } from '@/constants/categories';
-import { space } from '@/constants/theme';
+import { CARD_PADDING, space } from '@/constants/theme';
 import { useCreditCards } from '@/hooks/use-credit-cards';
 import { useCurrentBudget } from '@/hooks/useBudget';
 import { useTranslation, type TranslationKey } from '@/lib/i18n';
@@ -116,23 +117,23 @@ export function AddSheet() {
         start={isChoosingCard && <IconButton icon="back" label={t('common.back')} onPress={() => setChoosingCard(false)} />}
       >
         {/* The rows bring their own space at the sides. */}
-        <View style={{ marginHorizontal: -space.xl }}>
+        <View style={{ marginHorizontal: -CARD_PADDING }}>
           {isChoosingCard
             ? cards.map((card, index) => (
                 <ListRow
                   key={card.id}
                   title={card.name}
                   detail={`•••• ${card.lastFour}`}
-                  start={<Tile icon="card" color={categoryColor('transport', theme)} />}
+                  start={<MiniCard card={card} />}
                   divided={index > 0}
                   onPress={leaveFor(() => pay(card.id))}
                 />
               ))
             : choices.map(({ icon, color, title, detail, isOffered, go }, index) =>
                 isOffered === undefined ? (
-                  <View key={title} style={{ paddingHorizontal: space.xl, paddingVertical: space.sm }}>
+                  <View key={title} style={{ paddingHorizontal: CARD_PADDING, paddingVertical: space.sm }}>
                     <Loading>
-                      <Skeleton height={44} />
+                      <SkeletonRows count={1} />
                     </Loading>
                   </View>
                 ) : (
@@ -142,7 +143,7 @@ export function AddSheet() {
                       title={t(title)}
                       detail={t(detail)}
                       start={<Tile icon={icon} color={categoryColor(color, theme)} />}
-                      end={<Icon name="next" size={16} tone="dim" />}
+                      end={<Icon name="next" size={18} tone="dim" />}
                       divided={index > 0}
                       onPress={go}
                     />

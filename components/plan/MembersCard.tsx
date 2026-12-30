@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Button, Card, Field, IconButton, ListRow, Loading, Notice, Skeleton, Text } from '@/components/primitives';
+import { Button, Card, Field, IconButton, ListRow, Loading, Notice, SkeletonRows, Text } from '@/components/primitives';
 import { SwitchRow } from '@/components/primitives/Choice';
 import { CARD_PADDING, space } from '@/constants/theme';
 import { useTenant } from '@/hooks/use-me';
@@ -38,7 +38,7 @@ export function MembersCard() {
         </Notice>
       ) : !members.data ? (
         <Loading>
-          <Skeleton height={44} />
+          <SkeletonRows count={2} />
         </Loading>
       ) : (
         <View style={styles.list}>

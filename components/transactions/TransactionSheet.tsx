@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ErrorState, Loading, Sheet, Skeleton } from '@/components/primitives';
+import { ErrorState, Loading, Sheet, Skeleton, SkeletonRows } from '@/components/primitives';
 import { useTransaction } from '@/hooks/use-transactions';
 import { useTranslation } from '@/lib/i18n';
 import { useAppStore } from '@/store';
@@ -40,9 +40,8 @@ function Existing({ id, isEditing, visible, onClose }: ExistingProps) {
           <ErrorState title={t('transactions.oneError')} error={query.error} onRetry={() => void query.refetch()} />
         ) : (
           <Loading>
-            <Skeleton height={36} width="60%" />
-            <Skeleton />
-            <Skeleton />
+            <Skeleton width="60%" text="figure" />
+            <SkeletonRows />
           </Loading>
         )}
       </Sheet>

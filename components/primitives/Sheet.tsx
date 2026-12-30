@@ -4,16 +4,18 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
 import Animated, { runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { motion, radius, space } from '@/constants/theme';
+import { CARD_PADDING, motion, radius, space } from '@/constants/theme';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
+import { confirmDestructive } from '@/lib/confirm';
 import { enterSheet } from '@/lib/sheet-history';
-import { useTheme } from '@/lib/theme';
+import { ThemeProvider, useTheme } from '@/lib/theme';
 import { useTranslation } from '@/lib/i18n';
 import { IconButton } from './Button';
 import { Text } from './Text';
 
 const isWeb = Platform.OS === 'web';
 const OFFSCREEN = 900;
+const PANEL_WIDTH = 440;
 /** Past this distance, or this speed, letting go of the handle closes the sheet. */
 const DISMISS_DISTANCE = 110;
 const DISMISS_VELOCITY = 800;
@@ -27,8 +29,12 @@ interface SheetProps {
   footer?: ReactNode;
   /** Before the title: the way back to an earlier question of the same sheet. */
   start?: ReactNode;
-  /** On desktop it is a menu under this control instead of a dialog. */
+  /** On desktop it is a menu under this control instead of a panel at the side. */
   anchor?: RefObject<View | null>;
+  /** A question in the middle of the screen, answered with the buttons of its footer. */
+  isQuestion?: boolean;
+  /** Something was typed and not saved: closing it asks first. */
+  isUnsaved?: boolean;
 }
 
 const MENU_WIDTH = 360;
@@ -54,76 +60,129 @@ function useMenuPlace(anchor: SheetProps['anchor'], isOpen: boolean): ViewStyle 
   return place;
 }
 
+/** The open sheets, and how to tell each that another one covers it. */
+const open: ((isCovered: boolean) => void)[] = [];
+/** The focus has moved to the new sheet by then: a browser refuses to hide what has it. */
+const COVER_MS = 100;
+
+/** A sheet under another one is not there for a screen reader. */
+function useIsCovered(visible: boolean): boolean {
+  const [isCovered, setCovered] = useState(false);
+  useEffect(() => {
+    if (!visible) return;
+    const under = open.at(-1);
+    const timer = setTimeout(() => under?.(true), COVER_MS);
+    open.push(setCovered);
+    return () => {
+      clearTimeout(timer);
+      open.splice(open.indexOf(setCovered), 1);
+      under?.(false);
+    };
+  }, [visible]);
+  return isCovered;
+}
+
 /**
- * A surface over the screen for one task: it rises from the bottom on phones and
- * is a dialog in the middle on desktop, or a menu under its control. Focus stays inside and goes back to where
- * it was; the backdrop, the close button, Escape and Back close it.
+ * A surface over the screen for one task. On phones it rises from the bottom; on desktop
+ * it enters at the side of the page, or is a menu under its control. A question is in the
+ * middle on both. Focus stays inside and goes back to where it was; the backdrop, the
+ * close button, Escape and Back close it.
  */
-export function Sheet({ visible, onClose, title, children, footer, start, anchor }: SheetProps) {
+export function Sheet(props: SheetProps) {
+  // It stays until it has left the screen.
+  const [isMounted, setMounted] = useState(props.visible);
+  if (props.visible && !isMounted) setMounted(true);
+  if (!isMounted) return null;
+  return (
+    <ThemeProvider>
+      <Surface {...props} onGone={() => setMounted(false)} />
+    </ThemeProvider>
+  );
+}
+
+function Surface({ visible, onClose, title, children, footer, start, anchor, isQuestion, isUnsaved, onGone }: SheetProps & { onGone: () => void }) {
   const theme = useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const isStill = useReducedMotion();
-  const isDialog = useBreakpoint().isDesktop && isWeb;
-  const isMenu = isDialog && !!anchor;
+  const isBeside = useBreakpoint().isDesktop && isWeb;
+  const isMenu = isBeside && !!anchor;
+  const isPanel = isBeside && !isMenu && !isQuestion;
+  const isSheet = !isBeside && !isQuestion;
   const place = useMenuPlace(anchor, visible && isMenu);
+  const isCovered = useIsCovered(visible);
 
-  // It stays until it has left the screen.
-  const [isMounted, setMounted] = useState(visible);
-  if (visible && !isMounted) setMounted(true);
   const offset = useSharedValue(OFFSCREEN);
   const shade = useSharedValue(0);
   const height = useRef(OFFSCREEN);
 
-  const close = useRef(onClose);
+  const askToClose = () => {
+    if (!isUnsaved) onClose();
+    else confirmDestructive(t('common.loseChanges'), t('common.discard'), t('common.keepEditing'), onClose);
+  };
+  const close = useRef(askToClose);
+  const holds = useRef(false);
+  const gone = useRef(onGone);
   useEffect(() => {
-    close.current = onClose;
+    close.current = askToClose;
+    holds.current = !!isUnsaved;
+    gone.current = onGone;
   });
-  useEffect(() => (visible ? enterSheet(() => close.current()) : undefined), [visible]);
+  useEffect(() => (visible ? enterSheet(() => close.current(), () => holds.current) : undefined), [visible]);
 
   useEffect(() => {
-    const duration = isStill ? 0 : motion.slow;
+    const away = isPanel ? PANEL_WIDTH + 2 * space.md : height.current;
     if (visible) {
       if (!isWeb) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      const duration = isStill ? 0 : motion.slow;
       shade.value = withTiming(1, { duration });
+      offset.value = Math.min(offset.value, away);
       offset.value = withTiming(0, { duration });
       return;
     }
+    const duration = isStill ? 0 : motion.normal;
     shade.value = withTiming(0, { duration });
-    offset.value = withTiming(height.current, { duration });
-    const timer = setTimeout(() => setMounted(false), duration);
+    offset.value = withTiming(away, { duration });
+    const timer = setTimeout(() => gone.current(), duration);
     return () => clearTimeout(timer);
-  }, [visible, isStill, offset, shade]);
+  }, [visible, isStill, isPanel, offset, shade]);
 
   const drag = Gesture.Pan()
-    .enabled(!isWeb)
+    .enabled(isSheet)
+    .activeOffsetY(8)
     .onUpdate((event) => {
       offset.value = Math.max(0, event.translationY);
     })
     .onEnd((event) => {
-      if (event.translationY > DISMISS_DISTANCE || event.velocityY > DISMISS_VELOCITY) runOnJS(onClose)();
-      else offset.value = withTiming(0, { duration: motion.normal });
+      const isLetGo = event.translationY > DISMISS_DISTANCE || event.velocityY > DISMISS_VELOCITY;
+      if (isLetGo) runOnJS(askToClose)();
+      if (!isLetGo || isUnsaved) offset.value = withTiming(0, { duration: motion.normal });
     });
 
   const shadeStyle = useAnimatedStyle(() => ({ opacity: shade.value }));
-  // Both always, as the width can change: what one form leaves out would stay from the other.
+  // All of them always, as the width can change: what one form leaves out would stay from the other.
   const sheetStyle = useAnimatedStyle(() => ({
-    opacity: isDialog ? shade.value : 1,
-    transform: [{ translateY: isDialog ? 0 : offset.value }],
+    opacity: isSheet || isPanel ? 1 : shade.value,
+    transform: [{ translateX: isPanel ? offset.value : 0 }, { translateY: isSheet ? offset.value : 0 }],
   }));
 
-  if (!isMounted) return null;
-  const surface: ViewStyle = { backgroundColor: theme.dark ? theme.card : theme.bg, borderColor: theme.hair, shadowColor: theme.shadow };
+  const form = isMenu
+    ? [styles.menu, place ?? styles.unplaced]
+    : isPanel
+      ? styles.panel
+      : isQuestion
+        ? styles.question
+        : [styles.sheet, { marginTop: insets.top + space.lg, paddingBottom: insets.bottom }];
 
   return (
-    <Modal visible transparent statusBarTranslucent onRequestClose={onClose} {...{ 'aria-label': title }}>
+    <Modal visible transparent statusBarTranslucent onRequestClose={askToClose} {...{ 'aria-label': title, 'aria-hidden': isCovered }}>
       <KeyboardAvoidingView
-        style={[styles.fill, isDialog && styles.center]}
+        style={[styles.fill, isQuestion && styles.center]}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <Animated.View style={[StyleSheet.absoluteFill, !isMenu && { backgroundColor: theme.backdrop }, shadeStyle]}>
           {/* A shortcut for touch and mouse; the close button is the one with a name. */}
-          <Pressable style={styles.fill} onPress={onClose} tabIndex={-1} aria-hidden />
+          <Pressable style={styles.fill} onPress={askToClose} tabIndex={-1} aria-hidden />
         </Animated.View>
 
         <Animated.View
@@ -132,25 +191,26 @@ export function Sheet({ visible, onClose, title, children, footer, start, anchor
           }}
           style={[
             styles.surface,
-            surface,
-            isMenu ? [styles.menu, place ?? styles.unplaced] : isDialog ? styles.dialog : [styles.sheet, { marginTop: insets.top + space.lg, paddingBottom: insets.bottom }],
+            { backgroundColor: theme.card, boxShadow: theme.float },
+            theme.dark && { borderWidth: 1, borderColor: theme.hair },
+            form,
             sheetStyle,
           ]}
         >
           <GestureDetector gesture={drag}>
-            <View style={styles.head}>
-              {!isDialog && <View style={[styles.handle, { backgroundColor: theme.track }]} />}
+            <View style={[styles.head, isQuestion && styles.questionHead]}>
+              {isSheet && <View style={[styles.handle, { backgroundColor: theme.track }]} />}
               {start}
-              <Text size="title" weight="semibold" heading={2} style={styles.title}>
+              <Text size="title" weight="bold" heading={2} style={styles.title}>
                 {title}
               </Text>
-              <IconButton icon="close" label={t('common.close')} onPress={onClose} />
+              {!isQuestion && <IconButton icon="close" fill="sel" label={t('common.close')} onPress={askToClose} />}
             </View>
           </GestureDetector>
-          <ScrollView style={styles.body} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <ScrollView style={[styles.body, isPanel && styles.fullBody]} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             {children}
           </ScrollView>
-          {footer && <View style={[styles.footer, { borderTopColor: theme.hair }]}>{footer}</View>}
+          {footer && <View style={[styles.footer, { borderTopColor: isQuestion ? 'transparent' : theme.hair }]}>{footer}</View>}
         </Animated.View>
       </KeyboardAvoidingView>
     </Modal>
@@ -160,42 +220,34 @@ export function Sheet({ visible, onClose, title, children, footer, start, anchor
 const styles = StyleSheet.create({
   fill: { flex: 1, justifyContent: 'flex-end' },
   center: { alignItems: 'center', justifyContent: 'center', padding: space.xl },
-  surface: {
-    flexShrink: 1,
-    width: '100%',
-    borderWidth: 1,
-  },
+  surface: { flexShrink: 1, width: '100%', overflow: 'hidden' },
   sheet: { maxWidth: 640, alignSelf: 'center', borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet },
-  dialog: { maxWidth: 480, maxHeight: '90%', borderRadius: radius.sheet },
-  menu: {
-    position: 'absolute',
-    width: MENU_WIDTH,
-    borderRadius: radius.card,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.14,
-    shadowRadius: 20,
-  },
+  panel: { position: 'absolute', top: space.md, right: space.md, bottom: space.md, width: PANEL_WIDTH, borderRadius: radius.sheet },
+  question: { maxWidth: 420, maxHeight: '90%', borderRadius: radius.sheet },
+  menu: { position: 'absolute', width: MENU_WIDTH, borderRadius: radius.card },
   // Measured before it is seen.
   unplaced: { opacity: 0 },
   head: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.sm,
-    paddingLeft: space.lg,
-    paddingRight: space.xs,
-    paddingTop: space.md,
-    paddingBottom: space.xs,
+    paddingLeft: CARD_PADDING,
+    paddingRight: space.lg,
+    paddingTop: space.lg,
+    paddingBottom: space.sm,
   },
-  handle: { position: 'absolute', top: space.xs, left: '50%', marginLeft: -20, width: 40, height: 4, borderRadius: radius.full },
-  title: { flex: 1 },
+  questionHead: { paddingTop: space.xl, paddingBottom: 0 },
+  handle: { position: 'absolute', top: space.sm, left: '50%', marginLeft: -20, width: 40, height: 4, borderRadius: radius.full },
+  title: { flex: 1, minWidth: 0, overflowWrap: 'anywhere' } as object,
   body: { flexGrow: 0, flexShrink: 1 },
-  content: { gap: space.lg, paddingHorizontal: space.lg, paddingTop: space.xs, paddingBottom: space.lg },
+  fullBody: { flexGrow: 1 },
+  content: { gap: space.lg, paddingHorizontal: CARD_PADDING, paddingTop: space.xs, paddingBottom: CARD_PADDING },
   footer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: space.sm,
-    paddingHorizontal: space.lg,
-    paddingVertical: space.md,
+    paddingHorizontal: CARD_PADDING,
+    paddingVertical: 14,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
 });

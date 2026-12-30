@@ -16,7 +16,7 @@ export interface LoanFormTarget {
   index: number | null;
 }
 
-interface LoanFormSheetProps {
+export interface LoanFormSheetProps {
   target: LoanFormTarget | null;
   onClose: () => void;
 }
@@ -36,7 +36,8 @@ function LoanForm({ target, onClose }: LoanFormSheetProps) {
   const save = useSaveCreditCard();
   // Kept while the sheet leaves the screen.
   const [{ card, index }] = useState(target!);
-  const [values, setValues] = useState<LoanFormValues>(() => loanToForm(index === null ? undefined : card.loans[index]));
+  const [initial] = useState(() => loanToForm(index === null ? undefined : card.loans[index]));
+  const [values, setValues] = useState<LoanFormValues>(initial);
   const [isTried, setTried] = useState(false);
   const errors = isTried ? validateLoanForm(values) : {};
 
@@ -58,6 +59,7 @@ function LoanForm({ target, onClose }: LoanFormSheetProps) {
     <Sheet
       visible={target !== null}
       onClose={onClose}
+      isUnsaved={target !== null && JSON.stringify(values) !== JSON.stringify(initial)}
       title={t(index === null ? 'cards.addLoan' : 'cards.editLoan')}
       footer={<Button label={t('common.save')} busy={save.isPending} onPress={submit} style={{ flex: 1 }} />}
     >

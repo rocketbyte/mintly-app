@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { MiniCard } from '@/components/cards/MiniCard';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import { DayField } from '@/components/DayPicker';
 import { AmountField, Button, Chip, ChipGroup, Field, Notice, Sheet, Text } from '@/components/primitives';
 import { checkWithSpace, Segmented, SwitchRow } from '@/components/primitives/Choice';
 import { CATEGORY_LIST } from '@/constants/categories';
+import { pressStyle } from '@/components/primitives/press';
 import { radius, space } from '@/constants/theme';
 import { useCreditCards } from '@/hooks/use-credit-cards';
 import { useWalletSettings } from '@/hooks/use-me';
@@ -126,10 +128,13 @@ export function TransactionForm({ visible, onClose, transaction, kind = 'expense
     }
   };
 
+  const isChanged = (Object.keys(form) as (keyof Form)[]).some((field) => form[field] !== before[field]);
+
   return (
     <Sheet
       visible={visible}
       onClose={onClose}
+      isUnsaved={isChanged && visible}
       title={t(transaction ? 'transactions.edit' : (draft ? form.kind : kind) === 'income' ? 'transactions.newIncome' : 'transactions.newExpense')}
       footer={
         <Button label={t('common.save')} onPress={save} busy={create.isPending || update.isPending} style={{ flex: 1 }} />
@@ -178,7 +183,7 @@ export function TransactionForm({ visible, onClose, transaction, kind = 'expense
 
       {cards.length > 0 && (
         <View>
-          <Text size="label" weight="medium" tone="dim">
+          <Text size="label" weight="semibold" tone="dim">
             {t(form.kind === 'card_payment' ? 'transactions.cardPaid' : 'transactions.cardOptional')}
           </Text>
           <ChipGroup>
@@ -188,6 +193,7 @@ export function TransactionForm({ visible, onClose, transaction, kind = 'expense
             {cards.map((card) => (
               <Chip
                 key={card.id}
+                icon={<MiniCard card={card} small />}
                 label={`${card.name} · ${card.lastFour}`}
                 selected={form.cardId === card.id}
                 onPress={() => set({ cardId: card.id })}
@@ -275,7 +281,7 @@ function CategoryChoice({ value, onChange, label }: CategoryChoiceProps) {
   const { t } = useTranslation();
   return (
     <View style={styles.categories}>
-      <Text size="label" weight="medium" tone="dim">
+      <Text size="label" weight="semibold" tone="dim">
         {t('filters.category')}
       </Text>
       <View role="radiogroup" aria-label={t('filters.category')} style={styles.tiles}>
@@ -288,10 +294,10 @@ function CategoryChoice({ value, onChange, label }: CategoryChoiceProps) {
               aria-checked={isOn}
               onPress={() => onChange(key)}
               {...checkWithSpace(() => onChange(key))}
-              style={[styles.tile, isOn && { backgroundColor: theme.accentTint, borderColor: theme.accentFill }]}
+              style={(state) => [styles.tile, isOn && { backgroundColor: theme.sel, borderColor: theme.ink }, pressStyle(state, theme.sel)]}
             >
               <CategoryBadge category={key} />
-              <Text size="caption" weight={isOn ? 'semibold' : 'medium'} tone={isOn ? 'accent' : 'ink'} style={styles.tileName}>
+              <Text size="caption" weight={isOn ? 'bold' : 'semibold'} style={styles.tileName}>
                 {label(key)}
               </Text>
             </Pressable>

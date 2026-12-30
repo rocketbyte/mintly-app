@@ -2,32 +2,36 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { ConnectGmail } from '@/components/ConnectGmail';
-import { Icon, Logo, type IconName } from '@/components/icons';
+import { Tile } from '@/components/CategoryBadge';
+import { Logo, type IconName } from '@/components/icons';
 import { Badge, Button, Notice, Screen, Text } from '@/components/primitives';
 import { SenderForm } from '@/components/settings/SenderForm';
 import { space } from '@/constants/theme';
 import { useGmailStatus } from '@/hooks/use-gmail-status';
 import { useSenders } from '@/hooks/use-senders';
 import { useTranslation, type TranslationKey } from '@/lib/i18n';
+import { useTheme } from '@/lib/theme';
 
 interface Step {
-  icon: IconName;
+  /** The first step has the logo. */
+  icon: IconName | null;
   title: TranslationKey;
   body: TranslationKey;
   Action?: () => React.ReactNode;
 }
 
 const STEPS: Step[] = [
-  { icon: 'leaf', title: 'onboarding.step1Title', body: 'onboarding.step1Sub' },
+  { icon: null, title: 'onboarding.step1Title', body: 'onboarding.step1Sub' },
   { icon: 'mail', title: 'onboarding.step2Title', body: 'onboarding.step2Sub', Action: LinkMail },
   { icon: 'bank', title: 'onboarding.sendersTitle', body: 'onboarding.sendersSub', Action: AddSenders },
-  { icon: 'leaf', title: 'onboarding.step3Title', body: 'onboarding.step3Sub' },
+  { icon: 'assistant', title: 'onboarding.step3Title', body: 'onboarding.step3Sub' },
   { icon: 'spending', title: 'onboarding.step4Title', body: 'onboarding.step4Sub' },
 ];
 
-/** The first minutes with Kualtico: what it does, and what it needs to start. */
+/** The first minutes with the app: what it does, and what it needs to start. */
 export function OnboardingScreen() {
   const { t } = useTranslation();
+  const theme = useTheme();
   const [at, setAt] = useState(0);
   const { icon, title, body, Action } = STEPS[at];
   const isLast = at === STEPS.length - 1;
@@ -54,7 +58,9 @@ export function OnboardingScreen() {
         </View>
       }
     >
-      {icon === 'leaf' ? <Logo size={40} /> : <Icon name={icon} size={40} tone="accent" soft />}
+      <View style={styles.picture}>
+        {icon ? <Tile icon={icon} color={theme.dim} size={72} /> : <Logo size={72} />}
+      </View>
       <Text size="figure" weight="bold" heading={1}>
         {t(title)}
       </Text>
@@ -91,4 +97,5 @@ const styles = StyleSheet.create({
   senders: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   footer: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, padding: space.lg },
   next: { flexGrow: 1 },
+  picture: { paddingVertical: space.lg },
 });

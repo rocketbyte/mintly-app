@@ -1,5 +1,5 @@
 /** Which of the server's card figures a screen shows. */
-import type { CreditCard, CreditCardStatus, Transaction } from '@/types';
+import type { CreditCard, CreditCardStatus, ProjectedCard, Transaction } from '@/types';
 
 export const isCardPayment = (tx: Transaction) => tx.cardRole === 'payment';
 
@@ -60,4 +60,21 @@ export function byUrgency(cards: CreditCard[]): CreditCard[] {
   const rank = ({ status: { statement } }: CreditCard) =>
     (statement.isOverdue ? '0' : statement.remaining.total > 0 ? '1' : '2') + statement.dueDate;
   return [...cards].sort((a, b) => rank(a).localeCompare(rank(b)));
+}
+
+/** What a card asks for first: its statement, or the one that is still to close. */
+export const nextToPay = ({ toPayNow, bill }: ProjectedCard): string => (toPayNow.amount > 0 ? toPayNow.dueDate : bill.dueDate);
+
+/**
+ * Until when paying avoids what a statement charges. A statement charges for the one before it, so the bill
+ * of the month still depends on what is to pay now, and the next one on that bill. Null when it is too late.
+ */
+export function payChargeBy({ toPayNow, bill }: ProjectedCard, closingDate: string, asOf: string): string | null {
+  const by = closingDate === bill.closingDate ? toPayNow.dueDate : bill.dueDate;
+  return by < asOf ? null : by;
+}
+
+/** `2029-08` as printed on a card: `08/29`. */
+export function expiryLabel(expiry: string | null | undefined): string | null {
+  return expiry ? `${expiry.slice(5, 7)}/${expiry.slice(2, 4)}` : null;
 }

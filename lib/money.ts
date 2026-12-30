@@ -9,6 +9,9 @@ const SYMBOLS: Record<Language, Record<string, string>> = {
   es: { USD: 'US$', DOP: 'RD$', MXN: 'MX$', COP: 'COL$', CAD: 'CA$', EUR: '€', GBP: '£', BRL: 'R$' },
 };
 
+/** Those with a sign of their own. */
+export const KNOWN_CURRENCIES = Object.keys(SYMBOLS.en);
+
 export interface MoneyOptions {
   /** `+` on money coming in; money going out always has its minus. */
   sign?: boolean;

@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { BudgetBar, BudgetUsed } from '@/components/BudgetBar';
 import { Icon } from '@/components/icons';
 import { Button, Card, Figure, Sheet, Skeleton, Text } from '@/components/primitives';
+import { pressStyle } from '@/components/primitives/press';
 import { space, TOUCH } from '@/constants/theme';
 import type { useDashboardData } from '@/hooks/use-dashboard-data';
 import { useSpendingPace } from '@/hooks/use-insights';
@@ -32,9 +33,9 @@ export function SpentCard({ summary, figures: { budgetFill } }: Loaded) {
   const perDay = forecast?.safeToSpendPerDay ?? null;
 
   return (
-    <Card mint>
+    <Card kind="main">
       <View>
-        <Text size="label" weight="medium" tone="dim" heading={2}>
+        <Text size="label" weight="semibold" tone="dim" heading={2}>
           {t(period.isCurrentMonth ? 'dashboard.spentThisMonth' : 'dashboard.spent')}
         </Text>
         <Figure>{money(spent)}</Figure>
@@ -50,7 +51,7 @@ export function SpentCard({ summary, figures: { budgetFill } }: Loaded) {
           <BudgetBar percent={budgetFill.percent} slices={spendingSlices(categories, spent)} />
           {!limit && <BudgetUsed percent={budgetFill.percent} />}
           {over > 0 && (
-            <Text size="label" weight="semibold" tone="neg">
+            <Text size="label" weight="bold" tone="neg">
               {t('dashboard.overBy', { amount: money(over, { whole: true }) })}
             </Text>
           )}
@@ -73,7 +74,36 @@ export function SpentCard({ summary, figures: { budgetFill } }: Loaded) {
       {period.isCurrentMonth && !budgetFill && !isReadOnly && (
         <Button kind="secondary" icon="spending" label={t('dashboard.setBudget')} onPress={() => router.navigate('/budget')} />
       )}
+    </Card>
+  );
+}
 
+/** With the parts of a month that has a budget. */
+export function SpentSkeleton() {
+  const { t } = useTranslation();
+  return (
+    <Card kind="main">
+      <View>
+        <Skeleton width="40%" text="label" />
+        <Skeleton width="75%" text="hero" />
+        <Skeleton width="55%" text="label" />
+      </View>
+      <Skeleton height={10} />
+      <Skeleton width="85%" text="body" />
+      <View style={styles.figures}>
+        {/* Their names decide how many fit in a line. */}
+        {(['dashboard.byMonthEnd', 'dashboard.dailyAvg', 'dashboard.fixed'] as const).map((name) => (
+          <View key={name} style={styles.figure}>
+            <View style={styles.name}>
+              <Text size="caption" tone="dim">
+                {t(name)}
+              </Text>
+              <Icon name="info" size={14} tone="dim" />
+            </View>
+            <Skeleton width={96} text="body" />
+          </View>
+        ))}
+      </View>
     </Card>
   );
 }
@@ -88,6 +118,8 @@ function KeyFigures({ summary: { period, cashFlow, forecast }, pace }: KeyFigure
   const { t } = useTranslation();
   const money = useMoney();
   const [open, setOpen] = useState<number>();
+  const buttons = useRef<(View | null)[]>([]);
+  const anchor = useRef<View>(null);
   const [isOpen, setIsOpen] = useState(false);
   const whole = (amount: number) => money(amount, { whole: true });
 
@@ -132,12 +164,16 @@ function KeyFigures({ summary: { period, cashFlow, forecast }, pace }: KeyFigure
       {figures.map(({ label, value }, index) => (
         <Pressable
           key={label}
+          ref={(button) => {
+            buttons.current[index] = button;
+          }}
           role="button"
           onPress={() => {
+            anchor.current = buttons.current[index];
             setOpen(index);
             setIsOpen(true);
           }}
-          style={({ pressed }) => [styles.figure, pressed && styles.pressed]}
+          style={(state) => [styles.figure, pressStyle(state)]}
         >
           <View style={styles.name}>
             <Text size="caption" tone="dim">
@@ -146,15 +182,15 @@ function KeyFigures({ summary: { period, cashFlow, forecast }, pace }: KeyFigure
             <Icon name="info" size={14} tone="dim" />
           </View>
           {value === null ? (
-            <Skeleton width={72} height={20} />
+            <Skeleton width={72} text="body" />
           ) : (
-            <Text weight="semibold" figures>
+            <Text weight="bold" figures>
               {value}
             </Text>
           )}
         </Pressable>
       ))}
-      <Sheet visible={isOpen && !!shown} onClose={() => setIsOpen(false)} title={shown?.label ?? ''}>
+      <Sheet anchor={anchor} visible={isOpen && !!shown} onClose={() => setIsOpen(false)} title={shown?.label ?? ''}>
         {shown?.value && (
           <Text size="title" weight="bold" figures>
             {shown.value}
@@ -171,5 +207,4 @@ const styles = StyleSheet.create({
   figures: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.sm, rowGap: space.sm },
   figure: { flexGrow: 1, minHeight: TOUCH, gap: 2, justifyContent: 'center' },
   name: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  pressed: { opacity: 0.6 },
 });

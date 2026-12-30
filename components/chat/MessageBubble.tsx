@@ -35,8 +35,8 @@ export const MessageBubble = memo(function MessageBubble({ message, isStreaming 
   return (
     <View style={styles.answer}>
       {(text !== '' || isStreaming) && (
-        <View style={[styles.bubble, { backgroundColor: theme.card, borderColor: theme.hair }]}>
-          {text !== '' && <RichText>{text}</RichText>}
+        <View style={[styles.bubble, { backgroundColor: theme.card, borderColor: theme.hair, boxShadow: theme.shadow }]}>
+          {text !== '' && <RichText isPartial={isStreaming}>{text}</RichText>}
           {isStreaming && <ActivityIndicator size="small" color={theme.dim} aria-label={t('chat.answering')} style={styles.waiting} />}
         </View>
       )}
@@ -59,7 +59,7 @@ function Failure({ answerId, failure, hasText }: { answerId: string; failure: Ch
     const { resetsAt } = failure;
     const day = resetsAt && dayIn(timezone, resetsAt);
     return (
-      <Notice kind="info" live title={t('chat.limitTitle')}>
+      <Notice kind="neutral" live title={t('chat.limitTitle')}>
         {resetsAt && day
           ? t(day === today ? 'chat.limitToday' : 'chat.limitDay', { time: timeIn(timezone, resetsAt), date: formatDay(day, language, today) })
           : t('chat.limitBody')}

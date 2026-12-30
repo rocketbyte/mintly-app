@@ -23,7 +23,7 @@ export function spendingChange({ comparison, period }: InsightsSummary, { t, lan
 export const URGENCY = {
   urgent: { rank: 0, icon: 'warning' },
   warn: { rank: 1, icon: 'info' },
-  info: { rank: 2, icon: 'leaf' },
+  info: { rank: 2, icon: 'success' },
 } as const satisfies Record<SuggestionUrgency, { rank: number; icon: IconName }>;
 
 /** The other currency with more transactions than all the rest together, if there is one. */

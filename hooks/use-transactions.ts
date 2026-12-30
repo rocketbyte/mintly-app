@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import {
+  infiniteQueryOptions,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -29,6 +30,18 @@ import type {
 
 const PAGE_SIZE = 50;
 
+export const transactionsQuery = (filters: TransactionQuery) =>
+  infiniteQueryOptions({
+    queryKey: txKeys.list(filters),
+    queryFn: ({ pageParam, signal }) =>
+      getTransactions({ ...filters, limit: PAGE_SIZE, offset: pageParam }, { signal }),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, allPages) => {
+      const loaded = allPages.reduce((n, p) => n + p.transactions.length, 0);
+      return loaded < lastPage.total ? loaded : undefined;
+    },
+  });
+
 /**
  * The transactions list as an infinite query, filtered server-side. The active
  * filters (category, search, startDate, endDate) are part of the query key, so
@@ -38,15 +51,8 @@ const PAGE_SIZE = 50;
 export function useTransactions(filters: TransactionQuery = {}, { enabled = true } = {}) {
   const ready = useSessionReady();
   // Named one by one: a list is drawn again for each of these that changes, and a refresh changes the others.
-  const { data, isPending, isError, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage, isPlaceholderData } = useInfiniteQuery<TransactionPage>({
-    queryKey: txKeys.list(filters),
-    queryFn: ({ pageParam, signal }) =>
-      getTransactions({ ...filters, limit: PAGE_SIZE, offset: pageParam as number }, { signal }),
-    initialPageParam: 0,
-    getNextPageParam: (lastPage, allPages) => {
-      const loaded = allPages.reduce((n, p) => n + p.transactions.length, 0);
-      return loaded < lastPage.total ? loaded : undefined;
-    },
+  const { data, isPending, isError, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage, isPlaceholderData } = useInfiniteQuery({
+    ...transactionsQuery(filters),
     enabled: ready && enabled,
     // The previous results stay, marked as such, while a changed filter loads.
     placeholderData: keepPreviousData,

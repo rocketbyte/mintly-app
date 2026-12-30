@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { Icon, type IconName } from '@/components/icons';
-import { Button, Card, EmptyState, ErrorState, ListRow, Loading, Notice, Screen, Skeleton, Text } from '@/components/primitives';
+import { Button, Card, EmptyState, ErrorState, ListRow, Loading, Notice, Screen, SkeletonRows, Text } from '@/components/primitives';
 import { useAlerts, useMarkAlertsRead } from '@/hooks/use-alerts';
+import { useAmountText } from '@/hooks/use-amount-text';
 import { useDayLabel } from '@/hooks/use-day-label';
 import { useWalletSettings } from '@/hooks/use-me';
 import { useOpenActivity } from '@/hooks/use-open-activity';
@@ -11,9 +12,9 @@ import { useTranslation } from '@/lib/i18n';
 import { dayIn } from '@/lib/period';
 import type { Alert, AlertKind } from '@/types';
 
-const ICONS: Record<AlertKind, IconName> = { over: 'warning', large: 'amount', low: 'spending', tip: 'leaf' };
+const ICONS: Record<AlertKind, IconName> = { over: 'warning', large: 'amount', low: 'spending', tip: 'assistant' };
 
-/** What Kualtico noticed, newest first. Each one opens what it is about. */
+/** What the assistant noticed, newest first. Each one opens what it is about. */
 export function AlertsScreen() {
   const { t } = useTranslation();
   const dayLabel = useDayLabel();
@@ -22,6 +23,7 @@ export function AlertsScreen() {
   const query = useAlerts();
   const markRead = useMarkAlertsRead();
   const openActivity = useOpenActivity();
+  const write = useAmountText();
   const alerts = query.data;
   const unread = alerts?.filter((alert) => !alert.read).map((alert) => alert.id) ?? [];
 
@@ -39,10 +41,8 @@ export function AlertsScreen() {
           <ErrorState title={t('alerts.loadError')} error={query.error} onRetry={() => void query.refetch()} />
         ) : (
           <Loading>
-            <Card>
-              <Skeleton height={56} />
-              <Skeleton height={56} />
-              <Skeleton height={56} />
+            <Card flush>
+              <SkeletonRows count={5} flush />
             </Card>
           </Loading>
         )
@@ -64,23 +64,23 @@ export function AlertsScreen() {
             {alerts.map((alert, index) => (
               <ListRow
                 key={alert.id}
-                title={alert.title}
+                title={write(alert.title)}
                 detail={
                   <>
                     <Text size="label" tone="dim">
-                      {alert.body}
+                      {write(alert.body)}
                     </Text>
                     <Text size="caption" tone="dim">
                       {dayLabel(dayIn(timezone, alert.createdAt))}
                     </Text>
                     {!alert.read && (
-                      <Text size="caption" weight="semibold" tone="accent">
+                      <Text size="caption" weight="bold">
                         {t('alerts.new')}
                       </Text>
                     )}
                   </>
                 }
-                start={<Icon name={ICONS[alert.kind] ?? 'bell'} tone={alert.kind === 'over' ? 'neg' : 'accent'} />}
+                start={<Icon name={ICONS[alert.kind] ?? 'bell'} tone={alert.kind === 'over' ? 'neg' : alert.kind === 'tip' ? 'ai' : 'dim'} />}
                 end={<Icon name="next" size={18} tone="dim" />}
                 divided={index > 0}
                 onPress={() => open(alert)}

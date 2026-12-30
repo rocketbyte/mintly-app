@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { AmountField, Chip, ChipGroup, Text } from '@/components/primitives';
 
@@ -28,7 +29,7 @@ export function MoneyText({ value, onChangeText, ...props }: MoneyTextProps) {
 
 interface ChoiceFieldProps<T extends string> {
   label: string;
-  options: readonly { value: T; label: string }[];
+  options: readonly { value: T; label: string; icon?: ReactNode }[];
   value: string | null;
   onChange: (value: T) => void;
 }
@@ -37,12 +38,12 @@ interface ChoiceFieldProps<T extends string> {
 export function ChoiceField<T extends string>({ label, options, value, onChange }: ChoiceFieldProps<T>) {
   return (
     <View role="group" aria-label={label}>
-      <Text size="label" weight="medium" tone="dim">
+      <Text size="label" weight="semibold" tone="dim">
         {label}
       </Text>
       <ChipGroup>
         {options.map((option) => (
-          <Chip key={option.value} label={option.label} selected={option.value === value} onPress={() => onChange(option.value)} />
+          <Chip key={option.value} icon={option.icon} label={option.label} selected={option.value === value} onPress={() => onChange(option.value)} />
         ))}
       </ChipGroup>
     </View>

@@ -1,8 +1,10 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Switch, View } from 'react-native';
-import { radius, space, TOUCH } from '@/constants/theme';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import { motion, radius, space, TOUCH } from '@/constants/theme';
 import { Icon, type IconName } from '@/components/icons';
 import { useTheme } from '@/lib/theme';
+import { pressStyle, type PressState } from './press';
 import { Text } from './Text';
 
 /** Space checks a radio, as people expect; react-native-web answers to it only on buttons. */
@@ -22,11 +24,56 @@ interface SegmentedProps<T extends string> {
   onChange: (value: T) => void;
 }
 
+interface Place {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** What is behind the chosen part of a track. It slides to another, and is at the first one at once. */
+export function Marker({ place }: { place: Place }) {
+  const theme = useTheme();
+  const isStill = useReducedMotion();
+  const [x, y, width, height] = [useSharedValue(place.x), useSharedValue(place.y), useSharedValue(place.width), useSharedValue(place.height)];
+  const isPlaced = useRef(false);
+  useEffect(() => {
+    const duration = isStill || !isPlaced.current ? 0 : motion.normal;
+    isPlaced.current = true;
+    const to = (end: number) => (duration === 0 ? end : withTiming(end, { duration }));
+    x.value = to(place.x);
+    y.value = to(place.y);
+    width.value = to(place.width);
+    height.value = to(place.height);
+  }, [place.x, place.y, place.width, place.height, isStill, x, y, width, height]);
+  const style = useAnimatedStyle(() => ({
+    width: width.value,
+    height: height.value,
+    transform: [{ translateX: x.value }, { translateY: y.value }],
+  }));
+  return <Animated.View pointerEvents="none" style={[styles.marker, { backgroundColor: theme.raised }, style]} />;
+}
+
+/** What each part of a track says of its place, for the marker. */
+export function usePlaces<T extends string>() {
+  const [places, setPlaces] = useState<Partial<Record<T, Place>>>({});
+  const measure = (part: T) => ({ nativeEvent: { layout } }: { nativeEvent: { layout: Place } }) =>
+    setPlaces((now) => {
+      const before = now[part];
+      const isSame = before && (['x', 'y', 'width', 'height'] as const).every((side) => before[side] === layout[side]);
+      return isSame ? now : { ...now, [part]: { x: layout.x, y: layout.y, width: layout.width, height: layout.height } };
+    });
+  return { places, measure };
+}
+
 /** One of a few choices, all in view. */
 export function Segmented<T extends string>({ label, options, value, onChange }: SegmentedProps<T>) {
   const theme = useTheme();
+  const { places, measure } = usePlaces<T>();
+  const place = value === null ? undefined : places[value];
   return (
-    <View role="radiogroup" aria-label={label} style={[styles.segments, { backgroundColor: theme.field }]}>
+    <View role="radiogroup" aria-label={label} style={[styles.segments, { backgroundColor: theme.sel }]}>
+      {place && <Marker place={place} />}
       {options.map((option) => {
         const isOn = option.value === value;
         return (
@@ -36,10 +83,12 @@ export function Segmented<T extends string>({ label, options, value, onChange }:
             aria-checked={isOn}
             onPress={() => onChange(option.value)}
             {...checkWithSpace(() => onChange(option.value))}
-            style={[styles.segment, isOn && { backgroundColor: theme.card, borderColor: theme.accent }]}
+            onLayout={measure(option.value)}
+            // Until the marker knows its place.
+            style={(state) => [styles.segment, isOn && !place && { backgroundColor: theme.raised }, pressStyle(state)]}
           >
-            {option.icon && <Icon name={option.icon} size={16} tone={isOn ? 'accent' : 'dim'} />}
-            <Text size="label" weight={isOn ? 'semibold' : 'medium'} tone={isOn ? 'accent' : 'dim'} style={styles.segmentText}>
+            {option.icon && <Icon name={option.icon} size={16} tone={isOn ? 'onRaised' : 'dim'} />}
+            <Text size="label" weight={isOn ? 'bold' : 'semibold'} tone={isOn ? 'onRaised' : 'dim'} style={styles.segmentText}>
               {option.label}
             </Text>
           </Pressable>
@@ -62,7 +111,7 @@ export function SwitchRow({ title, detail, value, onChange, disabled }: SwitchRo
   return (
     <View style={styles.switchRow}>
       <View style={styles.switchText}>
-        <Text weight="medium">{title}</Text>
+        <Text weight="semibold">{title}</Text>
         {detail && (
           <Text size="label" tone="dim">
             {detail}
@@ -76,7 +125,7 @@ export function SwitchRow({ title, detail, value, onChange, disabled }: SwitchRo
           disabled={disabled}
           aria-label={title}
           trackColor={{ false: theme.edge, true: theme.accentFill }}
-          thumbColor={theme.onAccent}
+          thumbColor={value ? theme.onAccent : theme.card}
           {...({ activeThumbColor: theme.onAccent } as object)}
         />
       </View>
@@ -107,11 +156,11 @@ export function ChoiceRow({ title, detail, start, end, checked, onPress, several
       aria-checked={checked}
       onPress={onPress}
       {...checkWithSpace(onPress)}
-      style={({ pressed }) => [styles.choice, isOn && { backgroundColor: theme.accentTint }, pressed && styles.pressed]}
+      style={(state) => [styles.choice, (isOn || (state as PressState).hovered) && { backgroundColor: isOn ? theme.sel : theme.field }, pressStyle(state)]}
     >
       {start}
       <View style={styles.choiceText}>
-        <Text weight={isOn ? 'semibold' : 'medium'} tone={isOn ? 'accent' : 'ink'}>
+        <Text weight={isOn ? 'bold' : 'semibold'} tone="ink">
           {title}
         </Text>
         {detail && (
@@ -131,7 +180,7 @@ export function ChoiceRow({ title, detail, start, end, checked, onPress, several
             {checked && <Icon name="check" size={16} tone="onAccent" />}
           </View>
         ) : (
-          checked && <Icon name="check" tone="accent" />
+          checked && <Icon name="check" tone="accentFill" />
         )}
       </View>
     </Pressable>
@@ -156,8 +205,7 @@ const styles = StyleSheet.create({
   choiceText: { flexGrow: 1, flexShrink: 1, flexBasis: 110, minWidth: 0 },
   choiceEnd: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   box: { width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-  pressed: { opacity: 0.6 },
-  segments: { flexDirection: 'row', flexWrap: 'wrap', padding: 2, borderRadius: radius.control },
+  segments: { flexDirection: 'row', flexWrap: 'wrap', padding: 4, borderRadius: radius.control },
   segment: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -168,10 +216,9 @@ const styles = StyleSheet.create({
     minWidth: TOUCH,
     minHeight: TOUCH,
     paddingHorizontal: space.sm,
-    borderRadius: radius.control - 2,
-    borderWidth: 1,
-    borderColor: 'transparent',
+    borderRadius: 12,
   },
+  marker: { position: 'absolute', top: 0, left: 0, borderRadius: 12, boxShadow: '0 1px 3px rgba(16,24,40,0.14)' },
   segmentText: { textAlign: 'center' },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56 },
   switchText: { flex: 1, minWidth: 0, gap: 2 },

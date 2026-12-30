@@ -28,7 +28,7 @@ export function WhereCard({ summary, detail }: BlockProps & { detail?: (slice: S
   return (
     <Card
       title={t('dashboard.whereItWent')}
-      action={<Button kind="quiet" label={t('home.seeSpending')} onPress={() => router.navigate('/analysis')} style={styles.action} />}
+      action={<Button kind="quiet" leads label={t('nav.spending')} onPress={() => router.navigate('/analysis')} style={styles.action} />}
     >
       <SpendingDonut summary={summary} detail={detail} onOpen={(categories) => openActivity({ period, currency, type: 'expense', categories })} />
       {change && <Text>{change}</Text>}
@@ -49,7 +49,7 @@ export function OtherCurrenciesCard({ summary }: BlockProps) {
     <Card title={t('home.otherCurrencies')}>
       {summary.otherCurrencies.map(({ currency, income, expenses, count }) => (
         <View key={currency}>
-          <Text weight="semibold">{t(count === 1 ? 'home.currencyOne' : 'home.currencyCount', { currency, count })}</Text>
+          <Text weight="bold">{t(count === 1 ? 'home.currencyOne' : 'home.currencyCount', { currency, count })}</Text>
           <Text size="label" tone="dim" figures>
             {t('home.currencyTotals', { income: money(income, { currency }), expenses: money(expenses, { currency }) })}
           </Text>
@@ -57,7 +57,7 @@ export function OtherCurrenciesCard({ summary }: BlockProps) {
       ))}
       {better && (
         <Notice
-          kind="info"
+          kind="neutral"
           title={t('home.mainCurrencyTitle', { currency: better })}
           actions={
             <Button

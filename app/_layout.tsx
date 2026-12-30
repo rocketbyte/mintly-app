@@ -3,10 +3,9 @@ import { Platform, View } from 'react-native';
 import { Stack, SplashScreen, useRouter, useSegments, useUnstableGlobalHref, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
-import { Figtree_400Regular } from '@expo-google-fonts/figtree/400Regular';
-import { Figtree_500Medium } from '@expo-google-fonts/figtree/500Medium';
-import { Figtree_600SemiBold } from '@expo-google-fonts/figtree/600SemiBold';
-import { Figtree_700Bold } from '@expo-google-fonts/figtree/700Bold';
+import ManropeBold from '@/assets/fonts/Manrope-Bold.ttf';
+import ManropeMedium from '@/assets/fonts/Manrope-Medium.ttf';
+import ManropeSemiBold from '@/assets/fonts/Manrope-SemiBold.ttf';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { DarkTheme, DefaultTheme, ThemeProvider as NavigationTheme } from '@react-navigation/native';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -15,6 +14,7 @@ import { LaunchError } from '@/components/LaunchError';
 import { Sidebar } from '@/components/navigation/Sidebar';
 import { PlanChangesProvider } from '@/components/plan/PlanChanges';
 import { ReadOnlyBanner } from '@/components/WalletSwitcher';
+import { darkMain, lightMain } from '@/constants/theme';
 import { useBootstrapStatus } from '@/hooks/use-bootstrap-status';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { useSyncLanguage } from '@/hooks/use-language';
@@ -46,7 +46,7 @@ function AccountSync() {
 
 /** The sheets that open over any page. Their code loads the first time one is needed. */
 function SheetHost() {
-  const isNeeded = useAppStore((s) => s.isAdding || s.transactionSheet !== null || s.payingCardId !== null);
+  const isNeeded = useAppStore((s) => s.isAdding || s.transactionSheet !== null || s.payingCardId !== null || s.confirmation !== null);
   const [isLoaded, setLoaded] = useState(false);
   if (isNeeded && !isLoaded) setLoaded(true);
   if (!isLoaded) return null;
@@ -98,6 +98,15 @@ function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
     if (Platform.OS === 'web') document.documentElement.lang = language;
   }, [language]);
 
+  // For the states of links and the ring of the keyboard, which only CSS can draw.
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const { style } = document.documentElement;
+    style.setProperty('--ring', theme.ink);
+    style.setProperty('--hover', theme.field);
+    style.setProperty('--main-hover', (theme.dark ? darkMain : lightMain).field);
+  }, [theme]);
+
   const base = theme.dark ? DarkTheme : DefaultTheme;
   const hasSidebar =
     Platform.OS === 'web' &&
@@ -116,6 +125,7 @@ function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
             <Stack.Screen name="(auth)" />
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="settings" options={{ animation: 'fade' }} />
+            <Stack.Screen name="settings/agents" options={{ animation: 'fade' }} />
             <Stack.Screen name="onboarding" options={{ presentation: 'fullScreenModal' }} />
           </Stack>
         </View>
@@ -130,12 +140,7 @@ function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
 
 export default function RootLayout() {
   const bootstrapAuth = useAppStore((s) => s.bootstrapAuth);
-  const [fontsLoaded, fontError] = useFonts({
-    Figtree: Figtree_400Regular,
-    FigtreeMedium: Figtree_500Medium,
-    FigtreeSemiBold: Figtree_600SemiBold,
-    FigtreeBold: Figtree_700Bold,
-  });
+  const [fontsLoaded, fontError] = useFonts({ ManropeMedium, ManropeSemiBold, ManropeBold });
 
   useEffect(() => bootstrapAuth(), [bootstrapAuth]);
 

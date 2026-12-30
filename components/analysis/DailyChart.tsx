@@ -92,7 +92,7 @@ export function DailyChart({ daily, currency, average }: DailyChartProps) {
             <View
               style={[
                 styles.bar,
-                { height: expenses > 0 ? Math.max(3, (expenses / max) * HEIGHT) : 0, backgroundColor: theme.accentFill },
+                { height: expenses > 0 ? Math.max(3, (expenses / max) * HEIGHT) : 0, backgroundColor: theme.chart1 },
                 index !== at && endDate !== today && styles.soft,
               ]}
             />
@@ -120,7 +120,7 @@ export function DailyChart({ daily, currency, average }: DailyChartProps) {
           <Text size="label" tone="dim">
             {at === highest ? t('analysis.mostSpent', { date: dates(bar) }) : dates(bar)}
           </Text>
-          <Text weight="semibold" figures>
+          <Text weight="bold" figures>
             {money(bar.expenses)}
           </Text>
         </View>

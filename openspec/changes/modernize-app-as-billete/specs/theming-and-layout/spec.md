@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Soft and friendly look
-Surfaces MUST be neutral, with one strong block for the main figure of the screen. The brand colour MUST mark only the logo, the main action, the current place and what is switched on. What the assistant writes MUST have its own colour. Category colours MUST appear only in tiles, bars and charts. Red MUST mark only what is wrong, once per block at most. The app MUST NOT use sparkles, emoji as icons or uppercase labels, nor gradients outside a drawn card and its colour sliders.
+Surfaces MUST be neutral, with one strong block for the main figure of the screen. The brand colour MUST mark only the logo, the main action, the current place and what is switched on. What the assistant writes MUST have its own colour. Category colours MUST appear only in tiles, bars and charts. Red MUST mark only what is wrong, once per block at most. The app MUST NOT use sparkles, emoji as icons or uppercase labels, nor gradients outside a drawn card, its colour sliders and the light that crosses a placeholder.
 
 #### Scenario: Home
 - **When** Home opens

@@ -140,9 +140,15 @@ export async function open(browser, origin, { state = 'normal', patch = {}, widt
   return { page, api, data, problems, close: () => view.close() };
 }
 
-/** Waits until the launch screen is gone and the page has stopped loading. */
+/** Waits until the launch screen is gone and nothing in view is a placeholder any more. */
 export async function settled(page, quiet = 350) {
-  await page.waitForFunction(() => document.querySelector('main, [role="main"]') && !document.querySelector('[role="status"] [role="progressbar"]'), undefined, { timeout: 15_000 });
+  await page.waitForFunction(() => document.querySelector('main, [role="main"]') && !document.querySelector('[data-testid="launch"]'), undefined, { timeout: 15_000 });
   await page.waitForLoadState('networkidle', { timeout: 4000 }).catch(() => {});
+  await page
+    .waitForFunction(() => ![...document.querySelectorAll('[role="status"][aria-busy="true"]')].some((el) => {
+      const { top, bottom, width } = el.getBoundingClientRect();
+      return width > 0 && bottom > 0 && top < innerHeight;
+    }), undefined, { timeout: 6000 })
+    .catch(() => {});
   await page.waitForTimeout(quiet);
 }

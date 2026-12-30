@@ -94,6 +94,8 @@ export interface MonthlyExpenses {
     /** Not known for some of the cards. */
     isPartial: boolean;
     items: CardInterestItem[];
+    /** Null in a month whose next statements closed already. A server from before it does not say it. */
+    projected?: ProjectedInterest | null;
   };
   /** `expenses` with both amounts of interest, where an unknown one counts as 0. */
   withInterest: number;
@@ -112,6 +114,35 @@ export interface CardInterestItem {
   amount: number;
   closingDate: string;
   dueDate: string | null;
+}
+
+/** What the cards will charge if nothing more is paid. It is in no figure of the month but `ifUnpaid`. */
+export interface ProjectedInterest {
+  asOf: string;
+  total: number;
+  interest: number;
+  fees: number;
+  /** The part of `total` that paying everything on time no longer avoids. */
+  evenIfPaid: number;
+  /** Only those with something to charge. */
+  cards: ProjectedCard[];
+}
+
+export interface ProjectedCard {
+  cardId: string;
+  name: string;
+  /** Owed today, everything included. */
+  balance: number;
+  /** Bought since the last closing. */
+  unbilled: number;
+  toPayNow: { amount: number; dueDate: string; isOverdue: boolean };
+  /** The statement that closes in the month. */
+  bill: { closingDate: string; dueDate: string; isClosed: boolean };
+  charges: { closingDate: string; interest: number; fees: number }[];
+  /** Charged whether the bill is paid or not, so it is not in `total`. */
+  loanInterest: number;
+  total: number;
+  evenIfPaid: number;
 }
 
 export interface EveryMonthItem {

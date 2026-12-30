@@ -62,7 +62,7 @@ export function OwedChart({ none, minimum, noneName, minimumName, from, to }: Ow
             </Svg>
             {/* A picture of one size, so its words keep theirs. */}
             {lines.map(({ name, top }) => (
-              <Text key={name} allowFontScaling={false} weight="semibold" style={[styles.words, styles.name, { top }]}>
+              <Text key={name} allowFontScaling={false} weight="bold" style={[styles.words, styles.name, { top }]}>
                 {name}
               </Text>
             ))}

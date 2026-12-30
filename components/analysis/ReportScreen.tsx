@@ -1,8 +1,8 @@
 import { StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Button, Card, EmptyState, ErrorState, Loading, Notice, Screen, Skeleton, Stat, Text } from '@/components/primitives';
+import { Button, Card, EmptyState, ErrorState, Loading, Notice, Screen, Skeleton, SkeletonRows, Stat, Text } from '@/components/primitives';
 import { Suggestion } from '@/components/analysis/Suggestion';
-import { Logo } from '@/components/icons';
+import { Icon } from '@/components/icons';
 import { RichText } from '@/components/RichText';
 import { space } from '@/constants/theme';
 import { useMoney } from '@/hooks/use-money';
@@ -36,11 +36,15 @@ export function ReportScreen() {
         <ErrorState title={t('analysis.couldNotLoad')} error={query.error} onRetry={() => void query.refetch()} />
       ) : (
         <Loading>
-          <Skeleton width="60%" height={28} />
-          <Card>
-            <Skeleton />
-            <Skeleton />
-            <Skeleton width="70%" />
+          <Skeleton width="60%" text="title" />
+          <Card kind="ai">
+            <Skeleton width="35%" text="title" />
+            {[0, 1, 2, 3, 4].map((line) => (
+              <Skeleton key={line} width={line === 4 ? '70%' : '100%'} />
+            ))}
+          </Card>
+          <Card flush>
+            <SkeletonRows flush />
           </Card>
         </Loading>
       )}
@@ -60,12 +64,12 @@ function Report({ report }: { report: TransactionAnalysis }) {
 
   return (
     <>
-      <Text size="title" weight="semibold" heading={2}>
+      <Text size="title" weight="bold" heading={2}>
         {formatLongDay(report.analysisDate, language, today)}
       </Text>
       {report.status === 'failed' && <Notice kind="warning" title={t('analysis.didNotComplete')} />}
       {report.fullSummary !== '' && (
-        <Card mint start={<Logo size={24} />} title={t('analysis.summary')}>
+        <Card kind="ai" start={<Icon name="assistant" tone="ai" />} title={t('analysis.summary')}>
           <RichText>{report.fullSummary}</RichText>
         </Card>
       )}

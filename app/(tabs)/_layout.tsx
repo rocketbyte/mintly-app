@@ -1,6 +1,8 @@
 import { Platform, View } from 'react-native';
 import { Tabs } from 'expo-router';
+import { useReducedMotion } from 'react-native-reanimated';
 import { TabBar } from '@/components/navigation/TabBar';
+import { motion } from '@/constants/theme';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { useTheme } from '@/lib/theme';
 
@@ -12,6 +14,7 @@ export default function TabLayout() {
   const theme = useTheme();
   const { isDesktop } = useBreakpoint();
   const hasSidebar = isWeb && isDesktop;
+  const isStill = useReducedMotion();
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
@@ -20,7 +23,12 @@ export default function TabLayout() {
         // that Back leaves the sections instead of walking through them.
         backBehavior={isWeb ? 'none' : 'firstRoute'}
         tabBar={(props) => (hasSidebar ? null : <TabBar {...props} />)}
-        screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: theme.bg } }}
+        screenOptions={{
+          headerShown: false,
+          sceneStyle: { backgroundColor: theme.bg },
+          animation: isStill ? 'none' : hasSidebar ? 'fade' : 'shift',
+          transitionSpec: { animation: 'timing', config: { duration: motion.normal } },
+        }}
       >
         <Tabs.Screen name="index" />
         <Tabs.Screen name="transactions" />

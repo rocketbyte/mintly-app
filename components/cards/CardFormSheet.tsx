@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button, Notice, Sheet } from '@/components/primitives';
-import { useSaveCreditCard } from '@/hooks/use-credit-cards';
+import { freeColor } from '@/constants/card-colors';
+import { useCreditCards, useSaveCreditCard } from '@/hooks/use-credit-cards';
 import { useOpening } from '@/hooks/use-opening';
 import { useToday } from '@/hooks/use-today';
 import { errorMessage } from '@/lib/api-error';
@@ -27,15 +28,16 @@ const DETAIL_FIELDS: (keyof CardFormValues)[] = [
 
 export type CardFormTarget = { mode: 'new' } | { mode: 'edit' | 'balance'; card: CreditCard };
 
-interface CardFormSheetProps {
+export interface CardFormSheetProps {
   /** What to edit, or null when closed. `balance` only asks for what the bank shows today. */
   target: CardFormTarget | null;
   onClose: () => void;
   onSaved: (card: CreditCard) => void;
 }
 
-function initialValues(target: CardFormTarget, today: Day): CardFormValues {
-  if (target.mode === 'new') return emptyCardForm();
+/** A new card starts with a colour that no other has. */
+function initialValues(target: CardFormTarget, today: Day, cards: CreditCard[]): CardFormValues {
+  if (target.mode === 'new') return { ...emptyCardForm(), color: freeColor(cards) };
   const values = cardToForm(target.card);
   return target.mode === 'edit'
     ? values
@@ -59,7 +61,9 @@ function CardForm({ target, onClose, onSaved }: CardFormSheetProps) {
   const isEdit = shown.mode === 'edit';
   const isBalance = shown.mode === 'balance';
 
-  const [values, setValues] = useState(() => initialValues(shown, today));
+  const cards = useCreditCards().data ?? [];
+  const [initial] = useState(() => initialValues(shown, today, cards));
+  const [values, setValues] = useState(initial);
   const [isTried, setTried] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
   const errors = isTried ? validateCardForm(values, card, !isEdit) : {};
@@ -101,6 +105,7 @@ function CardForm({ target, onClose, onSaved }: CardFormSheetProps) {
     <Sheet
       visible={target !== null}
       onClose={onClose}
+      isUnsaved={target !== null && JSON.stringify(values) !== JSON.stringify(initial)}
       title={t(isBalance ? 'cards.updateBalance' : isEdit ? 'cards.edit' : 'cards.add')}
       footer={<Button label={t('common.save')} busy={save.isPending} onPress={submit} style={{ flex: 1 }} />}
     >

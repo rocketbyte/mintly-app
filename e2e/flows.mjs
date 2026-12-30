@@ -27,6 +27,9 @@ const calls = (api, method, path) => api.calls.filter((call) => call.method === 
 const IDENTITY = /^\/(me|me\/wallets|tenants\/me)$/;
 const dataCalls = (api) => api.calls.filter(({ path }) => !IDENTITY.test(path));
 
+/** What waits until it is near the screen comes after the readings. */
+const compare = (page) => page.getByText('You also paid').filter({ visible: true }).scrollIntoViewIfNeeded().then(() => page.mouse.move(195, 600)).then(() => page.mouse.wheel(0, 500));
+
 /** The month that the specs work out: 65,239.75 without cards and 31,240.50 on them. */
 function december() {
   const data = scenario('normal');
@@ -81,7 +84,7 @@ const FLOWS = {
       await settled(page);
       await sees(page, limit ? `of RD$${limit.toLocaleString('en')} budget` : 'Spent this month');
       assert.equal(await count(page, /2,000\.50/), 1);
-      assert.equal(await count(page, 'RD$6,999.50'), left);
+      assert.equal(await count(page, 'RD$7,000'), left);
     }
   },
 
@@ -95,8 +98,8 @@ const FLOWS = {
   'home: the owner can make the currency they use the main one': async (start) => {
     const { page, api } = await start({ state: 'otherCurrency' });
     await sees(page, 'Most of your transactions are in DOP');
-    page.once('dialog', (dialog) => dialog.accept());
     await button(page, 'Use DOP').click();
+    await sheet(page).getByRole('button').last().click();
     await page.waitForTimeout(800);
     assert.deepEqual(calls(api, 'PATCH', '/tenants/me')[0].body, { currency: 'DOP' });
     assert.equal(await count(page, 'Most of your transactions are in DOP'), 0);
@@ -154,8 +157,8 @@ const FLOWS = {
     data.gmail = scenario('normal').gmail;
     await page.reload();
     await openEmail();
-    page.once('dialog', (dialog) => dialog.accept());
     await button(page, 'Unlink this email').click();
+    await button(page.getByRole('dialog', { name: /^Unlink this email/ }), 'Unlink this email').click();
     await sees(page, 'Connect Gmail');
     assert.equal(await isCalledBroken(), false);
 
@@ -180,7 +183,7 @@ const FLOWS = {
   'home: an older server without the summary still shows the figures': async (start) => {
     const { page } = await start({ patch: { insights: false } });
     await sees(page, 'RD$13,085 over budget');
-    await sees(page, 'RD$90,000.00');
+    await sees(page, 'RD$90,000');
   },
 
   'every page: refresh keeps it, and Back leads to its parent': async (start) => {
@@ -239,12 +242,19 @@ const FLOWS = {
       await sheet(page).getByLabel('Merchant or description').fill('Cafe Nuevo');
       assert.equal(await isSheetEntry(), true);
       await leave();
+      await sees(sheet(page), 'Your changes are not saved. Discard them?');
+      await button(sheet(page), 'Keep editing').click();
+      await page.getByRole('dialog', { name: /not saved/ }).waitFor({ state: 'hidden' });
+      assert.equal(await sheet(page).getByLabel('Merchant or description').inputValue(), 'Cafe Nuevo');
+      await leave();
+      await button(sheet(page), 'Discard').click();
       await page.getByRole('dialog').waitFor({ state: 'hidden' });
       await page.waitForTimeout(300);
       assert.equal(new URL(page.url()).pathname, '/transactions');
       assert.equal(await isSheetEntry(), false);
     }
-    assert.equal(await page.evaluate(() => history.length), before + 1);
+    // The form, and the question over it.
+    assert.equal(await page.evaluate(() => history.length), before + 2);
     await sees(page, 'Cafe Aroma');
   },
 
@@ -501,7 +511,8 @@ const FLOWS = {
     assert.deepEqual(calls(api, 'PATCH', '/transactions')[0].body, { merchant: 'Cafe Nuevo' });
     if (await page.getByRole('dialog').count()) await button(sheet(page), 'Close').click();
     await main(page).getByRole('button', { name: /^Cafe Nuevo/ }).first().click();
-    page.once('dialog', (dialog) => dialog.accept());
+    await button(sheet(page), 'Delete').click();
+    await sees(sheet(page), 'Delete "Cafe Nuevo"? This cannot be undone.');
     await button(sheet(page), 'Delete').click();
     await page.getByRole('dialog').waitFor({ state: 'hidden' });
     await page.waitForTimeout(400);
@@ -686,12 +697,6 @@ const FLOWS = {
 
   'plan: signing out anywhere says that the changes go with it': async (start) => {
     const { page, api } = await start({ to: '/budget' });
-    const asked = [];
-    let accept = false;
-    page.on('dialog', (dialog) => {
-      asked.push(dialog.message());
-      return accept ? dialog.accept() : dialog.dismiss();
-    });
     await page.getByRole('slider', { name: 'Limit for Transport' }).focus();
     await page.keyboard.press('Home');
     await button(page, 'Undo').waitFor();
@@ -700,13 +705,17 @@ const FLOWS = {
     await page.getByRole('dialog').waitFor({ state: 'hidden' });
     await button(page, /^Menu/).click();
     await button(sheet(page), 'Sign out').click();
+    const text = 'Your changes to the budget are not saved. Discard them?';
+    await sees(sheet(page), text);
+    await button(sheet(page), 'Cancel').click();
+    await page.getByRole('dialog', { name: text }).waitFor({ state: 'hidden' });
     await sheet(page).getByRole('link', { name: 'Settings' }).click();
     await at(page, '/settings');
     await settled(page);
-    accept = true;
     await button(page, 'Sign out').click();
+    await sees(sheet(page), text);
+    await button(sheet(page), 'Discard changes').click();
     await page.getByLabel('Email').waitFor();
-    assert.deepEqual(asked, Array(2).fill('Your changes to the budget are not saved. Discard them?'));
     assert.deepEqual(api.calls.filter(({ method, path }) => method !== 'GET' && path.startsWith('/budgets')), []);
     await page.waitForTimeout(400);
     assert.equal(await page.getByRole('dialog').count(), 0);
@@ -758,7 +767,7 @@ const FLOWS = {
     await sees(page, 'All expenses in December');
     await sees(page, 'RD$96,480.25');
     await sees(page, 'The same total as on Home');
-    await sees(page, 'You also paid RD$15,000 to your cards. It is not added: those purchases already count.');
+    await sees(page, 'You also paid RD$15,000.00 to your cards. It is not added: those purchases already count.');
     const back = async () => {
       await tab(page, 'Spending');
       await at(page, '/analysis');
@@ -780,10 +789,10 @@ const FLOWS = {
 
     await page.getByRole('radio', { name: 'With interest' }).click();
     await sees(page, 'RD$97,055.25');
-    await sees(page, 'Includes an estimate');
+    await sees(page, 'Includes RD$155.00 estimated, if you don’t pay');
     await sees(page, 'RD$420.00');
-    await sees(page, 'Due Dec 30 · estimate');
-    await page.getByRole('link', { name: /^If you don’t pay Mastercard Blue/ }).click();
+    await sees(page, 'RD$1,105.00');
+    await main(page).getByRole('link', { name: /Mastercard Blue/ }).click();
     await at(page, `/cards/${api.data.cards[1].id}`);
   },
 
@@ -799,7 +808,8 @@ const FLOWS = {
     assert.equal(await page.getByRole('radio', { name: /^(Jul|Aug|Sep|Oct|Nov|Dec) / }).count(), 6);
     await button(page, 'December 2026').waitFor();
     await page.getByRole('radio', { name: 'With interest' }).click();
-    await sees(page, 'Not known: the card was added later');
+    await sees(page, 'Not known');
+    await sees(page, 'The card was added later');
     assert.equal(await main(page).getByText('RD$0.00').count(), 0);
     const row = button(main(page), /^Without cards/);
     const [amount] = (await row.innerText()).match(/RD\$[\d,.]+/);
@@ -850,6 +860,7 @@ const FLOWS = {
     const { page, data } = await start({ to: '/analysis', patch: { fail: [/^\/credit-cards\/projection/] } });
     await sees(page, 'All expenses in December');
     await page.getByRole('radio', { name: 'With interest' }).click();
+    await compare(page);
     await sees(page, 'The comparison could not be loaded');
     data.fail = [];
     await button(page, 'Try again').click();
@@ -861,12 +872,14 @@ const FLOWS = {
     const interest = (page) => page.getByRole('radio', { name: 'With interest' }).click();
     const one = await start({ state: 'oneCard', to: '/analysis' });
     await interest(one.page);
+    await compare(one.page);
     await sees(one.page, 'If you don’t pay Visa Gold');
     await sees(one.page, 'You owe RD$18,420.00 on this statement. Paying it all by Jan 12, 2027 adds no interest.');
     assert.deepEqual(await rows(one.page), [['RD$0', 'RD$0'], ['RD$6,826', 'RD$6,673'], ['RD$10,800', 'RD$29,220']]);
 
     const { page } = await start({ patch: { cards: [cardA(), cardB(), cardC()] }, to: '/analysis' });
     await interest(page);
+    await compare(page);
     await page.getByRole('table').waitFor();
     assert.deepEqual((await rows(page))[2], ['RD$40,400', 'RD$104,032']);
     await button(page, 'Visa Platinum').click();
@@ -963,7 +976,7 @@ const FLOWS = {
     await settled(page);
     await page.getByRole('heading', { name: 'Spent', exact: true }).waitFor();
     for (const text of ['To pay soon', 'By month end', 'Daily average', /a day for the/]) assert.equal(await count(page, text), 0, String(text));
-    await button(page, 'See spending').click();
+    await button(main(page), 'Spending').click();
     await at(page, '/analysis');
     await button(page, 'November 2026').waitFor();
   },
@@ -1135,8 +1148,8 @@ const FLOWS = {
     await settled(page);
     await page.goto(`${page.origin}/settings`);
     await settled(page);
-    page.once('dialog', (dialog) => dialog.accept());
     await button(page, 'Sign out').click();
+    await button(sheet(page), 'Sign out').click();
     await sees(page, 'Welcome back');
     const left = await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]));
     assert.ok(!/private|owner|Cafe|firebase:authUser/.test(left), left);
@@ -1256,13 +1269,327 @@ const FLOWS = {
         sessionStorage.setItem('violations', JSON.stringify([...seen, `${location.pathname}: ${event.violatedDirective} ${event.blockedURI}`]));
       }),
     });
-    for (const path of ['/', '/transactions', '/budget', '/chat', '/cards', `/cards/${data.cards[0].id}`, '/analysis', `/analysis/${data.analysis.id}`, '/alerts', '/settings', '/onboarding', '/nothing']) {
+    for (const path of ['/', '/transactions', '/budget', '/chat', '/cards', `/cards/${data.cards[0].id}`, '/analysis', `/analysis/${data.analysis.id}`, '/alerts', '/settings', '/settings/agents', '/onboarding', '/nothing']) {
       const response = await page.goto(page.origin + path);
       const headers = response.headers();
       assert.ok(headers['content-security-policy-report-only'] && headers['strict-transport-security'] && headers['x-content-type-options'] && headers['referrer-policy'], path);
       await settled(page);
     }
     assert.deepEqual(await page.evaluate(() => JSON.parse(sessionStorage.getItem('violations') ?? '[]')), []);
+  },
+
+  'loading: the page keeps its shape, and nothing moves when the figures arrive': async (start) => {
+    const watch = () => {
+      globalThis.__moved = [];
+      // The launch screen covers what is under it.
+      globalThis.__uncovered = Infinity;
+      const look = (now) => {
+        if (document.querySelector('main, [role="main"]') && !document.querySelector('[data-testid="launch"]')) globalThis.__uncovered = now;
+        else requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+      new PerformanceObserver((list) => {
+        for (const { value, startTime, sources } of list.getEntries()) globalThis.__moved.push({ value, startTime, what: sources.map(({ node }) => (node?.innerText ?? node?.parentElement?.innerText ?? '').slice(0, 60)) });
+      }).observe({ type: 'layout-shift', buffered: true });
+    };
+    const shown = { '/': 'December 2026', '/transactions': 'This month', '/analysis': 'December 2026', '/budget': 'Budget', '/cards': 'Cards' };
+    const card = creditCard();
+    const jumps = [];
+    for (const [to, title] of Object.entries({ ...shown, [`/cards/${card.id}`]: 'Card' })) await Promise.all([390, 1280].map(async (width) => {
+      const { page } = await start({ to: '/nothing', width, init: watch, patch: { delay: 900, cards: [card] } });
+      await page.goto(page.origin + to, { waitUntil: 'commit' });
+      await sees(page, title);
+      await page.getByRole('status', { name: 'Loading' }).first().waitFor();
+      await settled(page, 1200);
+      await page.waitForFunction(() => ![...document.querySelectorAll('[role="status"][aria-busy="true"]')].some((el) => el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().top < innerHeight));
+      const moved = await page.evaluate(() => globalThis.__moved.filter(({ startTime }) => startTime > globalThis.__uncovered));
+      const total = moved.reduce((sum, { value }) => sum + value, 0);
+      if (total > 0.1) jumps.push(`${to} at ${width} moved ${total.toFixed(3)}: ${JSON.stringify(moved.filter(({ value }) => value > 0.02))}`);
+    }));
+    assert.deepEqual(jumps, []);
+  },
+
+  'loading: a quick answer shows no placeholder, and a very long wait says so': async (start) => {
+    const watch = () => {
+      const seen = (globalThis.__waits = []);
+      let since = null;
+      let isSeen = false;
+      const look = (now) => {
+        const all = [...document.querySelectorAll('[role="status"][aria-busy="true"] > div')].filter((el) => {
+          const { top, bottom, width } = el.getBoundingClientRect();
+          return width > 0 && bottom > 0 && top < innerHeight;
+        });
+        if (all.length === 0) since = null;
+        else since ??= now;
+        const isNow = all.some((el) => getComputedStyle(el).opacity !== '0');
+        // How long the place was empty before its placeholder was seen.
+        if (isNow && !isSeen) seen.push(now - since);
+        isSeen = isNow;
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    };
+    const { page, data } = await start({ init: watch });
+    await page.waitForTimeout(1500);
+    data.delay = 500;
+    for (const name of ['Spending', 'Activity']) {
+      await page.evaluate(() => { globalThis.__waits.length = 0; });
+      await tab(page, name);
+      await settled(page);
+      const waits = await page.evaluate(() => globalThis.__waits);
+      assert.ok(waits.length > 0 && waits[0] >= 150, `${name} showed a placeholder after ${waits} ms`);
+    }
+    data.delay = 30_000;
+    await page.goto(`${page.origin}/cards`);
+    await page.waitForTimeout(9000);
+    assert.equal(await count(page, 'This is taking longer than usual…'), 0);
+    await sees(page, 'This is taking longer than usual…');
+  },
+
+  'loading: the figures of before stay dimmed until those of another month arrive': async (start) => {
+    const { page, data } = await start({ to: '/analysis' });
+    data.delay = 4000;
+    await page.getByRole('radio', { name: /^Nov / }).press('Space');
+    await page.waitForFunction(() => [...document.querySelectorAll('[aria-busy="true"]')].some((el) =>
+      el.innerText.includes('RD$133,085.09') && Number(getComputedStyle(el).opacity) < 1 && el.querySelector('[role="status"]')?.textContent === 'Loading…'));
+    await sees(page, 'All expenses in November');
+    await main(page).locator('[aria-busy="true"]').filter({ hasText: 'RD$133,085.09' }).waitFor({ state: 'detached' });
+  },
+
+  'places: two quick taps open the second, and none is left halfway': async (start) => {
+    const { page } = await start({ reducedMotion: 'no-preference' });
+    for (const [first, second, path] of [['Spending', 'Cards', '/cards'], ['Activity', 'Home', '/'], ['Cards', 'Assistant', '/chat'], ['Home', 'Activity', '/transactions']]) {
+      await tab(page, first);
+      await page.waitForTimeout(60);
+      await tab(page, second);
+      await at(page, path);
+      await page.waitForTimeout(900);
+      const at390 = await page.getByRole('main').filter({ visible: true }).evaluateAll((all) =>
+        all.map((el) => {
+          let opacity = 1;
+          for (let up = el; up; up = up.parentElement) opacity *= Number(getComputedStyle(up).opacity);
+          return [Math.round(el.getBoundingClientRect().left), opacity, el.getBoundingClientRect().width];
+        }));
+      assert.deepEqual(at390, [[0, 1, 390]], `${first}, ${second}`);
+    }
+  },
+
+  'places: one already visited shows its content at once, and Home asks for nothing of the others': async (start) => {
+    const { page, api, data } = await start();
+    await page.waitForTimeout(2500);
+    // The list of cards is on Home itself: what is to be paid soon.
+    const others = dataCalls(api).filter(({ path, query }) => /monthly-expenses|projection|analyses\/(?!latest)|agent-keys/.test(path) || (path === '/transactions' && /limit=50/.test(query)));
+    assert.deepEqual(others.map(({ path }) => path), []);
+    await tab(page, 'Cards');
+    await sees(page, 'Visa Gold');
+    await tab(page, 'Home');
+    data.delay = 3000;
+    await tab(page, 'Cards');
+    await page.waitForTimeout(150);
+    assert.ok(await main(page).getByRole('link', { name: /Visa Gold/ }).or(main(page).getByRole('button', { name: /Visa Gold/ })).count());
+    assert.equal(await main(page).getByRole('status', { name: 'Loading' }).count(), 0);
+  },
+
+  'panel: on a computer the detail opens at the side, and Escape gives back the list and the focus': async (start) => {
+    const { page } = await start({ to: '/transactions', width: 1280, height: 800 });
+    const row = main(page).getByRole('button', { name: /^Uber/ }).nth(1);
+    await row.scrollIntoViewIfNeeded();
+    const before = await row.boundingBox();
+    await row.focus();
+    await page.keyboard.press('Enter');
+    await button(sheet(page), 'Edit').waitFor();
+    await page.waitForTimeout(300);
+    const panel = await button(sheet(page), 'Close').boundingBox();
+    assert.ok(panel.x > 1280 - 440, `it is at ${panel.x}`);
+    await page.keyboard.press('Escape');
+    await page.getByRole('dialog').waitFor({ state: 'hidden' });
+    assert.deepEqual(await row.boundingBox(), before);
+    assert.ok(await row.evaluate((el) => el === document.activeElement));
+  },
+
+  'interest: what is certain and what can be avoided are apart, card by card': async (start) => {
+    const { page } = await start({ state: 'fiveCards', to: '/analysis' });
+    await page.getByRole('radio', { name: 'With interest', exact: true }).click();
+    await settled(page);
+    const text = (await main(page).innerText()).replace(/\n+/g, ' | ');
+    for (const part of ['Calculated | RD$1,040.00 | Already certain in December', 'Projected | RD$3,750.00 | If you don’t pay what you spent', 'Mastercard Blue', 'RD$10,000.00', 'is not added to December']) assert.ok(text.includes(part), `${part} is not in ${text.slice(0, 900)}`);
+    assert.equal(await main(page).getByRole('img', { name: 'Projected' }).count() > 2, true);
+
+    await page.getByRole('radio', { name: /^Nov / }).press('Space');
+    await sees(page, 'With card interest in November');
+    await settled(page);
+    assert.equal(await count(page, 'Projected'), 0);
+    await sees(page, 'Calculated');
+  },
+
+  'interest: three cards with other days add up apart, and the next month is not in this one': async (start) => {
+    const charge = (closingDate, interest) => [{ closingDate, interest, fees: 0 }];
+    const cards = [
+      creditCard({ name: 'One', charged: 420, charges: charge('2027-01-20', 900) }),
+      creditCard({ name: 'Two', charges: [...charge('2026-12-31', 200), ...charge('2027-01-31', 500)] }),
+      creditCard({ name: 'Three', charges: charge('2027-01-31', 250) }),
+    ];
+    const { page } = await start({ to: '/analysis', patch: { cards } });
+    await page.getByRole('radio', { name: 'With interest', exact: true }).click();
+    await sees(page, 'RD$420.00');
+    await sees(page, 'RD$1,850.00');
+    // 133,085.09, with the 420 of December and the 200 of December 31.
+    await sees(page, 'RD$133,705.09');
+    await sees(page, 'If you pay everything on time, these RD$1,850.00 are not charged.');
+    await sees(page, /What is charged in January 2027 is not added to December/);
+  },
+
+  'interest: a server that does not say it yet is not an error': async (start) => {
+    const { page, data } = await start({ to: '/analysis', patch: { projected: false } });
+    await page.getByRole('radio', { name: 'With interest', exact: true }).click();
+    await sees(page, 'Calculated');
+    await sees(page, 'RD$420.00');
+    const isClean = async () => assert.equal((await count(page, 'Projected')) + (await count(page, /no longer exists|could not be/)), 0);
+    await isClean();
+    for (const path of ['/cards', `/cards/${data.cards[0].id}`]) {
+      await page.goto(page.origin + path);
+      await settled(page);
+      await sees(page, 'Calculated');
+      await isClean();
+    }
+    // One from before the monthly expenses too.
+    data.monthlyExpenses = false;
+    for (const path of ['/analysis', '/cards', `/cards/${data.cards[0].id}`]) {
+      await page.goto(page.origin + path);
+      await settled(page);
+      await isClean();
+    }
+  },
+
+  'interest: a card says what it charges, when, and what paying today no longer avoids': async (start) => {
+    const { page, data } = await start({ patch: { cards: [creditCard({ charged: 420 }), cardC()] } });
+    await page.goto(`${page.origin}/cards/${data.cards[0].id}`);
+    await sees(page, 'RD$420.00');
+    await sees(page, 'RD$900.00');
+    await sees(page, 'Charged Jan 20, if not paid by Jan 12');
+    await page.goto(`${page.origin}/cards/${data.cards[1].id}`);
+    await sees(page, 'This payment is overdue');
+    await sees(page, 'Was due Nov 30');
+    await sees(page, /RD\$466\.67 of it is charged even if you pay today/);
+  },
+
+  'agents: a key is shown once, stays nowhere, and can be removed': async (start) => {
+    const { page, data, api } = await start({ to: '/settings', patch: { agentKeys: [] }, permissions: ['clipboard-read', 'clipboard-write'] });
+    await main(page).getByRole('link', { name: /^Access for agents/ }).click();
+    await at(page, '/settings/agents');
+    await sees(page, 'No agent can read this wallet yet.');
+    await button(page, 'Create key').click();
+    await sees(sheet(page), /It cannot change anything/);
+    await button(sheet(page), 'Create key').click();
+    await sees(sheet(page), 'Give the key a name.');
+    await sheet(page).getByLabel('Name', { exact: true }).fill('Claude Code');
+    await button(sheet(page), 'Create key').click();
+    await sees(sheet(page), /^Copy it now/);
+    assert.deepEqual(calls(api, 'POST', '/agent-keys').map(({ body }) => body), [{ name: 'Claude Code', expiresInDays: 90 }]);
+    await button(sheet(page), 'Copy Key').click();
+    await sees(sheet(page), 'Copied');
+    const key = await page.evaluate(() => navigator.clipboard.readText());
+    assert.ok(key.endsWith(data.agentKeys[0].lastFour) && key.length > 8, key);
+    await sees(sheet(page), new RegExp(`^claude mcp add .*${key}`));
+    await button(sheet(page), 'Done').click();
+    await page.getByRole('dialog').waitFor({ state: 'hidden' });
+    await sees(page, new RegExp(`${data.agentKeys[0].lastFour} · Not used yet`));
+    const isGone = async () => {
+      const left = await page.evaluate(async () => {
+        const kept = await Promise.all((await indexedDB.databases()).map(({ name }) => new Promise((resolve) => {
+          const opening = indexedDB.open(name);
+          opening.onsuccess = () => {
+            const names = [...opening.result.objectStoreNames];
+            if (names.length === 0) return resolve([]);
+            const all = names.map((store) => new Promise((done) => { const read = opening.result.transaction(store).objectStore(store).getAll(); read.onsuccess = () => done(read.result); }));
+            Promise.all(all).then(resolve);
+          };
+        })));
+        return JSON.stringify([{ ...localStorage }, { ...sessionStorage }, kept, history.state, location.href, document.body.innerHTML]);
+      });
+      assert.ok(!left.includes(key), 'the key is still there');
+    };
+    await isGone();
+    await button(page, 'Remove Claude Code').click();
+    await button(sheet(page), 'Remove').click();
+    await sees(page, 'The agent with the key Claude Code can no longer read this wallet.');
+    await sees(page, 'No agent can read this wallet yet.');
+    await page.reload();
+    await settled(page);
+    await isGone();
+  },
+
+  'agents: a server without them has no such section': async (start) => {
+    const { page } = await start({ to: '/settings', patch: { agentKeys: null } });
+    assert.equal(await count(page, /AI agents|Access for agents|no longer exists/), 0);
+    await page.goto(`${page.origin}/settings/agents`);
+    await sees(page, 'Not available yet');
+    assert.equal(await count(page, /no longer exists/), 0);
+  },
+
+  'card color: made with the keyboard, saved, and one from before is kept': async (start) => {
+    const card = creditCard({ color: '#1F2937' });
+    const { page, api, data } = await start({ patch: { cards: [card] } });
+    await page.goto(`${page.origin}/cards/${card.id}`);
+    await settled(page);
+    await button(page, 'Edit card').click();
+    const choose = button(sheet(page), 'Change color');
+    await choose.focus();
+    await page.keyboard.press('Enter');
+    const hue = page.getByRole('slider', { name: 'Hue' });
+    await hue.focus();
+    const before = await hue.getAttribute('aria-valuetext');
+    await page.keyboard.press('ArrowRight');
+    assert.notEqual(await hue.getAttribute('aria-valuetext'), before);
+    const code = sheet(page).getByRole('textbox');
+    await code.fill('#zz');
+    await code.blur();
+    await sees(sheet(page), /^Enter a code such as/);
+    await code.fill('#fa3');
+    await code.blur();
+    await page.getByRole('slider', { name: 'Tone' }).press('Home');
+    await code.fill('#8a5cf6');
+    await button(sheet(page), 'Use this color').click();
+    await page.getByRole('slider', { name: 'Hue' }).waitFor({ state: 'hidden' });
+    await button(sheet(page), 'Save').click();
+    await page.getByRole('dialog').waitFor({ state: 'hidden' });
+    assert.equal(data.cards[0].color, '#8A5CF6');
+
+    // Another change leaves the color of a card as it was.
+    data.cards[0].color = '#0B6E4F';
+    await page.reload();
+    await settled(page);
+    await button(page, 'Edit card').click();
+    await sheet(page).getByLabel('Card name').fill('New name');
+    await button(sheet(page), 'Save').click();
+    await page.getByRole('dialog').waitFor({ state: 'hidden' });
+    assert.equal(data.cards[0].color, '#0B6E4F');
+    assert.equal(calls(api, 'PATCH', '/credit-cards').length + calls(api, 'PUT', '/credit-cards').length, 2);
+  },
+
+  'card form: closing it with changes asks first': async (start) => {
+    const { page, api } = await start({ to: '/cards' });
+    await button(page, 'Add').last().click();
+    await sheet(page).getByRole('button', { name: /^Credit card/ }).click();
+    await sheet(page).getByLabel('Card name').fill('Mine');
+    await page.keyboard.press('Escape');
+    await sees(sheet(page), 'Your changes are not saved. Discard them?');
+    await button(sheet(page), 'Keep editing').click();
+    await page.getByRole('dialog', { name: /not saved/ }).waitFor({ state: 'hidden' });
+    assert.equal(await sheet(page).getByLabel('Card name').inputValue(), 'Mine');
+    await button(sheet(page), 'Close').click();
+    await button(sheet(page), 'Discard').click();
+    await page.getByRole('dialog').waitFor({ state: 'hidden' });
+    assert.deepEqual(api.calls.filter(({ method }) => method !== 'GET'), []);
+  },
+
+  'name: every page says Billete, also in Spanish': async (start) => {
+    const { page } = await start({ language: 'es', to: '/transactions' });
+    assert.equal(await page.title(), 'Actividad · Billete');
+    await page.goto(`${page.origin}/settings/agents`);
+    await settled(page);
+    assert.ok((await page.title()).endsWith(' · Billete'), await page.title());
+    assert.equal(await page.getByText(/mintly|kualtico/i).count(), 0);
   },
 };
 

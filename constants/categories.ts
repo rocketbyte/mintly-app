@@ -1,4 +1,5 @@
 import type { IconName } from '@/components/icons';
+import { mix } from '@/constants/card-colors';
 import type { Theme } from '@/constants/theme';
 
 export type CategoryKey =
@@ -49,15 +50,6 @@ export const CATEGORIES: Record<CategoryKey, Category> = {
   transfer:      { key: 'transfer',      label: 'Transfer',          color: '#7C93A8', icon: 'transfer' },
   other:         { key: 'other',         label: 'Other',             color: '#8C948E', icon: 'other' },
 };
-
-/** The colour `part` of the way from one `#RRGGBB` to another. */
-function mix(from: string, to: string, part: number): string {
-  const channel = (at: number) => {
-    const [a, b] = [from, to].map((color) => parseInt(color.slice(at, at + 2), 16));
-    return Math.round(a + (b - a) * part).toString(16).padStart(2, '0');
-  };
-  return `#${channel(1)}${channel(3)}${channel(5)}`;
-}
 
 /** For bars and slices with the name beside them. Never for text: some are too light for it. */
 export const categoryColor = (raw: string, theme: Theme): string => {

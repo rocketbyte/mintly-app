@@ -1,6 +1,6 @@
 import { Screen } from '@/components/primitives';
 import { useTranslation } from '@/lib/i18n';
-import { AccountSection, AlertsSection, EmailSection, HelpSection, LookSection, WalletSection } from './sections';
+import { AccountSection, AgentsSection, AlertsSection, EmailSection, HelpSection, LookSection, WalletSection } from './sections';
 
 export function SettingsScreen() {
   const { t } = useTranslation();
@@ -11,6 +11,7 @@ export function SettingsScreen() {
       <EmailSection />
       <AlertsSection />
       <LookSection />
+      <AgentsSection />
       <HelpSection />
     </Screen>
   );

@@ -76,3 +76,8 @@ export const senderKeys = {
   all: ['senders'] as const,
   list: () => [...senderKeys.all, 'list'] as const,
 };
+
+export const agentKeyKeys = {
+  all: ['agent-keys'] as const,
+  list: () => [...agentKeyKeys.all, 'list'] as const,
+};

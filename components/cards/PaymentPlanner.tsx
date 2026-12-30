@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
-import { AmountField, Button, Card, Notice, Text } from '@/components/primitives';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AmountField, Button, Card, Loading, Notice, Old, Skeleton, Text } from '@/components/primitives';
 import { checkWithSpace } from '@/components/primitives/Choice';
+import { pressStyle } from '@/components/primitives/press';
 import { radius, space, TOUCH } from '@/constants/theme';
 import { useCreditCards, usePaymentPreview } from '@/hooks/use-credit-cards';
 import { useDayLabel } from '@/hooks/use-day-label';
@@ -17,7 +18,7 @@ import { TransactionSource, type CreditCard, type PaymentPreview } from '@/types
 
 type Choice = 'full' | 'minimum' | 'other';
 
-interface PaymentPlannerProps {
+export interface PaymentPlannerProps {
   card: CreditCard;
   /** False for members of a shared wallet: they can compare payments, not record one. */
   canRecord: boolean;
@@ -119,7 +120,7 @@ export function PaymentChoice({ card, canRecord }: PaymentPlannerProps) {
       )}
 
       {amount !== null && !record.isSuccess && (
-        <View aria-live="polite" style={{ opacity: isCurrent || preview.isError ? 1 : 0.5 }}>
+        <View aria-live="polite">
           {preview.isError ? (
             <Notice
               kind="bad"
@@ -129,9 +130,17 @@ export function PaymentChoice({ card, canRecord }: PaymentPlannerProps) {
               {errorMessage(preview.error, t)}
             </Notice>
           ) : preview.data ? (
-            <Effect card={card} preview={preview.data} />
+            <Old isOld={!isCurrent}>
+              <Effect card={card} preview={preview.data} />
+            </Old>
           ) : (
-            <ActivityIndicator aria-label={t('common.loading')} style={styles.loading} />
+            <Loading>
+              <View>
+                <Skeleton text="body" />
+                <Skeleton text="body" />
+                <Skeleton width="60%" text="body" />
+              </View>
+            </Loading>
           )}
         </View>
       )}
@@ -180,19 +189,20 @@ function Option({ label, value, selected, disabled = false, onPress }: OptionPro
       disabled={disabled}
       onPress={onPress}
       {...(!disabled && checkWithSpace(onPress))}
-      style={[
+      style={(state) => [
         styles.option,
-        { borderColor: selected ? theme.accent : theme.edge, backgroundColor: selected ? theme.accentTint : 'transparent' },
+        { borderColor: selected ? theme.ink : theme.edge, backgroundColor: selected ? theme.sel : 'transparent' },
+        !disabled && pressStyle(state, theme.field),
       ]}
     >
-      <View style={[styles.radio, { borderColor: selected ? theme.accent : theme.dim }]}>
-        {selected && <View style={[styles.dot, { backgroundColor: theme.accent }]} />}
+      <View style={[styles.radio, { borderColor: selected ? theme.ink : theme.dim }]}>
+        {selected && <View style={[styles.dot, { backgroundColor: theme.ink }]} />}
       </View>
-      <Text weight="medium" tone={disabled ? 'dim' : 'ink'} style={styles.optionLabel}>
+      <Text weight="semibold" tone={disabled ? 'dim' : 'ink'} style={styles.optionLabel}>
         {label}
       </Text>
       {value && (
-        <Text weight={disabled ? 'regular' : 'semibold'} tone={disabled ? 'dim' : 'ink'} figures>
+        <Text weight={disabled ? 'medium' : 'bold'} tone={disabled ? 'dim' : 'ink'} figures>
           {value}
         </Text>
       )}
@@ -206,7 +216,7 @@ function Effect({ card, preview }: { card: CreditCard; preview: PaymentPreview }
   const money = useMoney();
   const dayLabel = useDayLabel();
   const { statement, expectedCharges } = card.status;
-  const avoidsInterest = expectedCharges.interest > 0 && preview.expectedCharges.interest === 0;
+  const avoidsInterest = !statement.isOverdue && expectedCharges.interest > 0 && preview.expectedCharges.interest === 0;
 
   const parts = [
     t('cards.split', {
@@ -234,10 +244,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
     borderWidth: 1,
-    borderRadius: radius.control,
+    borderRadius: radius.tile,
   },
   radio: { width: 20, height: 20, borderRadius: radius.full, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 10, height: 10, borderRadius: radius.full },
   optionLabel: { flexGrow: 1, flexShrink: 1 },
-  loading: { alignSelf: 'flex-start' },
 });

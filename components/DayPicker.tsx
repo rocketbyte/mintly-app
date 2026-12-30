@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Icon } from '@/components/icons';
 import { Chip, ChipGroup, IconButton, Text } from '@/components/primitives';
-import { radius, space, TOUCH } from '@/constants/theme';
+import { pressStyle } from '@/components/primitives/press';
+import { CARD_PADDING, radius, space, TOUCH } from '@/constants/theme';
 import { useWalletSettings } from '@/hooks/use-me';
 import { useToday } from '@/hooks/use-today';
 import { useTranslation } from '@/lib/i18n';
@@ -33,7 +34,7 @@ export function DayField({ label, value, onChange, error, shortcuts, min }: DayF
 
   return (
     <View style={styles.field}>
-      <Text size="label" weight="medium" tone="dim">
+      <Text size="label" weight="semibold" tone="dim">
         {label}
       </Text>
       <Pressable
@@ -41,7 +42,7 @@ export function DayField({ label, value, onChange, error, shortcuts, min }: DayF
         aria-label={`${label}: ${text}`}
         aria-expanded={isOpen}
         onPress={() => setOpen(!isOpen)}
-        style={[styles.box, { backgroundColor: theme.card, borderColor: error ? theme.neg : theme.edge }]}
+        style={(state) => [pressStyle(state), styles.box, { backgroundColor: theme.field, borderColor: error ? theme.neg : theme.edge }]}
       >
         <Icon name="calendar" size={18} tone="dim" />
         <Text tone={value ? 'ink' : 'dim'} style={styles.text}>
@@ -78,7 +79,7 @@ function Calendar({ value, min, max, onPick }: { value: Day | null; min?: Day; m
     <View style={[styles.calendar, { borderColor: theme.hair, backgroundColor: theme.card }]}>
       <View style={styles.months}>
         <IconButton icon="back" label={t('dates.previousMonth')} onPress={() => setMonth(addMonths(month, -1))} />
-        <Text weight="semibold" style={styles.month} aria-live="polite">
+        <Text weight="bold" style={styles.month} aria-live="polite">
           {formatMonth(month, language)}
         </Text>
         <IconButton icon="next" label={t('dates.nextMonth')} disabled={!canGo(1)} onPress={() => setMonth(addMonths(month, 1))} />
@@ -105,9 +106,9 @@ function Calendar({ value, min, max, onPick }: { value: Day | null; min?: Day; m
               aria-pressed={isOn}
               disabled={isOut}
               onPress={() => onPick(day)}
-              style={[styles.cell, styles.day, isOn && { backgroundColor: theme.accentFill }, isOut && styles.out]}
+              style={(state) => [styles.cell, styles.day, isOn && { backgroundColor: theme.accentFill }, isOut && styles.out, !isOut && pressStyle(state, isOn ? undefined : theme.sel)]}
             >
-              <Text size="label" weight={isOn ? 'bold' : 'regular'} tone={isOn ? 'onAccent' : 'ink'} figures>
+              <Text size="label" weight={isOn ? 'bold' : 'medium'} tone={isOn ? 'onAccent' : 'ink'} figures>
                 {Number(day.slice(8))}
               </Text>
             </Pressable>
@@ -128,14 +129,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.sm,
-    minHeight: 48,
-    paddingHorizontal: space.md,
+    minHeight: 50,
+    paddingHorizontal: 14,
     borderRadius: radius.control,
     borderWidth: 1,
   },
   text: { flex: 1 },
   // From edge to edge of its sheet: seven days of 44 px need the width of the narrowest phone.
-  calendar: { marginHorizontal: -space.lg, paddingVertical: space.sm, borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth },
+  calendar: { marginHorizontal: -CARD_PADDING, paddingVertical: space.sm, borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth },
   months: { flexDirection: 'row', alignItems: 'center' },
   month: { flex: 1, textAlign: 'center' },
   week: { flexDirection: 'row', flexWrap: 'wrap' },

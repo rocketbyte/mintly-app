@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   createCreditCard,
   deleteCreditCard,
@@ -12,14 +12,15 @@ import { invalidateTransactionDependents } from '@/lib/invalidate-transactions';
 import { useSessionReady } from '@/hooks/use-me';
 import type { CreditCard, CreditCardDraft, CreditCardUpdate, PaymentPreview } from '@/types';
 
+export const creditCardsQuery = queryOptions({
+  queryKey: creditCardKeys.list(),
+  queryFn: ({ signal }): Promise<CreditCard[]> => getCreditCards({ signal }),
+});
+
 /** The wallet's cards with what each one owes today. */
 export function useCreditCards(enabled = true) {
   const ready = useSessionReady();
-  return useQuery<CreditCard[]>({
-    queryKey: creditCardKeys.list(),
-    queryFn: ({ signal }) => getCreditCards({ signal }),
-    enabled: ready && enabled,
-  });
+  return useQuery({ ...creditCardsQuery, enabled: ready && enabled });
 }
 
 /** What the cards add and leave over the next months, for three ways of paying them. */

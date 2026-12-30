@@ -2,10 +2,11 @@ import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { Suggestion } from '@/components/analysis/Suggestion';
-import { Logo } from '@/components/icons';
+import { Icon } from '@/components/icons';
 import { Button, Card, IconButton, ListRow, Loading, Skeleton, Text } from '@/components/primitives';
 import { RichText } from '@/components/RichText';
 import { CARD_PADDING, space, textSize } from '@/constants/theme';
+import { useAmountText } from '@/hooks/use-amount-text';
 import { useLatestMonthlyNote, useLatestReport, useRewriteNote, useRewriteReport } from '@/hooks/use-reports';
 import { useToday } from '@/hooks/use-today';
 import { useWalletContext } from '@/hooks/use-wallets';
@@ -44,7 +45,7 @@ const LINES = 4;
 const lineHeight = textSize.body.lineHeight as number | string;
 const FOUR_LINES = (typeof lineHeight === 'string' ? `${parseFloat(lineHeight) * LINES}rem` : lineHeight * LINES) as number;
 
-/** What Kualtico wrote about the month that is on screen. */
+/** What the assistant wrote about the month that is on screen. */
 export function NoteCard({ summary: { period } }: { summary: InsightsSummary }) {
   const { t, language } = useTranslation();
   const query = useLatestMonthlyNote();
@@ -59,13 +60,13 @@ export function NoteCard({ summary: { period } }: { summary: InsightsSummary }) 
 
   return (
     <Card
-      mint
+      kind="ai"
       title={t('home.monthlyNote')}
-      start={<Logo size={24} />}
+      start={<Icon name="assistant" tone="ai" />}
       action={
         canRun && period.isCurrentMonth && !query.isPending && (
           <View style={styles.edge}>
-            <IconButton icon="refresh" tone="accent" label={t('analysis.regenNote')} disabled={isRunning} onPress={rewrite} />
+            <IconButton icon="refresh" tone="ai" label={t('analysis.regenNote')} disabled={isRunning} onPress={rewrite} />
           </View>
         )
       }
@@ -80,6 +81,7 @@ export function NoteCard({ summary: { period } }: { summary: InsightsSummary }) 
           {!isReadOnly && (
             <Button
               kind="quiet"
+              leads
               label={t('home.askAbout')}
               style={styles.last}
               onPress={() => {
@@ -100,10 +102,11 @@ export function NoteCard({ summary: { period } }: { summary: InsightsSummary }) 
 /** Up to four lines, and the rest when it is asked for. */
 function Note({ text }: { text: string }) {
   const { t } = useTranslation();
+  const write = useAmountText();
   const [isOpen, setOpen] = useState(false);
   const [height, setHeight] = useState({ all: 0, shown: 0 });
   if (isOpen) return <RichText>{text}</RichText>;
-  const plain = parseRichText(text)
+  const plain = parseRichText(write(text))
     .map(({ marker, spans }) => (marker && marker !== '•' ? `${marker} ` : '') + spans.map((span) => span.text).join(''))
     .join(' ');
   return (
@@ -132,6 +135,7 @@ const MAX_SUGGESTIONS = 2;
 export function SuggestionsCard() {
   const { t, language } = useTranslation();
   const today = useToday();
+  const write = useAmountText();
   const query = useLatestReport();
   const report = query.data;
   const { canRun, rewrite, isRunning, problem } = useRewriteReport(report);
@@ -168,7 +172,7 @@ export function SuggestionsCard() {
             title={t(report.status === 'failed' ? 'analysis.didNotComplete' : 'analysis.dailyReport')}
             detail={
               <Text size="label" tone="dim" numberOfLines={3}>
-                {report.summary}
+                {write(report.summary)}
               </Text>
             }
             href={href}

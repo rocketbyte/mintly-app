@@ -1,9 +1,11 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Card, ErrorState, Loading, Skeleton, Text } from '@/components/primitives';
 import { checkWithSpace } from '@/components/primitives/Choice';
+import { pressStyle } from '@/components/primitives/press';
 import { radius, space, TOUCH } from '@/constants/theme';
 import { useMonthlyExpenses } from '@/hooks/use-insights';
 import { useMoney } from '@/hooks/use-money';
+import { isNotOffered } from '@/lib/api-error';
 import { useTranslation, type TranslationKey } from '@/lib/i18n';
 import { formatShort } from '@/lib/money';
 import { formatShortMonth } from '@/lib/period';
@@ -39,13 +41,19 @@ export function MonthByMonthCard({ lastMonth, chosen, onChoose }: MonthByMonthCa
   const query = useMonthlyExpenses(lastMonth);
 
   if (!query.data) {
+    if (isNotOffered(query.error)) return null;
     return (
       <Card title={t('month.monthByMonth')}>
         {query.isError ? (
           <ErrorState title={t('month.monthsError')} error={query.error} onRetry={() => void query.refetch()} />
         ) : (
           <Loading>
-            <Skeleton height={HEIGHT + 40} />
+            <View style={styles.waiting}>
+              {[0.55, 0.7, 0.5, 0.85, 0.65, 0.9].map((part, index) => (
+                <Skeleton key={index} width={32} height={HEIGHT * part} round={6} />
+              ))}
+            </View>
+            <Skeleton width="70%" text="label" />
           </Loading>
         )}
       </Card>
@@ -78,7 +86,7 @@ export function MonthByMonthCard({ lastMonth, chosen, onChoose }: MonthByMonthCa
               aria-label={describe(parts)}
               onPress={choose}
               {...checkWithSpace(choose)}
-              style={({ pressed }) => [styles.month, pressed && { backgroundColor: theme.field }]}
+              style={(state) => [styles.month, pressStyle(state, theme.field)]}
             >
               <View style={[styles.bar, !isOn && styles.soft]}>
                 {PARTS.map(({ key, color }) => {
@@ -91,10 +99,10 @@ export function MonthByMonthCard({ lastMonth, chosen, onChoose }: MonthByMonthCa
                 })}
               </View>
               {/* A picture of one size, so its words keep theirs; the chosen month has its amounts above. */}
-              <Text allowFontScaling={false} weight={isOn ? 'bold' : 'regular'} tone={isOn ? 'ink' : 'dim'} style={styles.words}>
+              <Text allowFontScaling={false} weight={isOn ? 'bold' : 'medium'} tone={isOn ? 'ink' : 'dim'} style={styles.words}>
                 {formatShortMonth(`${parts.month}-01`, language)}
               </Text>
-              <Text allowFontScaling={false} weight={isOn ? 'bold' : 'regular'} tone={isOn ? 'ink' : 'dim'} figures style={styles.words}>
+              <Text allowFontScaling={false} weight={isOn ? 'bold' : 'medium'} tone={isOn ? 'ink' : 'dim'} figures style={styles.words}>
                 {formatShort(totalOf(parts), language)}
               </Text>
             </Pressable>
@@ -118,6 +126,7 @@ export function MonthByMonthCard({ lastMonth, chosen, onChoose }: MonthByMonthCa
 const styles = StyleSheet.create({
   // Wider than the text, so that each month can be touched on the smallest phones.
   months: { flexDirection: 'row', marginHorizontal: -space.md },
+  waiting: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-around', height: HEIGHT + 56, paddingBottom: 44 },
   month: { flex: 1, minWidth: 0, minHeight: TOUCH, alignItems: 'center', borderRadius: radius.tile, paddingBottom: space.xs },
   // The first part stands at the bottom, over the gaps of the others.
   bar: { height: HEIGHT + 2 * (GAP + LEAST), width: 32, flexDirection: 'column-reverse', gap: GAP, marginBottom: space.sm },

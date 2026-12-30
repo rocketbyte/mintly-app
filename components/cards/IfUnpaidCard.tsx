@@ -1,17 +1,20 @@
 import { useState } from 'react';
 import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { OwedChart } from '@/components/charts/OwedChart';
-import { Card, ErrorState, IconButton, Loading, Sheet, Skeleton, Text } from '@/components/primitives';
+import { Card, ErrorState, IconButton, Sheet, Text } from '@/components/primitives';
 import { space } from '@/constants/theme';
 import { useCardsProjection, useCreditCards } from '@/hooks/use-credit-cards';
 import { useDayLabel } from '@/hooks/use-day-label';
 import { useMoney } from '@/hooks/use-money';
 import { useToday } from '@/hooks/use-today';
+import { isNotOffered } from '@/lib/api-error';
 import { useTranslation } from '@/lib/i18n';
 import { formatShortMonth } from '@/lib/period';
 import { useTheme } from '@/lib/theme';
 import type { CardProjection, CardsProjection, CreditCard, ProjectedTotals } from '@/types';
 import { ChoiceField } from './fields';
+import { ComparisonSkeleton } from './IfUnpaid';
+import { MiniCard } from './MiniCard';
 
 type Way = 'full' | 'minimum' | 'none';
 
@@ -21,15 +24,16 @@ const ALL = 'all';
 const isLate = ({ statement: { isOverdue, dueDate } }: CardProjection, today: string) => isOverdue || dueDate < today;
 
 /** What paying everything, the minimum or nothing does over the next months: for one card, or for every card of the wallet. */
-export function IfUnpaidCard({ card }: { card?: CreditCard }) {
+export default function IfUnpaidCard({ card }: { card?: CreditCard }) {
   const { t } = useTranslation();
   const money = useMoney();
   const query = useCardsProjection();
+  const list = useCreditCards().data;
   const [picked, setPicked] = useState(ALL);
   const [isExplaining, setExplaining] = useState(false);
   const { data } = query;
   const cards = data?.cards.filter(({ cardId }) => !card || cardId === card.id) ?? [];
-  if (data && cards.length === 0) return null;
+  if (data ? cards.length === 0 : isNotOffered(query.error)) return null;
 
   const chosen = cards.length === 1 ? cards[0] : cards.find(({ cardId }) => cardId === picked);
   const name = card?.name ?? (cards.length === 1 ? cards[0].name : null);
@@ -48,19 +52,14 @@ export function IfUnpaidCard({ card }: { card?: CreditCard }) {
         query.isError ? (
           <ErrorState title={t('unpaid.loadError')} error={query.error} onRetry={() => void query.refetch()} />
         ) : (
-          <Loading>
-            <Skeleton height={160} />
-            <Skeleton height={44} />
-            <Skeleton height={44} />
-            <Skeleton height={44} />
-          </Loading>
+          <ComparisonSkeleton />
         )
       ) : (
         <>
           {cards.length > 1 && (
             <ChoiceField
               label={t('unpaid.which')}
-              options={[{ value: ALL, label: t('unpaid.allCards') }, ...cards.map((item) => ({ value: item.cardId, label: item.name }))]}
+              options={[{ value: ALL, label: t('unpaid.allCards') }, ...cards.map((item) => ({ value: item.cardId, label: item.name, icon: <MiniCard card={list?.find(({ id }) => id === item.cardId)} small /> }))]}
               value={chosen?.cardId ?? ALL}
               onChange={setPicked}
             />
@@ -130,7 +129,7 @@ function Comparison({ data, chosen }: { data: CardsProjection; chosen?: CardProj
     ['none', t('unpaid.payNothing')],
   ];
 
-  const amount = (value: number, weight: 'regular' | 'semibold') => {
+  const amount = (value: number, weight: 'medium' | 'bold') => {
     const whole = money(value, { whole: true });
     const isLong = whole.length > maxCharacters;
     return (
@@ -159,12 +158,12 @@ function Comparison({ data, chosen }: { data: CardsProjection; chosen?: CardProj
       {rows.map(([way, label]) => (
         <View key={way} role="row" style={[styles.row, styles.line, { borderTopColor: theme.hair }]}>
           <View role="rowheader" style={styles.way}>
-            <Text size="label" weight="medium">
+            <Text size="label" weight="semibold">
               {label}
             </Text>
           </View>
-          {amount(totals[way].interest + totals[way].fees, 'regular')}
-          {amount(totals[way].owedAtEnd, 'semibold')}
+          {amount(totals[way].interest + totals[way].fees, 'medium')}
+          {amount(totals[way].owedAtEnd, 'bold')}
         </View>
       ))}
     </View>

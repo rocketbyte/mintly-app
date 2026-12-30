@@ -2,6 +2,7 @@
  * Maps the card and loan forms to the `/credit-cards` contract. The form holds
  * what the bank shows today and on its statement; no cost is calculated here.
  */
+import { expiryLabel } from '@/lib/card-figures';
 import type { CardFee, CardLoan, CardNetwork, CreditCard, CreditCardDraft, CreditCardUpdate } from '@/types';
 
 type FeeChoice = 'none' | CardFee['type'];
@@ -177,10 +178,9 @@ export function cardToForm(card: CreditCard): CardFormValues {
   };
 }
 
-/** `2029-08` as printed on a card: `08/29`. */
-export function expiryLabel(expiry: string | null | undefined): string | null {
-  return expiry ? `${expiry.slice(5, 7)}/${expiry.slice(2, 4)}` : null;
-}
+/** `08/29` as the server keeps it; null while it is not a month and a year. */
+export const expiryOf = (label: string): string | null =>
+  /^\d{2}\/\d{2}$/.test(label) ? `20${label.slice(3)}-${label.slice(0, 2)}` : null;
 
 const inRange = (text: string, min: number, max: number) =>
   text !== '' && Number(text) >= min && Number(text) <= max;
@@ -251,7 +251,7 @@ export function formToDraft(values: CardFormValues): CreditCardDraft {
     lastFour: values.lastFour,
     issuer: optionalText(values.issuer),
     cardholderName: optionalText(values.cardholderName),
-    expiry: values.expiry ? `20${values.expiry.slice(3)}-${values.expiry.slice(0, 2)}` : null,
+    expiry: expiryOf(values.expiry),
     color: values.color,
     creditLimit: Number(values.creditLimit),
     annualInterestRate: Number(values.annualInterestRate),

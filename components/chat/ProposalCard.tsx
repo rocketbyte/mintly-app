@@ -33,7 +33,7 @@ export function ProposalCard({ messageId, proposal }: { messageId: string; propo
           <Text size="label" tone="dim">
             {t(`transactions.kinds.${kind}`)}
           </Text>
-          <Text weight="semibold">{merchant}</Text>
+          <Text weight="bold">{merchant}</Text>
           <Text size="label" tone="dim">
             {kind === 'card_payment' ? formatLongDay(day, language, today) : `${categoryLabel(category)} · ${formatLongDay(day, language, today)}`}
           </Text>
