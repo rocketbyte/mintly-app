@@ -22,10 +22,10 @@
 - `theming-and-layout` (MODIFIED, ADDED, REMOVED), `app-quality` (ADDED), `credit-cards-experience` (ADDED), `insights-experience` (ADDED),
   `agent-access` (new, ADDED), `onboarding` (MODIFIED)
 
-## Before building: the name
+## The name: a risk to settle before the stores
 **"Billete" is one letter from "Billet"**, the wallet of Centro Financiero BHD, which is a finance app in the Dominican App Store. Users can take one for the other, the stores can refuse it,
 and BHD can object. `billete.com` and `billete.app` are taken. The owner should ask for a trademark opinion before the stores or a logo.
-So the name is its own part of the tasks, is written in one place in the code, and nothing else waits for it.
+The owner asked for this name, so it is built. It is written in one place in the code, so that another name is a small change.
 
 ## Out of scope
 - Where things are: the five places, Add, the filters and the order of the blocks stay as `redesign-app-experience` left them.
